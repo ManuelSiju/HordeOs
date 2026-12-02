@@ -1,0 +1,53 @@
+// Persistent settings (shared_preferences: Android prefs, Linux file, browser localStorage).
+// The mesh key is stored here; it never leaves the device except in the join code.
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/drone.dart' show newUuid;
+import 'device_profile.dart';
+
+class SavedHorde {
+  SavedHorde(this.key, this.seeds);
+  final List<int> key;
+  final List<String> seeds;
+}
+
+class Storage {
+  Storage(this._prefs);
+  final SharedPreferences _prefs;
+
+  static Future<Storage> open() async => Storage(await SharedPreferences.getInstance());
+
+  /// Returns (drone id, boot count) and bumps the boot count (seq = boot * 2^32 + n).
+  (String, int) identity() {
+    var id = _prefs.getString('drone_id');
+    if (id == null || id.isEmpty) {
+      id = newUuid();
+      _prefs.setString('drone_id', id);
+    }
+    final boot = (_prefs.getInt('boot_count') ?? 0) + 1;
+    _prefs.setInt('boot_count', boot);
+    return (id, boot);
+  }
+
+  void saveId(String id) => _prefs.setString('drone_id', id);
+
+  String? get name => _prefs.getString('name');
+  set name(String? v) => v == null ? _prefs.remove('name') : _prefs.setString('name', v);
+
+  SavedHorde? get horde {
+    final key = _prefs.getString('mesh_key');
+    if (key == null) return null;
+    return SavedHorde(unb64(key), _prefs.getStringList('seeds') ?? const []);
+  }
+
+  void saveHorde(List<int> key, List<String> seeds) {
+    _prefs.setString('mesh_key', b64(key));
+    _prefs.setStringList('seeds', seeds);
+  }
+
+  void forgetHorde() {
+    _prefs.remove('mesh_key');
+    _prefs.remove('seeds');
+  }
+}

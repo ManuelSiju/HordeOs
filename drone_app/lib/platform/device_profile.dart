@@ -1,0 +1,120 @@
+// Real device profile: battery (battery_plus), Wi-Fi signal and multicast lock
+// (Android channel "hordeos/system"), and a startup benchmark.
+
+import 'dart:convert';
+
+import 'package:battery_plus/battery_plus.dart';
+import 'package:crypto/crypto.dart';
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import '../core/profile.dart';
+
+const MethodChannel _system = MethodChannel('hordeos/system');
+
+bool get isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+String currentPlatform() {
+  if (kIsWeb) return 'web';
+  return isAndroid ? 'android' : 'linux';
+}
+
+class DeviceProfile extends Profile {
+  DeviceProfile(super.name) : super(platform: currentPlatform(), leaderEligible: !kIsWeb);
+
+  final Battery _battery = Battery();
+
+  @override
+  Future<void> refresh() async {
+    try {
+      live['battery'] = await _battery.batteryLevel;
+      final state = await _battery.batteryState;
+      live['charging'] = state == BatteryState.charging || state == BatteryState.full;
+    } catch (_) {
+      // No battery API (desktop without battery, Safari): report mains power.
+      live['battery'] = 100;
+      live['charging'] = true;
+    }
+    if (isAndroid) {
+      try {
+        final rssi = await _system.invokeMethod<int>('wifiRssi');
+        // -90 dBm (unusable) .. -40 dBm (excellent) -> 0..100
+        live['link'] = rssi == null ? 50 : ((rssi + 90) * 2).clamp(0, 100);
+      } catch (_) {}
+    }
+  }
+
+  /// Synthetic placeholder until a real model runs (M2). Labelled "synthetic" in every UI.
+  Future<void> runBenchmark() async {
+    live['infer_ms'] = await compute(_syntheticBenchmark, 2000);
+    live['bench'] = 'synthetic';
+  }
+}
+
+/// ms per "unit" of work (20 SHA-256 passes over 4 KB), measured for [millis] ms.
+int _syntheticBenchmark(int millis) {
+  var data = Uint8List(4096);
+  final sw = Stopwatch()..start();
+  var units = 0;
+  while (sw.elapsedMilliseconds < millis) {
+    for (var i = 0; i < 20; i++) {
+      final digest = sha256.convert(data).bytes;
+      data = Uint8List.fromList(List<int>.generate(4096, (j) => digest[j % 32]));
+    }
+    units++;
+  }
+  return units == 0 ? millis : (sw.elapsedMilliseconds / units).ceil();
+}
+
+Future<String> defaultDeviceName() async {
+  try {
+    final info = DeviceInfoPlugin();
+    if (kIsWeb) return 'Browser';
+    if (isAndroid) {
+      final a = await info.androidInfo;
+      final brand = a.manufacturer.isEmpty ? '' : '${a.manufacturer[0].toUpperCase()}${a.manufacturer.substring(1)} ';
+      return '$brand${a.model}';
+    }
+    final l = await info.linuxInfo;
+    return l.prettyName.isEmpty ? 'Linux' : 'Linux ${l.name}';
+  } catch (_) {
+    return 'Drone';
+  }
+}
+
+Future<int> androidSdk() async {
+  if (!isAndroid) return 0;
+  try {
+    return (await DeviceInfoPlugin().androidInfo).version.sdkInt;
+  } catch (_) {
+    return 0;
+  }
+}
+
+/// Without a MulticastLock many Android phones drop incoming broadcasts.
+Future<bool> acquireMulticastLock() async {
+  if (!isAndroid) return true;
+  try {
+    return await _system.invokeMethod<bool>('acquireMulticastLock') ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<void> releaseMulticastLock() async {
+  if (!isAndroid) return;
+  try {
+    await _system.invokeMethod('releaseMulticastLock');
+  } catch (_) {}
+}
+
+Future<void> keepScreenOn(bool on) async {
+  if (!isAndroid) return;
+  try {
+    await _system.invokeMethod('keepScreenOn', on);
+  } catch (_) {}
+}
+
+String b64(List<int> bytes) => base64Url.encode(bytes);
+List<int> unb64(String text) => base64Url.decode(text);
