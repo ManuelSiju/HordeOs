@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_state.dart';
 import 'ui/screens/drone_screen.dart';
@@ -18,13 +19,19 @@ class HordeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'HordeOS',
-      debugShowCheckedModeBanner: false,
-      theme: hordeTheme(),
-      home: ListenableBuilder(
-        listenable: app,
-        builder: (context, _) => app.inHorde ? DroneScreen(app: app) : JoinScreen(app: app),
+    // shadcn_ui theme + Material for Scaffold/SelectableText; ShadAppBuilder adds the toaster.
+    return ShadApp.custom(
+      themeMode: ThemeMode.dark,
+      darkTheme: hordeShadTheme(),
+      appBuilder: (context) => MaterialApp(
+        title: 'HordeOS',
+        debugShowCheckedModeBanner: false,
+        theme: hordeTheme(),
+        builder: (context, child) => ShadAppBuilder(child: child!),
+        home: ListenableBuilder(
+          listenable: app,
+          builder: (context, _) => app.inHorde ? DroneScreen(app: app) : JoinScreen(app: app),
+        ),
       ),
     );
   }

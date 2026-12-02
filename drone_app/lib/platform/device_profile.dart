@@ -129,3 +129,13 @@ void platformLog(String level, String kind, String text) {
     return null;
   });
 }
+
+/// Can this phone send BLE advertisements (Beacon SOS)? "yes" | "no" | "off"
+/// (Bluetooth off, Android can't tell) | "none" (no Bluetooth) | "unknown".
+Future<String> bleAdvertiseSupport() async {
+  try {
+    return (await _system.invokeMethod<String>('bleAdvertise')) ?? 'unknown';
+  } catch (_) {
+    return 'unknown'; // web, Linux desktop
+  }
+}

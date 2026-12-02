@@ -18,16 +18,39 @@ class AppState extends ChangeNotifier {
   bool starting = false;
   bool multicastOk = true;
 
+  /// Join-screen device check (real values only). Null until measured.
+  DeviceCheck? check;
+
   bool get inHorde => drone != null;
+
+  /// Short display name for the horde, from the mesh id: "HORDE-9043".
+  String get hordeName => drone == null ? '' : 'HORDE-${drone!.mesh.substring(0, 4).toUpperCase()}';
   bool get canCreate => !kIsWeb; // a browser can't host a horde (no server, no UDP)
 
   Future<void> init() async {
     _storage = await Storage.open();
     deviceName = _storage!.name ?? await defaultDeviceName();
+    await refreshCheck();
     final saved = _storage!.horde;
     if (saved != null) {
       await _start(saved.key, saved.seeds); // rejoin automatically after a restart
     }
+    notifyListeners();
+  }
+
+  /// Measure what this phone can do right now (shown on the Join screen).
+  Future<void> refreshCheck() async {
+    final profile = DeviceProfile(deviceName);
+    await profile.refresh();
+    final ips = await createTransport().localIps();
+    final ble = await bleAdvertiseSupport();
+    check = DeviceCheck(
+      battery: profile.live['battery'] as int? ?? 0,
+      charging: profile.live['charging'] == true,
+      ips: ips,
+      ble: ble,
+    );
+    platformLog('info', 'device', 'BLE advertising: $ble; Wi-Fi ${ips.isEmpty ? 'none' : ips.join(', ')}');
     notifyListeners();
   }
 
@@ -44,12 +67,21 @@ class AppState extends ChangeNotifier {
     try {
       info = parseJoinString(joinString);
     } on FormatException catch (e) {
-      error = e.message;
+      // Human message on screen, technical reason in the log.
+      error = joinString.trim().isEmpty
+          ? 'Paste a join code first. On a horde phone, tap the QR icon (Invite) and copy its code.'
+          : "That isn't a valid join code (${e.message}). Copy it again from the Invite sheet.";
       notifyListeners();
       return;
     }
     _storage!.saveHorde(info.key, info.peers);
     await _start(info.key, info.peers);
+  }
+
+  void clearError() {
+    if (error.isEmpty) return;
+    error = '';
+    notifyListeners();
   }
 
   void _setName(String name) {
@@ -90,6 +122,7 @@ class AppState extends ChangeNotifier {
     }
     drone = d;
     myIps = await transport.localIps();
+    if (check != null) d.log('info', 'BLE advertising: ${check!.ble} (Beacon SOS ${check!.ble == 'yes' ? 'can broadcast' : 'would use the scan fallback'})');
     starting = false;
     await keepScreenOn(true);
     notifyListeners();
@@ -119,4 +152,12 @@ class AppState extends ChangeNotifier {
     if (d == null || myIps.isEmpty || !d.transport.canServe) return null;
     return 'http://${myIps.first}:${d.port}/';
   }
+}
+
+class DeviceCheck {
+  const DeviceCheck({required this.battery, required this.charging, required this.ips, required this.ble});
+  final int battery;
+  final bool charging;
+  final List<String> ips;
+  final String ble; // see bleAdvertiseSupport()
 }

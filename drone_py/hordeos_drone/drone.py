@@ -189,19 +189,25 @@ class Drone:
             if self.on_new_id:
                 self.on_new_id(self.id)
 
-    def on_datagram(self, raw: bytes, ip: str) -> None:
-        if not self.running:
-            return
-        # One beacon is sent to several broadcast addresses, so the same bytes can arrive
-        # twice. Byte-identical copies within 2 s are dropped silently (not a replay attack;
-        # older replays still reach the replay check and are counted).
+    def _is_recent_copy(self, raw: bytes) -> bool:
+        """The same signed bytes can legitimately arrive more than once: one beacon goes to
+        several broadcast addresses plus unicast (D10), and `leave` goes out on UDP and
+        WebSocket. Byte-identical copies within 2 s, on any channel, are dropped silently
+        (not a replay attack; older replays still reach the replay check and are counted)."""
         now = mono()
         digest = hashlib.blake2b(raw, digest_size=16).digest()
         if now - self._recent_dgrams.get(digest, -10) < 2:
-            return
+            return True
         self._recent_dgrams[digest] = now
         if len(self._recent_dgrams) > 512:
             self._recent_dgrams = {k: t for k, t in self._recent_dgrams.items() if now - t < 2}
+        return False
+
+    def on_datagram(self, raw: bytes, ip: str) -> None:
+        if not self.running:
+            return
+        if self._is_recent_copy(raw):
+            return
         env = self.open(raw, ip, "udp")
         if env is None:
             return
@@ -210,6 +216,8 @@ class Drone:
             handler(env, ip)
 
     def on_ws_message(self, raw: bytes, session: Session) -> None:
+        if self._is_recent_copy(raw):
+            return
         env = self.open(raw, session.ip, "ws")
         if env is None:
             return

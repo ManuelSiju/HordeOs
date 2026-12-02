@@ -2,6 +2,7 @@
 
 import asyncio
 import time
+import types
 
 import pytest
 
@@ -92,6 +93,22 @@ async def test_graceful_leave_is_faster():
         t0 = time.monotonic()
         assert await wait_for(lambda: (lid := agreed(drones)) and lid != leader_id, 3)
         assert time.monotonic() - t0 < 1.5
+        # `leave` goes out on UDP and WebSocket with the same bytes: never a security event.
+        assert all(sum(d.rejected.values()) == 0 for d in drones if d.running)
+    finally:
+        await stop_all(drones)
+
+
+async def test_same_bytes_on_two_channels_is_not_a_replay():
+    hub, drones = await make_cluster(2, 17750)
+    try:
+        await wait_for(lambda: agreed(drones), 6)
+        target = drones[1]
+        raw = drones[0].seal("leave", {"reason": "test"})
+        session = types.SimpleNamespace(ip="10.0.0.5", drone_id=None)
+        target.on_datagram(raw, "10.0.0.5")
+        target.on_ws_message(raw, session)
+        assert target.rejected["replay"] == 0
     finally:
         await stop_all(drones)
 

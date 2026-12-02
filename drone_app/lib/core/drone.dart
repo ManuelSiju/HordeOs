@@ -229,16 +229,22 @@ class Drone {
     }
   }
 
-  void onDatagram(Uint8List data, String ip) {
-    if (!running) return;
-    // One beacon is sent to several broadcast addresses, so the same bytes can arrive
-    // twice. Byte-identical copies within 2 s are dropped silently (not a replay attack;
-    // older replays still reach the replay check and are counted).
+  /// The same signed bytes can legitimately arrive more than once: one beacon goes to
+  /// several broadcast addresses plus unicast (D10), and `leave` goes out on UDP and
+  /// WebSocket. Byte-identical copies within 2 s, on any channel, are dropped silently
+  /// (not a replay attack; older replays still reach the replay check and are counted).
+  bool _isRecentCopy(List<int> data) {
     final t = now();
     final digest = md5.convert(data).toString();
-    if (t - (_recentDgrams[digest] ?? -10) < 2) return;
+    if (t - (_recentDgrams[digest] ?? -10) < 2) return true;
     _recentDgrams[digest] = t;
     if (_recentDgrams.length > 512) _recentDgrams.removeWhere((_, when) => t - when >= 2);
+    return false;
+  }
+
+  void onDatagram(Uint8List data, String ip) {
+    if (!running) return;
+    if (_isRecentCopy(data)) return;
     final String raw;
     try {
       raw = utf8.decode(data);
@@ -259,6 +265,7 @@ class Drone {
   }
 
   void _onWsMessage(String raw, WsConn conn, {void Function(String id)? onHello}) {
+    if (_isRecentCopy(utf8.encode(raw))) return;
     final env = open(raw, conn.ip, 'ws');
     if (env == null) return;
     switch (env['type']) {

@@ -210,13 +210,15 @@ actions:                     # buttons on the Finding, sent back as events
 
 StatusBar, RoleCard, LiveSurface, LendingPill, PhoneNode, FindingCard, EventRow, MetricTile, MissionTile, generic form fields (PhotoField, TextField, NumberField), ReasonToast. Screens only compose these.
 
-### Look and feel
+### Look and feel (binding spec: `docs/DESIGN.md`, from the UI/UX prototype v1.1)
 
-- Dark mission-control theme; one accent colour per role — Brain violet, Eyes cyan, Ears amber, Gateway green, Relay grey, Sentinel teal, Commander white, Beacon orange, Leader gold crown.
-- Role name ≥ 32 pt, numbers ≥ 24 pt, nothing under 16 pt on phones.
-- Role change: 600 ms full-screen colour flood + haptic + short sound + ReasonToast with the reason ("You are now Relay: battery 14 %"). Relay's Drone screen is dark and dimmed.
+- Flutter UI uses **shadcn_ui** (+ Lucide icons, bundled Geist fonts) and **flutter_animate**; no runtime font or icon downloads.
+
+- Monochrome zinc dark base (shadcn) + one hue per role — Leader yellow `#FACC15` (crown badge), Brain violet `#A78BFA`, Eyes cyan `#22D3EE`, Ears pink `#F472B6`, Gateway green `#34D399`, Relay slate `#94A3B8`, Sentinel blue `#60A5FA`, Commander white, Beacon orange `#FB923C`. Alert red `#EF4444` is reserved for alerts. Every role always shows icon + name, never colour alone.
+- Role name 42, key numbers 32 (tabular mono), body ≥ 16, metadata ≥ 14; nothing under 14 on phones.
+- Role change: 420 ms colour flood on the RoleCard (≤ 600 ms) + haptic + ReasonToast with the reason ("You are now Relay: battery 14 %"). Relay is dimmed and never animates. Continuous motion only on the wide Console map. Reduced-motion setting → no motion.
 - Persistent LendingPill while a capability is lent ("Camera lent to Brain (A73)"); tap to stop. "Leave horde" always one tap away.
-- **HTML dashboard** (`drone_app/assets/dashboard/index.html`, single file, vanilla JS, no build step) is still served by every drone at `http://<any drone>:7700` for any browser without the app. It mirrors the Console's wide layout and the same vocabulary (PhoneNode, EventRow, MetricTile, FindingCard). Primary host = a phone drone, primary viewer = a phone browser, so portrait-first: graph on top, panels stacked below. Metric tiles: drones online, detection fps, last failover ms, findings, rejected messages. Auto-reconnects to another drone within 2 s if its server dies.
+- **HTML dashboard** (`drone_app/assets/dashboard/index.html`, single file, vanilla JS, no build step) is still served by every drone at `http://<any drone>:7700` for any browser without the app. It mirrors the Console's wide layout and the same vocabulary (PhoneNode, EventRow, MetricTile, FindingCard). Primary host = a phone drone, primary viewer = a phone browser, so portrait-first: graph on top, panels stacked below. Metric tiles: drones online, detection fps, last failover ms, findings, rejected messages. Auto-reconnects to another drone within 2 s if its server dies. Never shows the join code or QR (the feed is unauthenticated, D8).
 - Wake lock on during missions. Onboarding to working role < 15 s.
 
 ## 10. Repo layout

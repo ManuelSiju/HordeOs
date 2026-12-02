@@ -1,92 +1,119 @@
-// Dark mission-control theme. One accent per role (CLAUDE.md section 9).
-// Sizes: role name >= 32, numbers >= 24, nothing under 16 on phones.
+// Design tokens (docs/DESIGN.md, from the UI/UX prototype v1.1).
+// Monochrome zinc base (shadcn/ui dark) + one hue per role. Colour is never the
+// only cue: every role also shows its icon and its name.
+// Type floor on phones: role name 42, key numbers 32, body 16, metadata 14.
 
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 class HordeColors {
-  static const background = Color(0xFF0B0E14);
-  static const surface = Color(0xFF151A23);
-  static const surfaceHigh = Color(0xFF1E2531);
-  static const text = Color(0xFFE6EAF2);
-  static const muted = Color(0xFF9AA4B5);
+  // Base (identical to shadcn's zinc dark scheme).
+  static const background = Color(0xFF09090B);
+  static const surface = Color(0xFF111114);
+  static const elevated = Color(0xFF18181B);
+  static const border = Color(0xFF27272A);
+  static const borderStrong = Color(0xFF3F3F46);
+  static const text = Color(0xFFFAFAFA);
+  static const muted = Color(0xFFA1A1AA);
+  static const subtle = Color(0xFF71717A);
+  static const dead = Color(0xFF52525B);
 
-  static const brain = Color(0xFF9B6BFF);
+  // Roles.
+  static const leader = Color(0xFFFACC15);
+  static const brain = Color(0xFFA78BFA);
   static const eyes = Color(0xFF22D3EE);
-  static const ears = Color(0xFFF5A524);
+  static const ears = Color(0xFFF472B6);
   static const gateway = Color(0xFF34D399);
-  static const relay = Color(0xFF8B95A5);
-  static const sentinel = Color(0xFF14B8A6);
-  static const commander = Color(0xFFFFFFFF);
-  static const beacon = Color(0xFFFF6B1A); // SOS phone; distinct from Ears amber
-  static const leader = Color(0xFFFFC53D); // gold crown
-  static const drone = Color(0xFF6E8BFF); // M1: no task role yet
+  static const relay = Color(0xFF94A3B8);
+  static const sentinel = Color(0xFF60A5FA);
+  static const commander = Color(0xFFFAFAFA);
+  static const beacon = Color(0xFFFB923C);
 
+  // Status. Alert red is reserved for alerts / findings / destructive actions.
+  static const alert = Color(0xFFEF4444);
   static const ok = Color(0xFF34D399);
-  static const warn = Color(0xFFF5A524);
-  static const alert = Color(0xFFFF5C5C);
+  static const warn = Color(0xFFF59E0B);
 
-  static Color role(String role) => switch (role) {
-        'leader' => leader,
-        'brain' => brain,
-        'eyes' => eyes,
-        'ears' => ears,
-        'gateway' => gateway,
-        'relay' => relay,
-        'sentinel' => sentinel,
-        'commander' => commander,
-        'beacon' => beacon,
-        _ => drone,
-      };
+  static Color role(String role) => HordeRole.of(role).color;
 
   static Color status(String status) => switch (status) {
         'alive' => ok,
         'suspect' => warn,
-        _ => relay,
+        _ => dead,
       };
 }
 
-ThemeData hordeTheme() {
-  const base = TextStyle(color: HordeColors.text, fontSize: 16);
-  return ThemeData(
-    brightness: Brightness.dark,
-    scaffoldBackgroundColor: HordeColors.background,
-    colorScheme: const ColorScheme.dark(
-      primary: HordeColors.drone,
-      secondary: HordeColors.leader,
-      surface: HordeColors.surface,
-      error: HordeColors.alert,
-    ),
-    cardTheme: const CardThemeData(color: HordeColors.surface, margin: EdgeInsets.symmetric(vertical: 6)),
-    textTheme: TextTheme(
-      displaySmall: base.copyWith(fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: 1.5),
-      headlineSmall: base.copyWith(fontSize: 24, fontWeight: FontWeight.w700),
-      titleMedium: base.copyWith(fontSize: 18, fontWeight: FontWeight.w600),
-      bodyLarge: base,
-      bodyMedium: base,
-      bodySmall: base.copyWith(color: HordeColors.muted),
-      labelLarge: base.copyWith(fontWeight: FontWeight.w600),
-      labelMedium: base.copyWith(color: HordeColors.muted),
-      labelSmall: base.copyWith(color: HordeColors.muted),
-    ),
-    inputDecorationTheme: const InputDecorationTheme(
-      filled: true,
-      fillColor: HordeColors.surfaceHigh,
-      border: OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(12))),
-      labelStyle: TextStyle(fontSize: 16, color: HordeColors.muted),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(56),
-        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(52),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-    ),
-  );
+/// Name + colour + icon for every role. "standby" = in a horde, no mission yet.
+class HordeRole {
+  const HordeRole(this.key, this.name, this.color, this.icon, this.desc);
+  final String key;
+  final String name;
+  final Color color;
+  final IconData icon;
+  final String desc;
+
+  static const all = <String, HordeRole>{
+    'leader': HordeRole('leader', 'Leader', HordeColors.leader, LucideIcons.crown, 'Coordinates the horde'),
+    'brain': HordeRole('brain', 'Brain', HordeColors.brain, LucideIcons.cpu, 'Runs the heavy AI'),
+    'eyes': HordeRole('eyes', 'Eyes', HordeColors.eyes, LucideIcons.eye, 'Lends its camera'),
+    'ears': HordeRole('ears', 'Ears', HordeColors.ears, LucideIcons.mic, 'Lends its microphone'),
+    'gateway': HordeRole('gateway', 'Gateway', HordeColors.gateway, LucideIcons.globe, 'Reaches the outside world'),
+    'relay': HordeRole('relay', 'Relay', HordeColors.relay, LucideIcons.repeat2, 'Low power: passes messages only'),
+    'sentinel': HordeRole('sentinel', 'Sentinel', HordeColors.sentinel, LucideIcons.shield, 'Fixed sensor device'),
+    'commander': HordeRole('commander', 'Commander', HordeColors.commander, LucideIcons.terminal, 'The human coordinator'),
+    'beacon': HordeRole('beacon', 'Beacon', HordeColors.beacon, LucideIcons.radio, 'Sending an SOS'),
+    'standby': HordeRole('standby', 'Standby', HordeColors.muted, LucideIcons.circleDot, 'Waiting for a mission'),
+  };
+
+  static HordeRole of(String key) => all[key] ?? all['standby']!;
 }
+
+/// Text styles. Geist / Geist Mono ship inside shadcn_ui (offline, no font download).
+class HordeType {
+  static const _sans = 'Geist';
+  static const _mono = 'GeistMono';
+  static const _pkg = 'shadcn_ui';
+
+  static const roleName = TextStyle(
+      fontFamily: _sans, package: _pkg, fontSize: 42, fontWeight: FontWeight.w800, height: 1.0, letterSpacing: -0.8);
+  static const keyNumber = TextStyle(
+      fontFamily: _mono,
+      package: _pkg,
+      fontSize: 32,
+      fontWeight: FontWeight.w700,
+      height: 1.0,
+      color: HordeColors.text,
+      fontFeatures: [FontFeature.tabularFigures()]);
+  static const title = TextStyle(
+      fontFamily: _sans, package: _pkg, fontSize: 28, fontWeight: FontWeight.w700, height: 1.15, letterSpacing: -0.5);
+  static const heading = TextStyle(
+      fontFamily: _sans, package: _pkg, fontSize: 18, fontWeight: FontWeight.w700, color: HordeColors.text);
+  static const body = TextStyle(fontFamily: _sans, package: _pkg, fontSize: 16, color: HordeColors.text, height: 1.35);
+  static const bodyMuted = TextStyle(fontFamily: _sans, package: _pkg, fontSize: 16, color: HordeColors.muted, height: 1.35);
+  static const meta = TextStyle(fontFamily: _mono, package: _pkg, fontSize: 14, color: HordeColors.muted, height: 1.3);
+  static const label = TextStyle(
+      fontFamily: _mono, package: _pkg, fontSize: 14, color: HordeColors.muted, letterSpacing: 0.8, height: 1.2);
+}
+
+ShadThemeData hordeShadTheme() => ShadThemeData(
+      brightness: Brightness.dark,
+      colorScheme: const ShadZincColorScheme.dark(
+        card: HordeColors.surface,
+        popover: HordeColors.elevated,
+        destructive: HordeColors.alert,
+      ),
+      radius: const BorderRadius.all(Radius.circular(12)),
+    );
+
+/// Material theme for the few Material widgets left (Scaffold, SnackBar fallback).
+ThemeData hordeTheme() => ThemeData(
+      brightness: Brightness.dark,
+      fontFamily: 'packages/shadcn_ui/Geist',
+      scaffoldBackgroundColor: HordeColors.background,
+      colorScheme: const ColorScheme.dark(
+        primary: HordeColors.text,
+        onPrimary: HordeColors.background,
+        surface: HordeColors.surface,
+        error: HordeColors.alert,
+      ),
+    );

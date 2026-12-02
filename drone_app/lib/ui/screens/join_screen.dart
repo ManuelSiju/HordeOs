@@ -1,9 +1,13 @@
-// Join screen: create a horde or join one with a join code.
+// Join screen (CLAUDE.md section 9): device check, name, join with a code, create.
+// Layout follows the UI/UX prototype v1.1 (docs/DESIGN.md). QR scanning arrives in
+// M2 and the SOS button with the Beacon mission (M3); until they work they are not shown.
 
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_state.dart';
 import '../theme.dart';
+import '../widgets/horde_mark.dart';
 
 class JoinScreen extends StatefulWidget {
   const JoinScreen({super.key, required this.app});
@@ -18,6 +22,12 @@ class _JoinScreenState extends State<JoinScreen> {
   final TextEditingController _join = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    _join.addListener(widget.app.clearError); // stale errors vanish as soon as you edit
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     _join.dispose();
@@ -27,58 +37,128 @@ class _JoinScreenState extends State<JoinScreen> {
   @override
   Widget build(BuildContext context) {
     final app = widget.app;
-    final t = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           children: [
+            Row(
+              children: [
+                const HordeMark(size: 32),
+                const SizedBox(width: 10),
+                Text('HordeOS', style: HordeType.heading.copyWith(fontSize: 20)),
+                const Spacer(),
+                const ShadBadge.outline(child: Text('OFFLINE MESH')),
+              ],
+            ),
             const SizedBox(height: 24),
-            Text('HordeOS', style: t.displaySmall),
-            const SizedBox(height: 4),
-            Text('Many devices. One mind.', style: t.titleMedium?.copyWith(color: HordeColors.muted)),
-            const SizedBox(height: 32),
-            TextField(controller: _name, decoration: const InputDecoration(labelText: 'This device\'s name')),
-            const SizedBox(height: 24),
-            if (app.canCreate) ...[
-              FilledButton.icon(
-                onPressed: app.starting ? null : () => app.create(_name.text),
-                icon: const Icon(Icons.hub),
-                label: const Text('Create a new horde'),
-              ),
-              const SizedBox(height: 32),
-              Text('or join one', style: t.labelMedium, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-            ],
-            TextField(
+            Text('Join nearby compute', style: HordeType.title),
+            const SizedBox(height: 6),
+            Text('Lend sensors or processing. Works with zero internet.', style: HordeType.bodyMuted),
+            const SizedBox(height: 20),
+            _DeviceCheckCard(check: app.check),
+            const SizedBox(height: 20),
+            ShadInput(controller: _name, placeholder: const Text("This phone's name")),
+            const SizedBox(height: 16),
+            ShadInput(
               controller: _join,
+              placeholder: const Text('Join code (hordeos://join?...)'),
               minLines: 2,
               maxLines: 4,
-              style: const TextStyle(fontSize: 16, fontFamily: 'monospace'),
-              decoration: const InputDecoration(labelText: 'Join code (hordeos://join?...)'),
+              style: HordeType.meta.copyWith(color: HordeColors.text, fontSize: 15),
             ),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: app.starting ? null : () => app.join(_join.text, _name.text),
-              icon: const Icon(Icons.login),
-              label: const Text('Join horde'),
+            ShadButton(
+              size: ShadButtonSize.lg,
+              width: double.infinity,
+              height: 56,
+              enabled: !app.starting,
+              leading: const Icon(LucideIcons.logIn),
+              onPressed: () => app.join(_join.text, _name.text),
+              child: const Text('Join horde', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             ),
+            if (app.canCreate) ...[
+              const SizedBox(height: 10),
+              ShadButton.outline(
+                size: ShadButtonSize.lg,
+                width: double.infinity,
+                height: 52,
+                enabled: !app.starting,
+                onPressed: () => app.create(_name.text),
+                child: const Text('Create new horde', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              ),
+            ],
             if (app.error.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Text(app.error, style: t.bodyLarge?.copyWith(color: HordeColors.alert)),
+              const SizedBox(height: 14),
+              Text(app.error, style: HordeType.body.copyWith(color: HordeColors.warn)),
             ],
             if (app.starting) ...[
-              const SizedBox(height: 24),
-              const Center(child: CircularProgressIndicator()),
+              const SizedBox(height: 16),
+              const ShadProgress(),
             ],
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
+            const Divider(color: HordeColors.border, height: 1),
+            const SizedBox(height: 14),
             Text(
-              'Nothing is lent until you allow it: camera, mic, location and compute all start OFF. '
-              'Works on local Wi-Fi with no internet.',
-              style: t.bodySmall,
+              'Nothing is lent until you allow it: camera, mic, location and compute all start OFF.',
+              style: HordeType.bodyMuted,
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Real checks only: Wi-Fi address, BLE advertising support, battery.
+class _DeviceCheckCard extends StatelessWidget {
+  const _DeviceCheckCard({required this.check});
+  final DeviceCheck? check;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = check;
+    final onWifi = c != null && c.ips.isNotEmpty;
+    final status = c == null ? 'Checking…' : (onWifi ? 'Ready' : 'No Wi-Fi');
+    final statusColor = c == null ? HordeColors.muted : (onWifi ? HordeColors.ok : HordeColors.warn);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: HordeColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: HordeColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Text('Device check', style: HordeType.body.copyWith(fontWeight: FontWeight.w600)),
+            const Spacer(),
+            Text(status, style: HordeType.meta.copyWith(fontSize: 16, color: statusColor)),
+          ]),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: c == null ? null : 1,
+              minHeight: 6,
+              color: statusColor,
+              backgroundColor: HordeColors.elevated,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (c != null)
+            Text(
+              'WI-FI ${onWifi ? c.ips.first : 'none'} · BLE ADV ${c.ble.toUpperCase()} · '
+              '${c.battery}%${c.charging ? ' CHARGING' : ''}',
+              style: HordeType.meta,
+            ),
+          if (c != null && !onWifi)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text("Connect to the horde's Wi-Fi or hotspot (internet not needed).", style: HordeType.bodyMuted),
+            ),
+        ],
       ),
     );
   }

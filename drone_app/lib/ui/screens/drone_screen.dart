@@ -1,218 +1,290 @@
-// Drone home: status bar (role, term, leader, battery), peers, event log.
-// M1 shows Leader vs Drone only; task roles (Brain, Eyes, ...) arrive in M2.
+// Drone screen (CLAUDE.md section 9): what every device shows while in a horde.
+// StatusBar, RoleCard, LiveSurface, LendingPill, Leave. Layout from the UI/UX
+// prototype v1.1. In M1 there are no missions yet, so the role is Standby and the
+// live surface (`none`) shows the horde and the event log.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_state.dart';
 import '../../core/drone.dart';
-import '../../core/events.dart';
 import '../theme.dart';
-import '../widgets/peer_card.dart';
+import '../widgets/event_row.dart';
+import '../widgets/lending_pill.dart';
+import '../widgets/live_surface.dart';
+import '../widgets/metric_tile.dart';
+import '../widgets/phone_node.dart';
+import '../widgets/reason_toast.dart';
+import '../widgets/role_card.dart';
+import '../widgets/status_bar.dart';
 
-class DroneScreen extends StatelessWidget {
+class DroneScreen extends StatefulWidget {
   const DroneScreen({super.key, required this.app});
   final AppState app;
 
   @override
-  Widget build(BuildContext context) {
-    final d = app.drone!;
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              _StatusBar(app: app, drone: d),
-              const TabBar(
-                labelStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                unselectedLabelStyle: TextStyle(fontSize: 16),
-                tabs: [Tab(text: 'Horde'), Tab(text: 'Events')],
-              ),
-              Expanded(
-                child: TabBarView(children: [_PeerList(drone: d), _EventList(events: d.events.all)]),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  State<DroneScreen> createState() => _DroneScreenState();
 }
 
-class _StatusBar extends StatelessWidget {
-  const _StatusBar({required this.app, required this.drone});
-  final AppState app;
-  final Drone drone;
+class _DroneScreenState extends State<DroneScreen> {
+  String? _lastLeader;
+  bool _showEvents = false;
+
+  /// Latest election event text = the human-readable reason for the current leader.
+  String _leaderReason(Drone d) {
+    for (final e in d.events.all.reversed) {
+      if (e.kind == 'election') return e.text;
+    }
+    return 'Electing a leader…';
+  }
+
+  void _maybeToast(Drone d) {
+    final leader = d.leader;
+    if (_lastLeader == null) {
+      _lastLeader = leader;
+      return;
+    }
+    if (leader == _lastLeader || leader.isEmpty) return;
+    _lastLeader = leader;
+    final mine = leader == d.id;
+    final reason = _leaderReason(d).replaceFirst(RegExp(r'^Leader is now [^,]+, term \d+: '), '');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showReasonToast(
+        context,
+        mine ? 'You are now Leader' : 'Leader is now ${d.display(leader)}',
+        reason,
+        color: HordeColors.leader,
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final leading = drone.isLeader;
-    final color = leading ? HordeColors.leader : HordeColors.drone;
-    final live = drone.profile.live;
-    final online = drone.peers.alive(drone.now()).length + 1;
-    final leaderName = drone.leader.isEmpty ? 'electing…' : drone.display(drone.leader);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [color.withValues(alpha: 0.25), HordeColors.background],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              if (leading) const Padding(padding: EdgeInsets.only(right: 8), child: Text('👑', style: TextStyle(fontSize: 32))),
-              Expanded(child: Text(leading ? 'LEADER' : 'DRONE', style: t.displaySmall?.copyWith(color: color))),
-              IconButton(
-                tooltip: 'Join code & dashboard',
-                iconSize: 32,
-                icon: const Icon(Icons.qr_code_2),
-                onPressed: () => _showJoin(context),
+    final app = widget.app;
+    final d = app.drone!;
+    _maybeToast(d);
+    final live = d.profile.live;
+    final rows = d.droneViews();
+    final online = rows.where((r) => r['status'] == 'alive').length;
+    final role = HordeRole.of('standby');
+    final reason = d.leader.isEmpty
+        ? 'Electing a leader…'
+        : d.isLeader
+            ? 'Leading the horde. Waiting for a mission.'
+            : 'Waiting for a mission. Leader: ${d.display(d.leader)}';
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            StatusBar(
+              hordeName: app.hordeName,
+              online: online,
+              isLeader: d.isLeader,
+              battery: live['battery'] as int? ?? 0,
+              charging: live['charging'] == true,
+              hasLeader: d.leader.isNotEmpty,
+              onInvite: d.transport.canServe ? () => _showInvite(context) : null,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: RoleCard(
+                role: role,
+                reason: reason,
+                metrics: [
+                  RoleMetric('$online', 'ONLINE'),
+                  RoleMetric(d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms', 'LAST FAILOVER'),
+                ],
               ),
-            ],
-          ),
-          Text(drone.name, style: t.titleMedium),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _Stat(label: 'term', value: '${drone.term}'),
-              _Stat(label: 'online', value: '$online'),
-              _Stat(label: 'battery', value: '${live['battery']}%${live['charging'] == true ? '⚡' : ''}'),
-              _Stat(label: 'rejected', value: '${drone.rejected.values.fold<int>(0, (a, b) => a + b)}'),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text('Leader: $leaderName', style: t.bodyLarge),
-          if (drone.lastFailoverMs != null) Text('Last failover: ${drone.lastFailoverMs} ms', style: t.bodySmall),
-          if (!app.multicastOk) Text('Multicast lock unavailable: broadcasts may be dropped', style: t.bodySmall?.copyWith(color: HordeColors.warn)),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: app.leave,
-            icon: const Icon(Icons.logout),
-            label: const Text('Leave horde'),
-          ),
-        ],
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: LiveSurface(
+                  kind: 'none',
+                  role: role,
+                  idle: _HordeSurface(
+                    drone: d,
+                    rows: rows,
+                    showEvents: _showEvents,
+                    onToggle: (v) => setState(() => _showEvents = v),
+                    multicastOk: app.multicastOk,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  const Expanded(child: LendingPill(text: 'Lending nothing')),
+                  const SizedBox(width: 10),
+                  ShadButton.outline(
+                    height: 48,
+                    leading: const Icon(LucideIcons.logOut, size: 18),
+                    onPressed: app.leave,
+                    child: const Text('Leave', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  void _showJoin(BuildContext context) {
+  void _showInvite(BuildContext context) {
+    final app = widget.app;
     final join = app.joinString();
     final url = app.dashboardUrl();
-    showDialog<void>(
+    showShadSheet<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Join this horde'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Treat the join code like a password: it contains the mesh key.'),
-            const SizedBox(height: 12),
-            SelectableText(join, style: const TextStyle(fontSize: 16, fontFamily: 'monospace')),
-            if (url != null) ...[
-              const SizedBox(height: 16),
-              const Text('Dashboard (open in any phone browser on this Wi-Fi):'),
-              SelectableText(url, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            ],
-          ],
-        ),
+      side: ShadSheetSide.bottom,
+      builder: (ctx) => ShadSheet(
+        title: Text('Invite to ${app.hordeName}', style: HordeType.heading),
+        description: Text('The join code is a password: it contains the mesh key. Share it only with people you trust.',
+            style: HordeType.bodyMuted),
         actions: [
-          TextButton(
+          ShadButton(
+            leading: const Icon(LucideIcons.copy, size: 18),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: join));
               Navigator.pop(ctx);
             },
-            child: const Text('Copy code'),
+            child: const Text('Copy join code'),
           ),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
         ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: HordeColors.background,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: HordeColors.border),
+                ),
+                child: SelectableText(join, style: HordeType.meta.copyWith(color: HordeColors.text)),
+              ),
+              if (url != null) ...[
+                const SizedBox(height: 14),
+                Text('DASHBOARD (ANY PHONE BROWSER ON THIS WI-FI)', style: HordeType.label),
+                const SizedBox(height: 4),
+                SelectableText(url, style: HordeType.heading),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
-  final String label;
-  final String value;
+/// Idle live surface: Horde (metrics + node grid) or Events.
+class _HordeSurface extends StatelessWidget {
+  const _HordeSurface({
+    required this.drone,
+    required this.rows,
+    required this.showEvents,
+    required this.onToggle,
+    required this.multicastOk,
+  });
 
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(value, style: t.headlineSmall),
-          Text(label, style: t.labelMedium),
-        ],
-      ),
-    );
-  }
-}
-
-class _PeerList extends StatelessWidget {
-  const _PeerList({required this.drone});
   final Drone drone;
+  final List<Map<String, Object?>> rows;
+  final bool showEvents;
+  final ValueChanged<bool> onToggle;
+  final bool multicastOk;
 
   @override
   Widget build(BuildContext context) {
-    final rows = drone.droneViews();
+    final rejected = drone.rejected.values.fold<int>(0, (a, b) => a + b);
     rows.sort((a, b) {
       final la = a['role'] == 'leader' ? 0 : 1;
       final lb = b['role'] == 'leader' ? 0 : 1;
       if (la != lb) return la - lb;
-      return (b['leader_score'] as int).compareTo(a['leader_score'] as int);
+      return '${a['name']}'.compareTo('${b['name']}');
     });
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    final events = drone.events.all.reversed.toList();
+    final nowMs = (drone.now() * 1000).round();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final r in rows) PeerCard(row: r),
-        if (rows.length == 1)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Looking for other drones on this Wi-Fi…\nShare the join code (top right).',
-                textAlign: TextAlign.center),
-          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+          child: Row(children: [
+            _Tab(label: 'HORDE', active: !showEvents, onTap: () => onToggle(false)),
+            const SizedBox(width: 8),
+            _Tab(label: 'EVENTS', active: showEvents, onTap: () => onToggle(true)),
+          ]),
+        ),
+        Expanded(
+          child: showEvents
+              ? ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  itemCount: events.length,
+                  itemBuilder: (_, i) => EventRow(event: events[i], nowMs: nowMs),
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  children: [
+                    Row(children: [
+                      Expanded(child: MetricTile(label: 'Term', value: '${drone.term}')),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: MetricTile(
+                          label: 'Rejected',
+                          value: '$rejected',
+                          color: rejected > 0 ? HordeColors.warn : HordeColors.text,
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 10),
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 1.7,
+                      children: [for (final r in rows) PhoneNode(row: r)],
+                    ),
+                    if (rows.length == 1)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text('Looking for other drones on this Wi-Fi… Tap the QR icon to invite.',
+                            style: HordeType.bodyMuted, textAlign: TextAlign.center),
+                      ),
+                    if (!multicastOk)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text('Multicast lock unavailable: broadcasts may be dropped.',
+                            style: HordeType.body.copyWith(color: HordeColors.warn)),
+                      ),
+                  ],
+                ),
+        ),
       ],
     );
   }
 }
 
-class _EventList extends StatelessWidget {
-  const _EventList({required this.events});
-  final List<HordeEvent> events;
+class _Tab extends StatelessWidget {
+  const _Tab({required this.label, required this.active, required this.onTap});
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final list = events.reversed.toList();
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      itemCount: list.length,
-      itemBuilder: (context, i) {
-        final e = list[i];
-        final color = switch (e.level) {
-          'alert' => HordeColors.alert,
-          'warn' => HordeColors.warn,
-          _ => e.kind == 'election' ? HordeColors.leader : HordeColors.text,
-        };
-        final secs = (e.tMs / 1000).toStringAsFixed(1);
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Text.rich(TextSpan(children: [
-            TextSpan(text: '${secs}s  ', style: const TextStyle(color: HordeColors.muted, fontSize: 16)),
-            TextSpan(text: e.text, style: TextStyle(color: color, fontSize: 16)),
-          ])),
-        );
-      },
-    );
+    return active
+        ? ShadButton(size: ShadButtonSize.sm, height: 36, onPressed: onTap, child: Text(label))
+        : ShadButton.ghost(size: ShadButtonSize.sm, height: 36, onPressed: onTap, child: Text(label));
   }
 }

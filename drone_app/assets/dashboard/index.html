@@ -14,11 +14,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HordeOS dashboard</title>
 <style>
+  /* Tokens: docs/DESIGN.md (UI/UX prototype v1.1). Zinc base + one hue per role. */
   :root {
-    --bg: #0b0e14; --panel: #151a23; --panel2: #1e2531; --text: #e6eaf2; --muted: #9aa4b5;
-    --leader: #ffc53d; --drone: #6e8bff; --brain: #9b6bff; --eyes: #22d3ee; --ears: #f5a524;
-    --gateway: #34d399; --relay: #8b95a5; --sentinel: #14b8a6; --commander: #ffffff; --beacon: #ff6b1a;
-    --ok: #34d399; --warn: #f5a524; --alert: #ff5c5c; --dead: #4a5260;
+    --bg: #09090b; --panel: #111114; --panel2: #18181b; --border: #27272a; --text: #fafafa; --muted: #a1a1aa;
+    --leader: #facc15; --drone: #fafafa; --brain: #a78bfa; --eyes: #22d3ee; --ears: #f472b6;
+    --gateway: #34d399; --relay: #94a3b8; --sentinel: #60a5fa; --commander: #fafafa; --beacon: #fb923c;
+    --ok: #34d399; --warn: #f59e0b; --alert: #ef4444; --dead: #52525b;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text);

@@ -1,6 +1,7 @@
 package dev.hordeos.hordeos
 
 import android.app.Activity
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.util.Log
@@ -17,6 +18,8 @@ import io.flutter.plugin.common.MethodChannel
  * - wifiRssi: signal strength in dBm (used for the link score), or null.
  * - keepScreenOn(bool): some phones stop delivering broadcasts with the screen off.
  * - log({level, text}): one event line under logcat tag "HordeOS" (`make logs`).
+ * - bleAdvertise: "yes" | "no" | "off" | "none" | "unknown": can this phone send
+ *   BLE advertisements (Beacon SOS)? Android only knows while Bluetooth is on.
  */
 class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) :
     MethodChannel.MethodCallHandler {
@@ -30,6 +33,18 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
 
     init {
         MethodChannel(messenger, "hordeos/system").setMethodCallHandler(this)
+    }
+
+    private fun bleAdvertise(): String = try {
+        val adapter = (activity.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+        when {
+            adapter == null -> "none"
+            !adapter.isEnabled -> "off"
+            adapter.isMultipleAdvertisementSupported -> "yes"
+            else -> "no"
+        }
+    } catch (e: SecurityException) {
+        "unknown"
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -71,6 +86,7 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 }
                 result.success(true)
             }
+            "bleAdvertise" -> result.success(bleAdvertise())
             else -> result.notImplemented()
         }
     }
