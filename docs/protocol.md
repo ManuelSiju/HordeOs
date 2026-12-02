@@ -41,7 +41,7 @@ Receiver, in this order (first failure = drop + security event with that reason)
 
 1. `size` — wire ≤ 65 536 bytes
 2. `format` — ends with `,"sig":"<64 hex>"}`
-3. `sig` — HMAC over `wire[:-77] + "}"` matches (constant-time compare)
+3. `sig` — HMAC over `wire[:-74] + "}"` matches (constant-time compare)
 4. `json` — parses to an object with the 7 envelope fields of the right types
 5. `version` — `v == 1`
 6. `mesh` — matches our mesh id

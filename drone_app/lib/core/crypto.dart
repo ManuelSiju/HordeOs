@@ -1,0 +1,67 @@
+// Mesh key, mesh id, HMAC and the join string. Pure Dart: works on the web too.
+
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+
+const int keyBytes = 32; // 256-bit shared mesh key
+
+Uint8List newKey() {
+  final rng = Random.secure();
+  return Uint8List.fromList(List.generate(keyBytes, (_) => rng.nextInt(256)));
+}
+
+/// First 8 hex chars of SHA-256(key). Public; identifies the horde.
+String meshId(List<int> key) => sha256.convert(key).toString().substring(0, 8);
+
+String hmacHex(List<int> key, List<int> data) => Hmac(sha256, key).convert(data).toString();
+
+/// Constant-time comparison of two hex strings.
+bool hmacEqual(String a, String b) {
+  if (a.length != b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) {
+    diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+  }
+  return diff == 0;
+}
+
+String _b64url(List<int> data) => base64Url.encode(data).replaceAll('=', '');
+
+Uint8List _unb64url(String text) => base64Url.decode(text + '=' * ((4 - text.length % 4) % 4));
+
+/// hordeos://join?m=<mesh id>&k=<base64url key>&p=ip:port,ip:port
+String makeJoinString(List<int> key, List<String> peers) {
+  var out = 'hordeos://join?m=${meshId(key)}&k=${_b64url(key)}';
+  if (peers.isNotEmpty) out += '&p=${peers.join(',')}';
+  return out;
+}
+
+class JoinInfo {
+  JoinInfo(this.key, this.peers);
+  final Uint8List key;
+  final List<String> peers;
+}
+
+/// Throws FormatException if malformed or the mesh id doesn't match the key.
+JoinInfo parseJoinString(String text) {
+  final uri = Uri.tryParse(text.trim());
+  if (uri == null || uri.scheme != 'hordeos' || uri.host != 'join') {
+    throw const FormatException('not a hordeos://join string');
+  }
+  final q = uri.queryParameters;
+  final Uint8List key;
+  try {
+    key = _unb64url(q['k'] ?? '');
+  } on FormatException {
+    throw const FormatException('join string has no valid key');
+  }
+  if (key.length != keyBytes) throw const FormatException('mesh key must be 32 bytes');
+  if ((q['m'] ?? meshId(key)) != meshId(key)) {
+    throw const FormatException('mesh id does not match key (typo?)');
+  }
+  final peers = (q['p'] ?? '').split(',').where((p) => p.isNotEmpty).toList();
+  return JoinInfo(key, peers);
+}
