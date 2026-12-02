@@ -1,0 +1,31 @@
+# Beacon: SOS without a horde (M3, before Seek). Spec: CLAUDE.md section 7a.
+# The SOS device (role beacon) starts from the SOS button on the Join screen and
+# needs no horde. Every other drone in the mission is a rescuer.
+id: beacon
+title: Beacon
+subtitle: Answer an SOS
+priority: 2
+
+inputs:
+  - {key: sms_number, type: text, label: "Gateway sends SOS by SMS to (optional)"}
+  - {key: http_endpoint, type: text, label: "Also POST to URL when internet exists (optional)"}
+
+roles:
+  beacon:  {tools: [ble.advertise, sos.gatt], live_surface: sos}          # the person in trouble
+  leader:  {tools: [ble.fuse], live_surface: none}                        # closest rescuer + rough zone
+  gateway: {tools: [ble.scan, sos.relay, sms.send, uplink.http], live_surface: signal_finder}
+  default: {tools: [ble.scan, sos.relay], live_surface: signal_finder}    # every other role = rescuer
+
+rules:
+  - {on: ble.scan, match: {sos: true}, label: "SOS signal", priority: high}
+  - {on: sos.contact, label: "SOS contact made", priority: high}
+
+finding:
+  label: "SOS"
+  evidence_image: false
+  reference_image: false
+  fields: [who, battery, signal, heard_by, place, location_age, time]
+
+actions:
+  - {id: found, label: "Mark found", style: primary}
+  - {id: send_help, label: "Send help", style: secondary}

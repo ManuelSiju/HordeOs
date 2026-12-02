@@ -1,0 +1,32 @@
+# Sweep: find people. Main mission (M2).
+# Schema: CLAUDE.md section 9. The UI renders everything here generically;
+# no screen in the app knows this mission exists.
+id: sweep
+title: Sweep
+subtitle: Find people
+priority: 1
+
+inputs:                          # Mission launcher form
+  - {key: area, type: text, label: "Area name"}
+  - {key: min_confidence, type: number, label: "Report above confidence (%)", default: 60, min: 30, max: 95}
+
+roles:                           # tools per role + what that role's Drone screen shows
+  brain:   {tools: [vision.detect, pose.still], live_surface: none}
+  eyes:    {tools: [camera.stream], live_surface: camera_boxes}
+  ears:    {tools: [mic.keywords], live_surface: sound_level}
+  relay:   {tools: [msg.relay], live_surface: none}
+  gateway: {tools: [msg.relay, uplink.http], live_surface: none}
+
+rules:                           # tool result -> Finding
+  - {on: vision.detect, match: {label: person}, min_confidence: $min_confidence, label: "Person seen"}
+  - {on: pose.still, min_seconds: 10, label: "Person not moving", priority: high}
+  - {on: mic.keywords, label: "Call for help heard", priority: high, evidence_image: false}
+
+finding:
+  label: "Person seen"
+  evidence_image: true
+  reference_image: false
+  fields: [confidence, source, place, time]
+
+actions:
+  - {id: ack, label: "Acknowledge", style: primary}

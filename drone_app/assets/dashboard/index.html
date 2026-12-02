@@ -17,7 +17,7 @@
   :root {
     --bg: #0b0e14; --panel: #151a23; --panel2: #1e2531; --text: #e6eaf2; --muted: #9aa4b5;
     --leader: #ffc53d; --drone: #6e8bff; --brain: #9b6bff; --eyes: #22d3ee; --ears: #f5a524;
-    --gateway: #34d399; --relay: #8b95a5; --sentinel: #14b8a6; --commander: #ffffff;
+    --gateway: #34d399; --relay: #8b95a5; --sentinel: #14b8a6; --commander: #ffffff; --beacon: #ff6b1a;
     --ok: #34d399; --warn: #f5a524; --alert: #ff5c5c; --dead: #4a5260;
   }
   * { box-sizing: border-box; }
@@ -137,7 +137,7 @@ setInterval(() => {
 
 // ---------------------------------------------------------------- panels
 const ROLE_COLOR = { leader: "var(--leader)", drone: "var(--drone)", brain: "var(--brain)", eyes: "var(--eyes)",
-  ears: "var(--ears)", gateway: "var(--gateway)", relay: "var(--relay)", sentinel: "var(--sentinel)",
+  ears: "var(--ears)", gateway: "var(--gateway)", relay: "var(--relay)", sentinel: "var(--sentinel)", beacon: "var(--beacon)",
   commander: "var(--commander)" };
 
 function render(v) {

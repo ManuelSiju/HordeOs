@@ -17,6 +17,7 @@ class HordeColors {
   static const relay = Color(0xFF8B95A5);
   static const sentinel = Color(0xFF14B8A6);
   static const commander = Color(0xFFFFFFFF);
+  static const beacon = Color(0xFFFF6B1A); // SOS phone; distinct from Ears amber
   static const leader = Color(0xFFFFC53D); // gold crown
   static const drone = Color(0xFF6E8BFF); // M1: no task role yet
 
@@ -33,6 +34,7 @@ class HordeColors {
         'relay' => relay,
         'sentinel' => sentinel,
         'commander' => commander,
+        'beacon' => beacon,
         _ => drone,
       };
 

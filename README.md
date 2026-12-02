@@ -22,8 +22,8 @@ are optional extras ("open protocol: any device can join").
 | M1 | Flutter app: create/join, status, peers, events, leave | ✅ builds (APK + web) |
 | M1 | Dashboard served by every drone, phone layout, failover reconnect | ✅ checked in a headless browser against virtual drones |
 | M1 | **Phones-only acceptance** (A73 + Oppo, kill leader → new leader) | ✅ discovery, one leader, failover 5/5 (`make failover-test RUNS=5`); ⏳ dashboard opened in a phone browser |
-| M2 | Tasks, roles, consent, QR join, camera → person detection → alert | not started |
-| M3 | Migration, rogue sender demo, revoke, Pooram search | not started |
+| M2 | Tasks, roles, consent, QR join, Sweep: camera → person detection → Finding | not started |
+| M3 | Migration, rogue sender demo, revoke, Beacon (BLE SOS), Seek (find a face) | not started |
 | M4 | Metrics export, polish, store kit | not started |
 
 Measured on phones only (Galaxy A73, Android 16 + Oppo A11k, Android 9; home Wi-Fi, no

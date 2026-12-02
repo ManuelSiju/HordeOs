@@ -10,15 +10,18 @@ HordeOS lets nearby devices (Android phones, a laptop, a Raspberry Pi, an ESP32,
 
 The challenge requires, and the demo must show: multi-device discovery, capability exchange, workload distribution, distributed execution, device failure handling, workload migration, result aggregation, security controls, latency handling, intermittent connectivity, privacy.
 
-### Mission packs (scenarios running on the same engine)
+### Missions (scenarios running on the same engine)
 
-1. **Field (main):** offline search team. Volunteers' phones (each owner consents) act as Eyes/Ears/Relay/Gateway; the Brain runs person detection; alerts with snapshots reach the Commander.
-2. **Pooram (second):** lost-person search at a crowded festival. Commander enrols a photo → Brain converts to a face embedding and deletes the photo → only the embedding goes to Eyes phones → each phone matches faces from its own camera locally → only a possible match (crop, confidence, location, time) leaves the phone → a human confirms. Bystander faces are never stored, sent or logged. Mission auto-expires after 2 h and wipes embeddings.
-3. **Sentinel (stretch):** farm guard with old phones left unattended + ESP32 water sensor/siren.
+Mission names in code and UI are **Sweep, Beacon, Seek, Watch** (priority order). No event or place names (festivals, disasters) appear anywhere in the UI; they may appear only in pitch material.
+
+1. **Sweep (main) — find people:** offline search team. Volunteers' phones (each owner consents) act as Eyes/Ears/Relay/Gateway; the Brain runs person detection; findings with snapshots reach the Commander.
+2. **Beacon (second) — SOS without a horde:** a person in trouble taps **SOS** on the Join screen, without joining anything. The phone becomes a BLE beacon. Rescuer drones scan for it, the leader fuses signal readings into "closest rescuer + rough zone", a signal finder guides the rescuer in, and on contact the full SOS (message, last GPS fix with its age, name) is exchanged and relayed store-and-forward through the horde to a Gateway (SMS / optional HTTP). Details in §7a.
+3. **Seek (third) — find a face:** lost-person search in a crowd. Commander enrols a photo → Brain converts to a face embedding and deletes the photo → only the embedding goes to Eyes phones → each phone matches faces from its own camera locally → only a possible match (crop, confidence, location, time) leaves the phone → a human confirms. Bystander faces are never stored, sent or logged. Mission auto-expires after 2 h and wipes embeddings.
+4. **Watch (stretch):** guard with old phones left unattended + ESP32 water sensor/siren.
 
 ## 2. Hard rules
 
-- **PHONE-FIRST.** The challenge is "multiple nearby smartphones" in a mobile app track. Every core capability (discovery, election, roles, failover, detection, Pooram search, alerts, dashboard) must run on phones alone. Laptop, Pi and ESP32 are optional extras and must never be required for any core feature. Every milestone's acceptance test must pass with phones only.
+- **PHONE-FIRST.** The challenge is "multiple nearby smartphones" in a mobile app track. Every core capability (discovery, election, roles, failover, detection, Beacon SOS, Seek search, findings, dashboard) must run on phones alone. Laptop, Pi and ESP32 are optional extras and must never be required for any core feature. Every milestone's acceptance test must pass with phones only.
 - **Dashboard lives on a phone.** It is always served by a phone drone and viewed in a phone browser (leader phone or iPhone Safari), so it must be readable on a portrait phone screen. Never build a laptop-only dashboard.
 - **Extras last.** Pi drone, ESP32 lite drone and the MCP bridge are bonus features under "Open protocol: any device can join". Build them only after M3's phone features pass. If time runs short, cut them first, in this order: MCP bridge, ESP32, Pi.
 - **iOS = Flutter web.** The iPhone joins via the Flutter web build of the same codebase. Never claim a native iOS app; the README lists native iOS on the roadmap (needs a Mac to build).
@@ -72,7 +75,9 @@ Envelope for every message (JSON; frames use the binary header but the session i
 - Drone UUID generated on first launch and persisted. Duplicate UUID seen from two IPs → the newer process regenerates its ID.
 - Limits: JSON ≤ 64 KB, frame ≤ 200 KB. Oversize → reject, never queue.
 
-Message types: `beacon`, `hello`, `welcome`, `heartbeat`, `state`, `task.assign`, `task.ack`, `task.result`, `task.fail`, `frame`, `alert`, `consent`, `leave`, `election`, `revoke`.
+Message types: `beacon`, `hello`, `welcome`, `heartbeat`, `state`, `task.assign`, `task.ack`, `task.result`, `task.fail`, `frame`, `alert`, `consent`, `leave`, `election`, `revoke`, `ble.reading` (rescuer → leader: smoothed RSSI per SOS beacon), `sos` (full SOS record, store-and-forward), `finding.action` (a human pressed an action button on a Finding).
+
+Note: the UDP `beacon` message (drone discovery) is unrelated to the **Beacon** mission/role (BLE SOS).
 
 Capability manifest (in `hello` and refreshed in heartbeats):
 
@@ -80,7 +85,7 @@ Capability manifest (in `hello` and refreshed in heartbeats):
 {"id":"...","name":"Galaxy A73","platform":"android","tools":["camera.stream","vision.detect","face.embed","face.match","mic.keywords","gps.locate","msg.relay"],
  "hw":{"ram_gb":8,"cores":8,"camera":true,"mic":true,"gps":true},
  "live":{"battery":82,"charging":true,"thermal":"none","load":0.2,"infer_ms":180,"rtt_ms":12},
- "consent":{"camera":true,"mic":false,"location":true,"compute":true,"internet":false,"share_frames":false},
+ "consent":{"camera":true,"mic":false,"location":true,"compute":true,"internet":false,"share_frames":false,"bluetooth":true,"sms":false},
  "leader_eligible":true}
 ```
 
@@ -104,7 +109,7 @@ Election:
 5. Network partition heal: higher term wins; merge task tables by task id.
 
 Roles (rechecked every 5 s; change only if clearly better for 5 s; every change emits an event with a human-readable reason):
-Leader (crown badge, on top of another role), Brain, Eyes, Ears, Gateway, Relay (battery < 25 % or weak), Sentinel (ESP32/Pi/fixed), Commander (the human's device). Battery < 10 % → send `leave`, hand off tasks, heartbeat only.
+Leader (crown badge, on top of another role), Brain, Eyes, Ears, Gateway, Relay (battery < 25 % or weak), Sentinel (ESP32/Pi/fixed device; a role, not the Watch mission), Commander (the human's device), **Beacon** (a phone in SOS mode; never leader-eligible, usually not in the horde at all). Battery < 10 % → send `leave`, hand off tasks, heartbeat only.
 
 ## 7. Tasks
 
@@ -118,8 +123,28 @@ Leader (crown badge, on top of another role), Brain, Eyes, Ears, Gateway, Relay 
 - Consent revoked mid-task → cancel immediately, reassign.
 - No drone has the needed tool → stays pending with a visible reason.
 - Frame pipeline: Eyes captures ≤ 5 fps, resizes to 480 px JPEG q70, skips frames with no motion, sends directly to its assigned Brain. Brain keeps **only the newest frame per camera** (drop, never queue). Multiple Brains → cameras spread across them.
-- Models: EfficientDet-Lite0 TFLite (COCO: person, elephant…) via `tflite_flutter`; ML Kit Pose Detection for "person lying still"; ML Kit Face Detection + MobileFaceNet TFLite embeddings (cosine similarity) for the Pooram pack; `speech_to_text` + keyword spotting ("help", "save", "rakshikkane") for Ears. Note: ML Kit object detection has **no person class** — do not use it for people.
+- Models: EfficientDet-Lite0 TFLite (COCO: person, elephant…) via `tflite_flutter`; ML Kit Pose Detection for "person lying still"; ML Kit Face Detection + MobileFaceNet TFLite embeddings (cosine similarity) for the Seek mission; `speech_to_text` + keyword spotting ("help", "save", "rakshikkane") for Ears. Note: ML Kit object detection has **no person class** — do not use it for people.
 - Mission packs live in `missions/*.yaml`: tools per role + alert rules, plus the UI contract in §9 (inputs, live surface per role, finding schema, actions). **Planner: mission packs on phones are the default planner.** An LLM planner is optional and turns a goal into the same JSON plan; validate against schema and available tools; fallback to picking a pack. Optional LLMs: Ollama on the laptop (extra), or on-device Gemma on the A73 via `flutter_gemma` (phone-only stretch goal).
+
+## 7a. Beacon mission (BLE SOS)
+
+**SOS device (role Beacon).**
+- **SOS** button on the Join screen; works without joining a horde. Shows the Drone screen with role Beacon (LiveSurface `sos`: black, low brightness, battery + "N rescuers hear you").
+- Starts an Android **foreground service** (survives the app being swiped away) that stops all other HordeOS work and BLE-advertises (`flutter_ble_peripheral`) a compact payload in service data: `{v+sos flag 1 B, short id 4 B (random per SOS, not the drone UUID), battery 1 B, seq 2 B}` = 8 B, fits legacy 31 B advertising.
+- Advertising slows as battery drops: > 50 % `LOW_LATENCY`, 20–50 % `BALANCED`, < 20 % `LOW_POWER` with a duty cycle (10 s on / 20 s off). `seq` bumps on every payload change.
+- On startup every drone logs whether it can advertise (`BluetoothAdapter.isMultipleAdvertisementSupported`). If not: the SOS device instead **scans** for rescuer drones (which advertise a HordeOS rescuer service UUID) and, when one is in range and the horde Wi-Fi is known to the phone, joins that Wi-Fi and posts its SOS to the rescuer's `/sos` intake.
+- Contact exchange (full SOS): `{id, seq, message, name, battery, fix: {lat, lon, accuracy_m, age_s}}`. `age_s` is computed on the SOS device from the fix's elapsed-realtime timestamp (no wall clock). Transport: a GATT characteristic on the SOS device that the rescuer reads (and writes an ack to); if the plugin lacks a GATT server, a small native `BluetoothGattServer` on the system channel.
+
+**Rescuer drones (Beacon mission active).**
+- One **continuous** BLE scan (`flutter_blue_plus`) with a service-UUID filter (Android throttles > 5 scan starts per 30 s and returns nothing for unfiltered scans with the screen off). RSSI smoothed (EMA) per beacon id; `ble.reading` to the leader at ≤ 1 Hz.
+- Leader fuses readings: closest rescuer = highest smoothed RSSI; rough zone = RSSI band (near / close / far) per rescuer, and a weighted centroid of rescuer GPS fixes when available. Never claim metres we haven't measured.
+- LiveSurface `signal_finder`: cold → hot meter from the rescuer's own smoothed RSSI.
+
+**SOS relay.**
+- Every drone keeps SOS records in memory, includes them in `state`, and forwards them on reconnect (store-and-forward); merge by `id`, keep the highest `seq`; duplicates via several paths are dropped by `(id, seq)`.
+- Gateway role delivers: SMS to a configured number (`SmsManager` in the **demo** build flavor; pre-filled SMS intent in the **store** flavor, because Play policy restricts SEND_SMS), and POSTs to an optional HTTP endpoint when internet is available. Needs consent `sms` / `internet` (default OFF). Never required for the mission to work inside the horde.
+- Finding for SOS: who, battery, signal strength, which phones hear it, last location + its age; actions **Mark found** / **Send help**.
+- Security: BLE adverts and the `/sos` intake are unauthenticated by design (anyone in trouble must be able to call for help). They are size- and rate-limited, shown as "unverified" until a rescuer makes contact, and everything inside the horde is re-signed as a normal `sos` message. Spoofed SOS adverts are a stated limit.
 
 ## 8. Security
 
@@ -136,7 +161,7 @@ Leader (crown badge, on top of another role), Brain, Eyes, Ears, Gateway, Relay 
 
 | Screen | What it is |
 |---|---|
-| **Join** | Create a horde or join one (QR scan / paste code), device name. |
+| **Join** | Create a horde or join one (QR scan / paste code), device name, and the **SOS** button (Beacon mission, no horde needed). |
 | **Drone** | What every device shows: StatusBar, RoleCard (role name, reason, crown if leader), LiveSurface for its role in the active mission, LendingPills, one-tap "Leave horde". |
 | **Console** | One responsive screen. Phone width: coordinator view (MissionTiles → Mission launcher, Findings feed, compact mesh of PhoneNodes, MetricTiles). Wide (≥ 900 px): dashboard layout (force graph 60 % left; plan, EventRows, MetricTiles right; 2-minute timeline bottom). |
 
@@ -153,8 +178,8 @@ Leader (crown badge, on top of another role), Brain, Eyes, Ears, Gateway, Relay 
 Each `missions/*.yaml` declares, and the UI renders generically:
 
 ```yaml
-id: pooram
-title: Lost person at the festival
+id: seek
+title: Find a face
 inputs:                      # generic form fields in the Mission launcher
   - {key: photo, type: photo, label: "Photo of the missing person", required: true}
   - {key: name, type: text, label: "Name"}
@@ -173,10 +198,13 @@ actions:                     # buttons on the Finding, sent back as events
   - {id: reject, label: "Not them", style: secondary}
 ```
 
-- `live_surface` values: `camera_boxes`, `face_boxes`, `sound_level`, `none`. Unknown values fall back to `none`.
+- `live_surface` values: `camera_boxes`, `face_boxes`, `sound_level`, `signal_finder`, `sos`, `none`. Unknown values fall back to `none`.
 - Input `type` values: `photo`, `text`, `number`.
-- Finding fields: `label`, evidence image, optional reference image, `confidence`, `source` (drone), `place`, `time` (leader-local).
-- Common action sets: Confirm / Not them (Pooram), Acknowledge (Field, Sentinel).
+- `roles.default` applies to every role the file doesn't list (e.g. "every other drone is a rescuer").
+- `rules` turn tool results into Findings: `{on: <tool>, match: {...}, min_confidence, min_seconds, min_value, label, priority}`; `$key` refers to a launcher input. `priority: high` → full-screen Finding takeover, otherwise a card in the feed.
+- Mission names in the UI come from `title` / `subtitle` only.
+- Finding fields come from one vocabulary the FindingCard knows how to render: `confidence`, `source` (drone), `place`, `time` (leader-local), `who`, `battery`, `signal`, `heard_by`, `location_age`; plus `label`, evidence image and optional reference image.
+- Common action sets: Confirm / Not them (Seek), Mark found / Send help (Beacon), Acknowledge (Sweep, Watch).
 
 ### Reusable widgets (`lib/ui/widgets/`)
 
@@ -184,7 +212,7 @@ StatusBar, RoleCard, LiveSurface, LendingPill, PhoneNode, FindingCard, EventRow,
 
 ### Look and feel
 
-- Dark mission-control theme; one accent colour per role — Brain violet, Eyes cyan, Ears amber, Gateway green, Relay grey, Sentinel teal, Commander white, Leader gold crown.
+- Dark mission-control theme; one accent colour per role — Brain violet, Eyes cyan, Ears amber, Gateway green, Relay grey, Sentinel teal, Commander white, Beacon orange, Leader gold crown.
 - Role name ≥ 32 pt, numbers ≥ 24 pt, nothing under 16 pt on phones.
 - Role change: 600 ms full-screen colour flood + haptic + short sound + ReasonToast with the reason ("You are now Relay: battery 14 %"). Relay's Drone screen is dark and dimmed.
 - Persistent LendingPill while a capability is lent ("Camera lent to Brain (A73)"); tap to stop. "Leave horde" always one tap away.
@@ -200,20 +228,23 @@ hordeos/
   docs/                  protocol.md, architecture.md, security.md, edge-cases.md, DESIGN.md, privacy-policy.md
   drone_app/
     lib/core/            envelope.dart, crypto.dart, discovery/, election.dart, state.dart, scheduler.dart, roles.dart
-    lib/tools/           camera, vision, pose, face, mic, gps, relay, uplink
+    lib/tools/           camera, vision, pose, face, mic, gps, relay, uplink, ble (advertise/scan/gatt), sms
     lib/ui/              theme.dart, screens/ (join, drone, console only), overlays/ (consent, mission_launcher, finding), widgets/
     android/.../MulticastLockPlugin.kt
     assets/dashboard/index.html
     assets/models/       *.tflite (document download in README; don't commit if > 20 MB)
   drone_py/              hordeos_drone/ (protocol, election, scheduler), planner_llm.py, mcp_bridge.py, cli --virtual N
   drone_esp32/           hordeos_lite.ino
-  missions/              field.yaml, pooram.yaml, sentinel.yaml (the only place a mission is defined; schema in §9)
+  missions/              sweep.yaml, beacon.yaml, seek.yaml, watch.yaml (the only place a mission is defined; schema in §9)
   tools/                 rogue_sender.py, metrics_export.py
   tests/                 shared protocol test vectors (same envelope → same signature in Dart, Python, C++)
   store/                 Play Store kit (M4): AAB/APK, icon, screenshots, descriptions, permissions table
 ```
 
 Android manifest needs: INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, WAKE_LOCK, CAMERA, RECORD_AUDIO, ACCESS_FINE_LOCATION, VIBRATE; `android:usesCleartextTraffic="true"` (plain ws:// on LAN).
+Beacon mission adds: BLUETOOTH + BLUETOOTH_ADMIN (`maxSdkVersion 30`), BLUETOOTH_SCAN, BLUETOOTH_ADVERTISE, BLUETOOTH_CONNECT (API 31+), FOREGROUND_SERVICE + FOREGROUND_SERVICE_CONNECTED_DEVICE (API 34+), POST_NOTIFICATIONS (API 33+, for the foreground-service notification); SEND_SMS **only in the `demo` flavor**.
+
+Build flavors: `demo` (sideloaded for the hackathon; Gateway sends SMS directly) and `store` (Play Store; no SEND_SMS, Gateway opens a pre-filled SMS for the owner to send).
 
 ## 11. Milestones and acceptance tests
 
@@ -227,13 +258,14 @@ Android manifest needs: INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANG
 
 **M2 — First mission end to end (Dec 3)**
 - Task table, leases, attempt ids, roles; Drone screen (RoleCard + LiveSurface), Consent sheet, Console + Mission launcher + Finding, join QR; mission YAML loader + generic renderer.
-- Eyes camera → Brain EfficientDet person detection → alert with snapshot on Commander (Flutter web build in iPhone Safari).
+- **Sweep** mission (`missions/sweep.yaml`): Eyes camera → Brain EfficientDet person detection → Finding with snapshot on the Commander's Console (Flutter web build in iPhone Safari).
 - Mission-pack planner on phones (default planner).
-- ✅ Person in front of the Oppo camera → alert on iPhone in < 2 s, with no laptop on the network.
+- ✅ Person in front of the Oppo camera → Finding on iPhone in < 2 s, with no laptop on the network.
 
-**M3 — Resilience, security, Pooram (Dec 4)**
+**M3 — Resilience, security, Beacon, Seek (Dec 4)**
 - Migration on crash and on graceful leave; battery/thermal-driven role changes; rogue sender rejected; revoke.
-- Pooram pack (as `missions/pooram.yaml` only, no new screens): enrol photo input, embed, distributed match, human confirm via Finding actions, expiry wipe.
+- **Beacon** mission (§7a, `missions/beacon.yaml`): SOS button + foreground service + BLE advertising (or scan fallback), rescuer scan + leader fusion + signal finder, contact exchange, store-and-forward relay, Gateway SMS/HTTP, SOS Finding.
+- **Seek** mission (`missions/seek.yaml` only, no new screens): enrol photo input, embed, distributed match, human confirm via Finding actions, expiry wipe.
 - ✅ Every row of docs/edge-cases.md tested on phones only and marked pass/fail.
 - **Then bonus, "Open protocol: any device can join"** (only after the phone features above pass; cut in this order if short of time: MCP bridge first, then ESP32, then Pi): Pi Python drone; ESP32 lite drone; optional LLM planner (Ollama on laptop, or on-device Gemma on the A73 via `flutter_gemma`) with schema validation; MCP bridge exposing mesh tools.
 
