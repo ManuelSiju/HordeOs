@@ -1,11 +1,11 @@
 {
-    "name": "hordeos",
-    "short_name": "hordeos",
+    "name": "HordeOS",
+    "short_name": "HordeOS",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#09090B",
+    "theme_color": "#09090B",
+    "description": "Many devices. One mind. Nearby phones form one offline computer.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
