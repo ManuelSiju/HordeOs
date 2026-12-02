@@ -1,0 +1,92 @@
+// Pure election rules. Port of drone_py/hordeos_drone/election.py (see the
+// summary there). No I/O, no clocks.
+
+import 'envelope.dart' show protocolVersion;
+import 'scores.dart';
+
+const int tolerance = 50; // allowed disagreement between two drones' views
+const int preemptMargin = 200; // replace a healthy leader only if beaten by > 0.2 ...
+const double preemptHoldS = 10; // ... for > 10 s
+const double leaderTimeoutS = 3; // 3 missed 1 Hz heartbeats
+const double claimRoundS = 2; // wait this long for the expected winner, then skip it
+const double startupWaitS = 3; // listen for beacons before the first claim
+const Set<String> notEligiblePlatforms = {'esp32', 'web'};
+
+class Candidate {
+  Candidate({
+    required this.id,
+    this.name = '',
+    this.platform = 'android',
+    this.leaderEligible = true,
+    Map<String, Object?>? live,
+    this.uptimeS = 0,
+    this.v = protocolVersion,
+  }) : live = live ?? {};
+
+  final String id;
+  final String name;
+  final String platform;
+  final bool leaderEligible;
+  final Map<String, Object?> live;
+  final int uptimeS;
+  final int v;
+
+  int get leaderScore => leaderScoreOf(this);
+  int get brainScore => brainScoreOf(live);
+}
+
+int leaderScoreOf(Candidate c) => leaderScore(c.live, c.uptimeS);
+int brainScoreOf(Map<String, Object?> live) => brainScore(live);
+
+bool eligible(Candidate c) {
+  if (!c.leaderEligible || notEligiblePlatforms.contains(c.platform) || c.v != protocolVersion) return false;
+  if (c.live['charging'] == true) return true;
+  final battery = c.live['battery'];
+  return battery is int && battery > 20;
+}
+
+/// Negative when a ranks before b (higher score, then lower UUID).
+int compareRank(Candidate a, Candidate b) {
+  final byScore = b.leaderScore.compareTo(a.leaderScore);
+  return byScore != 0 ? byScore : a.id.compareTo(b.id);
+}
+
+Candidate? expectedWinner(Iterable<Candidate> candidates) {
+  Candidate? best;
+  for (final c in candidates) {
+    if (!eligible(c)) continue;
+    if (best == null || compareRank(c, best) < 0) best = c;
+  }
+  return best;
+}
+
+/// True if a should lead instead of b.
+bool better(Candidate? a, Candidate? b) {
+  if (a == null) return false;
+  if (b == null) return true;
+  return compareRank(a, b) < 0;
+}
+
+class Verdict {
+  const Verdict(this.accept, this.reason);
+  final bool accept;
+  final String reason;
+}
+
+String _label(Candidate c) => c.name.isNotEmpty ? c.name : (c.id.length > 8 ? c.id.substring(0, 8) : c.id);
+
+Verdict judgeClaim(Candidate? claimant, Iterable<Candidate> candidates, Candidate? leader, bool leaderAlive) {
+  if (claimant == null) return const Verdict(false, 'claimant unknown');
+  if (!eligible(claimant)) return Verdict(false, '${_label(claimant)} is not leader-eligible');
+  if (leaderAlive && leader != null && leader.id != claimant.id && eligible(leader)) {
+    if (claimant.leaderScore < leader.leaderScore + preemptMargin - tolerance) {
+      return Verdict(false, 'leader ${leader.name} is healthy (${leader.leaderScore} vs ${claimant.leaderScore})');
+    }
+    return Verdict(true, 'beats leader ${leader.name} by ${claimant.leaderScore - leader.leaderScore}');
+  }
+  final winner = expectedWinner(candidates);
+  if (winner != null && winner.id != claimant.id && claimant.leaderScore + tolerance < winner.leaderScore) {
+    return Verdict(false, 'expected ${winner.name} (${winner.leaderScore} vs ${claimant.leaderScore})');
+  }
+  return Verdict(true, 'best leader score ${claimant.leaderScore}');
+}

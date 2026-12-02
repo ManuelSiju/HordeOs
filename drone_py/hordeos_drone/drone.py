@@ -10,6 +10,7 @@ Clocks: only time.monotonic() on this machine (no wall clock, see CLAUDE.md).
 """
 
 import asyncio
+import hashlib
 import time
 import uuid
 from collections import Counter
@@ -65,6 +66,7 @@ class Drone:
         self.lost_leader: tuple[str, float] | None = None   # (id, last heard) of a leader we lost
         self.preempt_since: float | None = None
         self.last_beacon_rx = self.started
+        self._recent_dgrams: dict[bytes, float] = {}   # hash -> when, see on_datagram
 
         self.sessions: dict[str, Session] = {}   # leader side: drone id -> session
         self.link: Session | None = None         # follower side: session to the leader
@@ -190,6 +192,16 @@ class Drone:
     def on_datagram(self, raw: bytes, ip: str) -> None:
         if not self.running:
             return
+        # One beacon is sent to several broadcast addresses, so the same bytes can arrive
+        # twice. Byte-identical copies within 2 s are dropped silently (not a replay attack;
+        # older replays still reach the replay check and are counted).
+        now = mono()
+        digest = hashlib.blake2b(raw, digest_size=16).digest()
+        if now - self._recent_dgrams.get(digest, -10) < 2:
+            return
+        self._recent_dgrams[digest] = now
+        if len(self._recent_dgrams) > 512:
+            self._recent_dgrams = {k: t for k, t in self._recent_dgrams.items() if now - t < 2}
         env = self.open(raw, ip, "udp")
         if env is None:
             return

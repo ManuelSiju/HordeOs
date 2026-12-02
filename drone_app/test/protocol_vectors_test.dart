@@ -35,7 +35,7 @@ void main() {
     for (final c in (vectors['envelopes'] as List).cast<Map<String, dynamic>>()) {
       test(c['name'], () {
         final e = c['envelope'] as Map<String, dynamic>;
-        final wire = seal(key, e['mesh'], e['from'], e['seq'], e['type'], e['term'],
+        final wire = sealEnvelope(key, e['mesh'], e['from'], e['seq'], e['type'], e['term'],
             (e['body'] as Map).cast<String, Object?>());
         expect(canonical(e), c['canonical']);
         expect(wire, c['wire']);

@@ -108,6 +108,7 @@ async def test_forged_and_replayed_messages_rejected():
         target.on_datagram = original
         forged = seal(bytes(32), target.mesh, drones[0].id, 10**12, "beacon", 99, {"leader": "evil"})
         target.on_datagram(forged, "10.0.0.66")
+        await asyncio.sleep(2.1)   # copies within 2 s are treated as broadcast duplicates
         target.on_datagram(captured[0], "10.0.0.66")   # replay a real beacon
         assert target.rejected["sig"] == 1
         assert target.rejected["replay"] == 1

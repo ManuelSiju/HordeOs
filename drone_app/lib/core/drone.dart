@@ -1,0 +1,657 @@
+// The drone: discovery, election, leader link and state.
+// Port of drone_py/hordeos_drone/drone.py; keep the two in step.
+//
+// Timers:
+//   beacon  1 Hz  signed UDP beacon with our manifest, term and leader
+//   tick    4 Hz  liveness + election decisions (pure rules in election.dart)
+//   link    1 Hz  follower: keep a WebSocket to the leader, send heartbeats
+//   state   1 Hz  leader: broadcast the full mesh state to connected drones
+//
+// Clock: a Stopwatch (monotonic, this device only). Never the wall clock.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart' show md5;
+
+import '../net/transport.dart';
+import 'crypto.dart';
+import 'election.dart';
+import 'envelope.dart';
+import 'events.dart';
+import 'peers.dart';
+import 'profile.dart';
+import 'replay.dart';
+
+String newUuid() {
+  // Random v4 UUID (no package needed).
+  final r = Random.secure();
+  final b = List<int>.generate(16, (_) => r.nextInt(256));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+}
+
+class Drone {
+  Drone({
+    required this.key,
+    required this.id,
+    required this.profile,
+    required this.transport,
+    this.port = controlPort,
+    this.bootCount = 0,
+    List<String> seeds = const [],
+    required this.dashboardHtml,
+    this.onChange,
+    this.onNewId,
+    void Function(HordeEvent)? onEvent,
+  })  : mesh = meshId(key),
+        seeds = List.of(seeds),
+        events = EventLog(onEvent: onEvent);
+
+  final List<int> key;
+  final String mesh;
+  String id;
+  final Profile profile;
+  final Transport transport;
+  final int port;
+  final int bootCount;
+  final List<String> seeds;
+  final Future<String> Function() dashboardHtml;
+  final void Function()? onChange; // UI refresh hook
+  final void Function(String newId)? onNewId; // persist a regenerated UUID
+  final EventLog events;
+
+  int _n = 0;
+  final Stopwatch _clock = Stopwatch()..start();
+  double now() => _clock.elapsedMicroseconds / 1e6;
+
+  int term = 0;
+  String leader = '';
+  double leaderHeard = 0;
+  final PeerTable peers = PeerTable();
+  final ReplayGuard replay = ReplayGuard();
+  final Map<String, int> rejected = {};
+  final Map<String, double> _lastRejectLog = {};
+  int? lastFailoverMs;
+
+  double? electionSince = 0; // starts "in election" at boot
+  bool _booting = true;
+  final Set<String> skipped = {};
+  (String, double)? waitingOn;
+  (String, double)? lostLeader; // (id, last heard) of a leader we lost
+  double? preemptSince;
+  double lastBeaconRx = 0;
+  final Map<String, double> _recentDgrams = {}; // hash -> when, see onDatagram
+
+  final Map<String, WsConn> sessions = {}; // leader side: drone id -> connection
+  WsConn? link; // follower side: connection to the leader
+  (String, String, int)? _linkTarget;
+  bool _connecting = false;
+  String _redirect = ''; // "ip:port" a non-leader told us (browser drones have no beacons)
+  Map<String, Object?>? stateCache;
+  int stateVersion = 0;
+
+  bool running = false;
+  final List<Timer> _timers = [];
+  int _beaconCount = 0;
+
+  // ------------------------------------------------------------------ basics
+  String get name => profile.name;
+  int uptimeS() => now().floor();
+  bool get isLeader => leader == id;
+
+  int nextSeq() {
+    _n++;
+    return bootCount * 4294967296 + _n; // multiplication, not <<, see CLAUDE.md D6
+  }
+
+  String seal(String type, Map<String, Object?> body) =>
+      sealEnvelope(key, mesh, id, nextSeq(), type, term, body);
+
+  Map<String, Object?> manifest() => profile.manifest(id);
+
+  Candidate me() => Candidate(
+        id: id,
+        name: name,
+        platform: profile.platform,
+        leaderEligible: profile.leaderEligible,
+        live: Map<String, Object?>.from(profile.live),
+        uptimeS: uptimeS(),
+      );
+
+  Candidate? candidate(String droneId) {
+    if (droneId.isEmpty) return null;
+    if (droneId == id) return me();
+    return peers[droneId]?.candidate();
+  }
+
+  String display(String droneId) {
+    if (droneId == id) return '$name (me)';
+    return peers[droneId]?.name ?? (droneId.length > 8 ? droneId.substring(0, 8) : droneId);
+  }
+
+  void log(String kind, String text, [String level = 'info']) {
+    events.add(kind, text, level: level, drone: id);
+    onChange?.call();
+  }
+
+  // --------------------------------------------------------------- lifecycle
+  Future<void> start() async {
+    running = true;
+    if (transport.canServe) {
+      await transport.startServer(
+        port,
+        ServerHandlers(onControl: _onControlConn, view: view, dashboardHtml: dashboardHtml),
+      );
+      await transport.startUdp(onDatagram);
+    }
+    _timers
+      ..add(Timer.periodic(const Duration(seconds: 1), (_) => _beacon()))
+      ..add(Timer.periodic(const Duration(milliseconds: 250), (_) => _safeTick()))
+      ..add(Timer.periodic(const Duration(seconds: 1), (_) => _linkStep()))
+      ..add(Timer.periodic(const Duration(seconds: 1), (_) => _stateStep()));
+    log('info', 'Drone $name up on port $port, mesh $mesh');
+    _beacon();
+  }
+
+  /// graceful = say goodbye first; false simulates a crash.
+  Future<void> stop({bool graceful = true}) async {
+    if (graceful && running) {
+      final raw = seal('leave', {'reason': 'user left'});
+      transport.sendDatagram(_bytes(raw), _unicastTargets(force: true));
+      link?.send(raw);
+      for (final s in sessions.values) {
+        s.send(raw);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    }
+    running = false;
+    for (final t in _timers) {
+      t.cancel();
+    }
+    _timers.clear();
+    for (final s in sessions.values) {
+      await s.close();
+    }
+    sessions.clear();
+    await link?.close();
+    link = null;
+    await transport.stop();
+  }
+
+  static Uint8List _bytes(String s) => Uint8List.fromList(ascii.encode(s));
+
+  // --------------------------------------------------------------- receiving
+  /// Verify a message. Returns the envelope or null (and counts the drop).
+  Map<String, dynamic>? open(String raw, String ip, String channel) {
+    try {
+      final env = openEnvelope(key, mesh, raw);
+      if (env['from'] == id) {
+        _onOwnId(env, ip);
+        return null;
+      }
+      checkFresh(env, replay: replay, currentTerm: term);
+      return env;
+    } on Drop catch (d) {
+      _reject(d, ip, channel);
+      return null;
+    }
+  }
+
+  void _reject(Drop d, String ip, String channel) {
+    rejected[d.reason] = (rejected[d.reason] ?? 0) + 1;
+    // Count every drop, log at most one line per reason per second (floods).
+    final t = now();
+    if (t - (_lastRejectLog[d.reason] ?? -10) >= 1) {
+      _lastRejectLog[d.reason] = t;
+      log('security', 'Rejected $channel message from $ip: $d', 'warn');
+    }
+  }
+
+  void _onOwnId(Map<String, dynamic> env, String ip) {
+    // Someone else uses our UUID. The newer process (lower uptime) picks a new one.
+    if (env['type'] != 'beacon') return;
+    final theirs = (env['body'] as Map)['uptime_s'];
+    if (theirs is int && uptimeS() <= theirs) {
+      final old = id;
+      id = newUuid();
+      log('security', 'Duplicate drone id ${old.substring(0, 8)} seen from $ip; switched to ${id.substring(0, 8)}',
+          'warn');
+      onNewId?.call(id);
+    }
+  }
+
+  void onDatagram(Uint8List data, String ip) {
+    if (!running) return;
+    // One beacon is sent to several broadcast addresses, so the same bytes can arrive
+    // twice. Byte-identical copies within 2 s are dropped silently (not a replay attack;
+    // older replays still reach the replay check and are counted).
+    final t = now();
+    final digest = md5.convert(data).toString();
+    if (t - (_recentDgrams[digest] ?? -10) < 2) return;
+    _recentDgrams[digest] = t;
+    if (_recentDgrams.length > 512) _recentDgrams.removeWhere((_, when) => t - when >= 2);
+    final String raw;
+    try {
+      raw = utf8.decode(data);
+    } on FormatException {
+      _reject(Drop('format', 'not UTF-8'), ip, 'udp');
+      return;
+    }
+    final env = open(raw, ip, 'udp');
+    if (env == null) return;
+    switch (env['type']) {
+      case 'beacon':
+        _onBeacon(env, ip);
+      case 'election':
+        _onElection(env, ip);
+      case 'leave':
+        _onLeave(env, ip);
+    }
+  }
+
+  void _onWsMessage(String raw, WsConn conn, {void Function(String id)? onHello}) {
+    final env = open(raw, conn.ip, 'ws');
+    if (env == null) return;
+    switch (env['type']) {
+      case 'hello':
+        _onHello(env, conn);
+        onHello?.call(env['from'] as String);
+      case 'heartbeat':
+        _onHeartbeat(env);
+      case 'state':
+        _onState(env, conn.ip);
+      case 'welcome':
+        _onWelcome(env);
+      case 'election':
+        _onElection(env, conn.ip);
+      case 'leave':
+        _onLeave(env, conn.ip);
+    }
+  }
+
+  Map<String, dynamic> _body(Map<String, dynamic> env) => (env['body'] as Map).cast<String, dynamic>();
+
+  void _updatePeer(Map<String, dynamic> env, String ip, Object? manifest, Object? port, Object? uptime) {
+    final t = now();
+    final (peer, created) = peers.upsert(env['from'] as String);
+    if (manifest is Map && manifest.isNotEmpty) peer.manifest = manifest.cast<String, Object?>();
+    if (ip.isNotEmpty) peer.ip = ip;
+    if (port is int) peer.port = port;
+    if (uptime is int) peer.uptimeS = uptime;
+    peer.term = env['term'] as int;
+    peer.heardDirect = t;
+    if (env['from'] == leader) leaderHeard = t;
+    if (created) {
+      log('peer', 'Discovered ${peer.name} (${peer.manifest['platform'] ?? '?'}) at $ip:${peer.port}');
+    }
+  }
+
+  void _onBeacon(Map<String, dynamic> env, String ip) {
+    final body = _body(env);
+    lastBeaconRx = now();
+    _updatePeer(env, ip, body['manifest'], body['port'], body['uptime_s']);
+    final peer = peers[env['from'] as String]!;
+    peer.leader = body['leader'] is String ? body['leader'] as String : '';
+    _considerAnnouncement(env['term'] as int, peer.leader, env['from'] as String);
+  }
+
+  void _onLeave(Map<String, dynamic> env, String ip) {
+    final sender = env['from'] as String;
+    log('peer', '${display(sender)} left: ${_body(env)['reason'] ?? ''}');
+    peers.markGone(sender);
+    sessions.remove(sender)?.close();
+    if (sender == leader) leaderHeard = -1e9; // start the election now, not in 3 s
+  }
+
+  // ------------------------------------------------------------- leadership
+  bool _leaderAlive(double t) {
+    if (isLeader) return true;
+    return leader.isNotEmpty && t - leaderHeard < leaderTimeoutS;
+  }
+
+  /// Someone told us who leads (beacon or state). Rules 3 and 5: higher term wins.
+  void _considerAnnouncement(int announcedTerm, String announced, String source) {
+    if (announced.isEmpty) return;
+    final t = now();
+    final cand = candidate(announced);
+    final peer = peers[announced];
+    final live = announced == id || (peer != null && peer.status(t) == 'alive');
+    if (announcedTerm > term) {
+      if (cand != null && !eligible(cand)) return;
+      if (peer != null && !live) return; // stale report of a leader we know is gone
+      _setLeader(announcedTerm, announced, '${display(source)} reports term $announcedTerm');
+    } else if (announcedTerm == term && announced != leader && live) {
+      final alive = _leaderAlive(t);
+      if (!alive || better(cand, candidate(leader))) {
+        _setLeader(announcedTerm, announced,
+            !alive ? 'no live leader' : 'two leaders in term $announcedTerm, ${display(announced)} ranks higher');
+      }
+    }
+  }
+
+  void _onElection(Map<String, dynamic> env, String ip) {
+    final body = _body(env);
+    _updatePeer(env, ip, body['manifest'], body['port'], body['uptime_s']);
+    final claimTerm = env['term'] as int;
+    final claimant = env['from'] as String;
+    final t = now();
+    if (claimTerm < term || (claimTerm == term && claimant == leader)) return;
+    if (claimTerm == term) {
+      // Two claims for the same term: keep the better one.
+      if (!_leaderAlive(t) || better(candidate(claimant), candidate(leader))) {
+        _setLeader(claimTerm, claimant, 'same-term claim, ${display(claimant)} ranks higher');
+      }
+      return;
+    }
+    final v = judgeClaim(candidate(claimant), _candidates(t), leader.isEmpty ? null : candidate(leader),
+        _leaderAlive(t) && !isLeader);
+    if (v.accept) {
+      _setLeader(claimTerm, claimant, 'claim accepted: ${v.reason}');
+    } else {
+      log('election', 'Ignored claim by ${display(claimant)} for term $claimTerm: ${v.reason}', 'warn');
+    }
+  }
+
+  void _setLeader(int newTerm, String newLeader, String reason) {
+    final t = now();
+    final old = leader;
+    if (newTerm > term) term = newTerm;
+    leader = newLeader;
+    leaderHeard = t;
+    electionSince = null;
+    _booting = false;
+    skipped.clear();
+    waitingOn = null;
+    preemptSince = null;
+    var failover = '';
+    final lost = lostLeader;
+    if (lost != null) {
+      lastFailoverMs = ((t - lost.$2) * 1000).round();
+      failover = '; failover $lastFailoverMs ms after last contact';
+      lostLeader = null;
+    }
+    if (old == id && newLeader != id) log('election', 'Stepped down as leader (term $term)', 'warn');
+    log('election', 'Leader is now ${display(newLeader)}, term $term: $reason$failover');
+  }
+
+  List<Candidate> _candidates(double t) => [me(), for (final p in peers.alive(t)) p.candidate()];
+
+  void _claim(String reason) {
+    term += 1;
+    final m = me();
+    _setLeader(term, id, reason);
+    final raw = seal('election', {
+      'candidate': id,
+      'score': m.leaderScore,
+      'manifest': manifest(),
+      'port': port,
+      'uptime_s': m.uptimeS,
+    });
+    transport.sendDatagram(_bytes(raw), _unicastTargets());
+    for (final s in sessions.values) {
+      s.send(raw);
+    }
+  }
+
+  void _safeTick() {
+    try {
+      _tick();
+    } catch (e) {
+      log('info', 'tick error: $e', 'alert');
+    }
+    onChange?.call();
+  }
+
+  void _tick() {
+    if (!running) return;
+    final t = now();
+    for (final gone in peers.expire(t)) {
+      replay.forget(gone.id);
+      log('peer', 'Forgot ${gone.name} (silent 30 s)');
+    }
+    final m = me();
+
+    if (isLeader) {
+      if (!eligible(m)) {
+        leader = '';
+        electionSince = t;
+        log('election', 'Stepping down: no longer leader-eligible (battery ${m.live['battery']} %)', 'warn');
+      }
+      return;
+    }
+
+    final current = candidate(leader);
+    if (_leaderAlive(t) && current != null && eligible(current)) {
+      // Healthy leader. Replace it only if we beat it clearly for a while (no flapping).
+      if (eligible(m) && m.leaderScore > current.leaderScore + preemptMargin) {
+        preemptSince ??= t;
+        if (t - preemptSince! >= preemptHoldS) {
+          _claim('preempted ${current.name}: score ${m.leaderScore} vs ${current.leaderScore} for ${preemptHoldS.round()} s');
+        }
+      } else {
+        preemptSince = null;
+      }
+      return;
+    }
+
+    // No usable leader: start (or continue) an election.
+    if (electionSince == null) {
+      electionSince = t;
+      if (leader.isNotEmpty) {
+        final why = current != null && !eligible(current)
+            ? 'not leader-eligible any more'
+            : 'silent for ${(t - leaderHeard).toStringAsFixed(1)} s';
+        lostLeader = (leader, leaderHeard);
+        log('election', 'Leader ${display(leader)} lost: $why', 'warn');
+      }
+    }
+    if (_booting && t < startupWaitS) return; // just booted: listen for an existing leader first
+
+    final lost = lostLeader?.$1 ?? leader;
+    final pool = _candidates(t).where((c) => c.id != lost && !skipped.contains(c.id));
+    final winner = expectedWinner(pool);
+    if (winner == null) return;
+    if (winner.id == id) {
+      _claim('best leader score ${winner.leaderScore}');
+      return;
+    }
+    final w = waitingOn;
+    if (w == null || w.$1 != winner.id) {
+      waitingOn = (winner.id, t);
+    } else if (t - w.$2 >= claimRoundS) {
+      skipped.add(winner.id);
+      waitingOn = null;
+      log('election', '${winner.name} did not claim within ${claimRoundS.round()} s; skipping it', 'warn');
+    }
+  }
+
+  // -------------------------------------------------------- leader side (WS)
+  void _onControlConn(WsConn conn) {
+    String? droneId;
+    conn.listen(
+      (text) => _onWsMessage(text, conn, onHello: (id) => droneId = id),
+      () {
+        final d = droneId;
+        if (d != null && identical(sessions[d], conn)) sessions.remove(d);
+      },
+    );
+  }
+
+  void _onHello(Map<String, dynamic> env, WsConn conn) {
+    final body = _body(env);
+    final from = env['from'] as String;
+    _updatePeer(env, conn.ip, body['manifest'], body['port'], body['uptime_s']);
+    if (!isLeader) {
+      final l = peers[leader];
+      conn.send(seal('welcome', {'ok': false, 'leader': leader, 'redirect': l != null ? '${l.ip}:${l.port}' : ''}));
+      return;
+    }
+    final old = sessions[from];
+    if (old != null && !identical(old, conn)) old.close();
+    sessions[from] = conn;
+    conn.send(seal('welcome', {'ok': true, 'leader': id}));
+  }
+
+  void _onHeartbeat(Map<String, dynamic> env) {
+    final peer = peers[env['from'] as String];
+    if (peer == null) return;
+    final body = _body(env);
+    final live = body['live'];
+    if (live is Map) peer.manifest = {...peer.manifest, 'live': live.cast<String, Object?>()};
+    if (body['uptime_s'] is int) peer.uptimeS = body['uptime_s'] as int;
+    peer.heardDirect = now();
+  }
+
+  List<Map<String, Object?>> droneViews({bool includeSelfFlag = true}) {
+    final t = now();
+    final m = me();
+    final rows = <Map<String, Object?>>[
+      {
+        'id': id, 'name': name, 'platform': m.platform, 'ip': '', 'port': port, 'status': 'alive',
+        'role': isLeader ? 'leader' : 'drone', 'live': m.live, 'uptime_s': m.uptimeS,
+        'leader_score': m.leaderScore, 'brain_score': m.brainScore, 'eligible': eligible(m),
+        if (includeSelfFlag) 'self': true,
+      },
+    ];
+    for (final p in peers.peers.values) {
+      final c = p.candidate();
+      rows.add({
+        'id': p.id, 'name': p.name, 'platform': c.platform, 'ip': p.ip, 'port': p.port, 'status': p.status(t),
+        'role': p.id == leader ? 'leader' : 'drone', 'live': c.live, 'uptime_s': p.uptimeS,
+        'leader_score': c.leaderScore, 'brain_score': c.brainScore, 'eligible': eligible(c),
+        if (includeSelfFlag) 'self': false,
+      });
+    }
+    return rows;
+  }
+
+  void _stateStep() {
+    if (!running || !isLeader || sessions.isEmpty) return;
+    stateVersion++;
+    final raw = seal('state', {'version': stateVersion, 'leader': id, 'drones': droneViews(includeSelfFlag: false)});
+    for (final s in sessions.values.toList()) {
+      s.send(raw);
+    }
+  }
+
+  // ------------------------------------------------------ follower side (WS)
+  void _onState(Map<String, dynamic> env, String ip) {
+    final body = _body(env);
+    final from = env['from'] as String;
+    if (from != leader) {
+      final announced = body['leader'];
+      _considerAnnouncement(env['term'] as int, announced is String ? announced : '', from);
+      if (from != leader) return;
+    }
+    final t = now();
+    leaderHeard = t;
+    stateCache = body;
+    // Learn about drones the leader hears but we don't (e.g. broadcast blocked, browsers).
+    final drones = body['drones'];
+    if (drones is! List) return;
+    for (final row in drones) {
+      if (row is! Map || row['id'] is! String || row['id'] == id || row['id'] == from) continue;
+      final (peer, created) = peers.upsert(row['id'] as String);
+      if (created) {
+        peer.manifest = {
+          'name': row['name'] ?? '',
+          'platform': row['platform'] ?? '?',
+          'live': row['live'] is Map ? row['live'] : <String, Object?>{},
+          'leader_eligible': row['eligible'] == true,
+        };
+        peer.ip = row['ip'] is String ? row['ip'] as String : '';
+        peer.port = row['port'] is int ? row['port'] as int : 0;
+        log('peer', 'Learned of ${peer.name} from the leader');
+      }
+      if (row['status'] == 'alive') peer.heardViaLeader = t;
+    }
+  }
+
+  void _onWelcome(Map<String, dynamic> env) {
+    final body = _body(env);
+    if (body['ok'] == true) return;
+    final redirect = body['redirect'];
+    if (redirect is String && redirect.isNotEmpty) _redirect = redirect;
+    log('info', '${display(env['from'] as String)} is not the leader; following redirect $redirect');
+  }
+
+  /// Seeds from the join string, used when no beacon has arrived for 5 s.
+  List<String> _unicastTargets({bool force = false}) {
+    if (!force && now() - lastBeaconRx < 5) return const [];
+    return [for (final s in seeds) s.split(':').first];
+  }
+
+  (String, String, int)? _wantedLinkTarget() {
+    if (isLeader) return null;
+    if (leader.isNotEmpty) {
+      final p = peers[leader];
+      if (p != null && p.port != 0 && p.ip.isNotEmpty) return (leader, p.ip, p.port);
+    }
+    if (!transport.canServe) {
+      // Browser: no beacons. Use a redirect, else the first seed, to find the mesh.
+      final target = _redirect.isNotEmpty ? _redirect : (seeds.isNotEmpty ? seeds.first : '');
+      final parts = target.split(':');
+      if (parts.length == 2) return ('?', parts[0], int.tryParse(parts[1]) ?? controlPort);
+    }
+    return null;
+  }
+
+  Future<void> _linkStep() async {
+    if (!running) return;
+    final target = _wantedLinkTarget();
+    final current = link;
+    if (current != null && (target != _linkTarget || current.isClosed)) {
+      await current.close();
+      link = null;
+    }
+    if (link == null && target != null && !_connecting) {
+      _connecting = true;
+      final conn = await transport.connect(target.$2, target.$3);
+      _connecting = false;
+      if (conn != null && running) {
+        link = conn;
+        _linkTarget = target;
+        conn.listen((text) => _onWsMessage(text, conn), () {});
+        conn.send(seal('hello', {'manifest': manifest(), 'port': port, 'uptime_s': uptimeS()}));
+      }
+    }
+    link?.send(seal('heartbeat', {'live': profile.live, 'uptime_s': uptimeS()}));
+  }
+
+  // ---------------------------------------------------------------- beacons
+  Future<void> _beacon() async {
+    if (!running) return;
+    if (_beaconCount % 5 == 0) await profile.refresh();
+    _beaconCount++;
+    final raw = seal('beacon', {'manifest': manifest(), 'port': port, 'leader': leader, 'uptime_s': uptimeS()});
+    transport.sendDatagram(_bytes(raw), _unicastTargets());
+  }
+
+  // -------------------------------------------------------------- dashboard
+  /// Read-only snapshot for the dashboard /view feed (unsigned, CLAUDE.md D8).
+  Map<String, Object?> view() {
+    final drones = droneViews();
+    final online = drones.where((d) => d['status'] == 'alive').length;
+    return {
+      'me': id,
+      'name': name,
+      'mesh': mesh,
+      'term': term,
+      'leader': leader,
+      'drones': drones,
+      'metrics': {
+        'online': online,
+        'rejected': rejected.values.fold<int>(0, (a, b) => a + b),
+        'rejected_by': rejected,
+        'last_failover_ms': lastFailoverMs,
+        'term': term,
+      },
+      'events': [for (final e in events.recent(60)) e.toJson()],
+    };
+  }
+}

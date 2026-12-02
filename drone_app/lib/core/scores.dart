@@ -1,0 +1,50 @@
+// Leader and Brain scores (CLAUDE.md section 6) in integer milli-units 0..1000.
+// Line-by-line port of drone_py/hordeos_drone/scores.py; checked by
+// test/election_vectors_test.dart. Integer maths only, so results match
+// Python and JavaScript exactly. `~/` is Dart's integer division.
+
+const Map<String, int> thermalScore = {
+  'none': 1000,
+  'light': 800,
+  'moderate': 500,
+  'severe': 200,
+  'critical': 0,
+  'emergency': 0,
+  'shutdown': 0,
+};
+
+int _clamp(int v, int lo, int hi) => v < lo ? lo : (v > hi ? hi : v);
+
+int _int(Map<String, Object?> live, String name, int fallback) {
+  final v = live[name];
+  return v is int ? v : fallback;
+}
+
+int sEnergy(Map<String, Object?> live) {
+  if (live['charging'] == true) return 1000;
+  final battery = _clamp(_int(live, 'battery', 0), 0, 100);
+  return battery < 15 ? 0 : battery * 10;
+}
+
+int sUptime(int uptimeS) {
+  final minutes = (uptimeS < 0 ? 0 : uptimeS) ~/ 60;
+  return (minutes > 10 ? 10 : minutes) * 100;
+}
+
+int sLink(Map<String, Object?> live) => _clamp(_int(live, 'link', 50), 0, 100) * 10;
+
+int sIdle(Map<String, Object?> live) => (100 - _clamp(_int(live, 'load_pct', 0), 0, 100)) * 10;
+
+int sSpeed(Map<String, Object?> live) {
+  final ms = _int(live, 'infer_ms', 1000);
+  final s = 100000 ~/ (ms > 100 ? ms : 100);
+  return s > 1000 ? 1000 : s;
+}
+
+int sThermal(Map<String, Object?> live) => thermalScore[live['thermal'] ?? 'none'] ?? 0;
+
+int leaderScore(Map<String, Object?> live, int uptimeS) =>
+    (40 * sEnergy(live) + 30 * sUptime(uptimeS) + 20 * sLink(live) + 10 * sIdle(live)) ~/ 100;
+
+int brainScore(Map<String, Object?> live) =>
+    (40 * sSpeed(live) + 25 * sEnergy(live) + 15 * sThermal(live) + 10 * sLink(live) + 10 * sIdle(live)) ~/ 100;

@@ -1,0 +1,56 @@
+// Network transport used by the drone core. The core never imports dart:io,
+// so the same Drone runs natively (transport_io.dart: UDP + server + client)
+// and in a browser (transport_web.dart: WebSocket client only).
+
+import 'dart:typed_data';
+
+import 'transport_stub.dart'
+    if (dart.library.io) 'transport_io.dart'
+    if (dart.library.js_interop) 'transport_web.dart' as impl;
+
+const int controlPort = 7700; // WebSocket + HTTP (dashboard)
+const int beaconPort = 7701; // UDP broadcast discovery
+
+/// One WebSocket connection, server or client side. Text frames only for now.
+abstract class WsConn {
+  String get ip;
+  bool get isClosed;
+  void send(String text);
+  void listen(void Function(String text) onText, void Function() onDone);
+  Future<void> close();
+}
+
+/// What the HTTP server asks the drone for.
+class ServerHandlers {
+  ServerHandlers({required this.onControl, required this.view, required this.dashboardHtml});
+
+  /// A drone connected to /ws (signed control channel).
+  final void Function(WsConn conn) onControl;
+
+  /// Read-only snapshot for /view and /api/view (CLAUDE.md D8).
+  final Map<String, Object?> Function() view;
+
+  /// The single-file dashboard.
+  final Future<String> Function() dashboardHtml;
+}
+
+abstract class Transport {
+  /// False in a browser: no UDP, no server.
+  bool get canServe;
+
+  Future<void> startUdp(void Function(Uint8List data, String ip) onDatagram);
+
+  /// Broadcast on every interface and unicast to [unicastIps].
+  void sendDatagram(Uint8List data, List<String> unicastIps);
+
+  Future<void> startServer(int port, ServerHandlers handlers);
+
+  Future<WsConn?> connect(String ip, int port);
+
+  /// This device's LAN IPv4 addresses (for the join string).
+  Future<List<String>> localIps();
+
+  Future<void> stop();
+}
+
+Transport createTransport() => impl.createTransport();

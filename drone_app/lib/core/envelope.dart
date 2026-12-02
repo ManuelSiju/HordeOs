@@ -27,7 +27,7 @@ class Drop implements Exception {
   String toString() => detail.isEmpty ? 'Drop($reason)' : 'Drop($reason: $detail)';
 }
 
-String seal(List<int> key, String mesh, String sender, int seq, String type, int term,
+String sealEnvelope(List<int> key, String mesh, String sender, int seq, String type, int term,
     Map<String, Object?> body) {
   return sealRaw(key, {
     'v': protocolVersion,
@@ -79,6 +79,12 @@ Map<String, dynamic> openEnvelope(List<int> key, String mesh, String raw,
   }
   if (env['v'] != protocolVersion) throw Drop('version', 'v=${env['v']}');
   if (env['mesh'] != mesh) throw Drop('mesh', 'mesh=${env['mesh']}');
+  checkFresh(env, replay: replay, currentTerm: currentTerm);
+  return env;
+}
+
+/// Steps 7-8 (replay, term). Split out so a drone can first look at env['from'].
+void checkFresh(Map<String, dynamic> env, {ReplayGuard? replay, int? currentTerm}) {
   final from = env['from'] as String;
   if (replay != null && !replay.accept(from, env['seq'] as int)) {
     throw Drop('replay', 'seq=${env['seq']} from ${from.length > 8 ? from.substring(0, 8) : from}');
@@ -86,5 +92,4 @@ Map<String, dynamic> openEnvelope(List<int> key, String mesh, String raw,
   if (currentTerm != null && !termExempt.contains(env['type']) && (env['term'] as int) < currentTerm) {
     throw Drop('term', 'term ${env['term']} < $currentTerm');
   }
-  return env;
 }
