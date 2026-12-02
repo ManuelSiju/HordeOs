@@ -33,11 +33,24 @@ class _IoConn implements WsConn {
   }
 
   @override
-  void listen(void Function(String text) onText, void Function() onDone) {
+  void sendBytes(Uint8List bytes) {
+    if (isClosed) return;
+    try {
+      _ws.add(bytes);
+    } catch (_) {
+      _closed = true;
+    }
+  }
+
+  @override
+  void listen(void Function(String text) onText, void Function() onDone, {void Function(Uint8List bytes)? onBytes}) {
     _ws.listen(
       (data) {
-        if (data is String) onText(data);
-        // Binary frames belong to the data channel (M2); ignored here.
+        if (data is String) {
+          onText(data);
+        } else if (data is List<int>) {
+          onBytes?.call(data is Uint8List ? data : Uint8List.fromList(data));
+        }
       },
       onDone: () {
         _closed = true;
@@ -135,6 +148,11 @@ class IoTransport implements Transport {
           final ws = await WebSocketTransformer.upgrade(req);
           handlers.onControl(_IoConn(ws, ip));
           return;
+        case '/data':
+          if (!WebSocketTransformer.isUpgradeRequest(req)) break;
+          final ws = await WebSocketTransformer.upgrade(req);
+          handlers.onData(_IoConn(ws, ip));
+          return;
         case '/view':
           if (!WebSocketTransformer.isUpgradeRequest(req)) break;
           final ws = await WebSocketTransformer.upgrade(req);
@@ -169,9 +187,9 @@ class IoTransport implements Transport {
   }
 
   @override
-  Future<WsConn?> connect(String ip, int port) async {
+  Future<WsConn?> connect(String ip, int port, {String path = '/ws'}) async {
     try {
-      final ws = await WebSocket.connect('ws://$ip:$port/ws').timeout(const Duration(seconds: 2));
+      final ws = await WebSocket.connect('ws://$ip:$port$path').timeout(const Duration(seconds: 2));
       return _IoConn(ws, ip);
     } catch (_) {
       return null;

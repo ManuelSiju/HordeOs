@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../theme.dart';
+import 'horde_mark.dart';
 
 class StatusBar extends StatelessWidget {
   const StatusBar({
@@ -36,6 +37,8 @@ class StatusBar extends StatelessWidget {
       ),
       child: Row(
         children: [
+          const HordeMark(size: 24),
+          const SizedBox(width: 10),
           Container(
             width: 10,
             height: 10,

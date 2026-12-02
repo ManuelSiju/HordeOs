@@ -11,21 +11,33 @@ import 'transport_stub.dart'
 const int controlPort = 7700; // WebSocket + HTTP (dashboard)
 const int beaconPort = 7701; // UDP broadcast discovery
 
-/// One WebSocket connection, server or client side. Text frames only for now.
+/// One WebSocket connection, server or client side. Text frames carry signed JSON;
+/// binary frames carry camera frames on the data channel (/data).
 abstract class WsConn {
   String get ip;
   bool get isClosed;
   void send(String text);
-  void listen(void Function(String text) onText, void Function() onDone);
+  void sendBytes(Uint8List bytes);
+  void listen(void Function(String text) onText, void Function() onDone, {void Function(Uint8List bytes)? onBytes});
   Future<void> close();
 }
 
 /// What the HTTP server asks the drone for.
 class ServerHandlers {
-  ServerHandlers({required this.onControl, required this.view, required this.state, required this.dashboardHtml});
+  ServerHandlers({
+    required this.onControl,
+    required this.onData,
+    required this.view,
+    required this.state,
+    required this.dashboardHtml,
+  });
 
   /// A drone connected to /ws (signed control channel).
   final void Function(WsConn conn) onControl;
+
+  /// A drone connected to /data (direct drone-to-drone frames; heavy data never
+  /// goes through the leader).
+  final void Function(WsConn conn) onData;
 
   /// Read-only snapshot for /view and /api/view (CLAUDE.md D8).
   final Map<String, Object?> Function() view;
@@ -48,7 +60,8 @@ abstract class Transport {
 
   Future<void> startServer(int port, ServerHandlers handlers);
 
-  Future<WsConn?> connect(String ip, int port);
+  /// WebSocket client to another drone; [path] is /ws (control) or /data (frames).
+  Future<WsConn?> connect(String ip, int port, {String path = '/ws'});
 
   /// This device's LAN IPv4 addresses (for the join string).
   Future<List<String>> localIps();

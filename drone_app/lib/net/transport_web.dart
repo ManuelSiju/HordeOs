@@ -26,10 +26,19 @@ class _WebConn implements WsConn {
   }
 
   @override
-  void listen(void Function(String text) onText, void Function() onDone) {
+  void sendBytes(Uint8List bytes) {
+    if (!_closed) _channel.sink.add(bytes);
+  }
+
+  @override
+  void listen(void Function(String text) onText, void Function() onDone, {void Function(Uint8List bytes)? onBytes}) {
     _channel.stream.listen(
       (data) {
-        if (data is String) onText(data);
+        if (data is String) {
+          onText(data);
+        } else if (data is List<int>) {
+          onBytes?.call(Uint8List.fromList(data));
+        }
       },
       onDone: () {
         _closed = true;
@@ -61,9 +70,9 @@ class WebTransport implements Transport {
   Future<void> startServer(int port, ServerHandlers handlers) async {}
 
   @override
-  Future<WsConn?> connect(String ip, int port) async {
+  Future<WsConn?> connect(String ip, int port, {String path = '/ws'}) async {
     try {
-      final channel = WebSocketChannel.connect(Uri.parse('ws://$ip:$port/ws'));
+      final channel = WebSocketChannel.connect(Uri.parse('ws://$ip:$port$path'));
       await channel.ready.timeout(const Duration(seconds: 2));
       return _WebConn(channel, ip);
     } catch (_) {

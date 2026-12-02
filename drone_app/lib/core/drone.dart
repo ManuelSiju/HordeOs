@@ -21,6 +21,7 @@ import 'crypto.dart';
 import 'election.dart';
 import 'envelope.dart';
 import 'events.dart';
+import 'findings.dart';
 import 'missions.dart';
 import 'peers.dart';
 import 'profile.dart';
@@ -114,9 +115,10 @@ class Drone {
     log: (text, level) => log('task', text, level),
   );
   int staleResults = 0; // results from an old attempt, discarded
+  final FindingBook findings = FindingBook();
 
-  /// Leader hook: a current (non-stale) task.result arrived. Findings are built here (step 2).
-  void Function(Task task, Map<String, Object?> result, String from)? onTaskResult;
+  /// UI hook: a new Finding (or a new snapshot for one) arrived on this drone.
+  void Function(Finding f, bool isNew)? onFinding;
 
   bool running = false;
   final List<Timer> _timers = [];
@@ -174,7 +176,13 @@ class Drone {
     if (transport.canServe) {
       await transport.startServer(
         port,
-        ServerHandlers(onControl: _onControlConn, view: view, state: apiState, dashboardHtml: dashboardHtml),
+        ServerHandlers(
+          onControl: _onControlConn,
+          onData: _onDataConn,
+          view: view,
+          state: apiState,
+          dashboardHtml: dashboardHtml,
+        ),
       );
       await transport.startUdp(onDatagram);
     }
@@ -312,7 +320,10 @@ class Drone {
       case 'task.ack':
       case 'task.result':
       case 'task.fail':
+      case 'finding.action':
         if (isLeader) _onLeaderMsg(env['type'] as String, _body(env), env['from'] as String);
+      case 'alert':
+        if (env['from'] == leader) _onAlert(_body(env));
       case 'task.assign':
         _onAssign(_body(env), env['from'] as String);
     }
@@ -561,6 +572,7 @@ class Drone {
         } else {
           mission = {'id': m.id, 'inputs': body['inputs'] is Map ? body['inputs'] : {}, 'by': from};
           table.clear();
+          findings.clear();
           log('mission', '${m.title} started by $who: ${m.goal}');
         }
         _schedule(t);
@@ -578,7 +590,17 @@ class Drone {
         }
         table.renew(task.id, task.attempt, from, t);
         final r = body['result'];
-        onTaskResult?.call(task, r is Map ? r.cast<String, Object?>() : {}, from);
+        _onResult(task, r is Map ? r.cast<String, Object?>() : {}, from, t);
+      case 'finding.action':
+        final f = findings['${body['id']}'];
+        final m = activeMission;
+        if (f == null) return;
+        final action = '${body['action']}';
+        final label = m?.actions.where((a) => a.id == action).firstOrNull?.label ?? action;
+        f
+          ..status = action
+          ..actionBy = from;
+        log('finding', '$label by $who: ${f.label} (${f.id}, ${f.confidence} %, ${display(f.source)})');
       case 'task.fail':
         final task = table.current('${body['id']}', body['attempt'] as int? ?? -1, from);
         if (task == null) return;
@@ -627,11 +649,17 @@ class Drone {
     mission = m is Map ? m.cast<String, Object?>() : null;
     final rows = body['tasks'];
     table.adopt(rows is List ? rows : const [], t);
+    final fs = body['findings'];
+    findings.adopt(fs is List ? fs : const []);
     runner.reconcile(_myTasks());
   }
 
-  List<Task> _myTasks() =>
-      mission == null ? const [] : [for (final x in table.all) if (x.active && x.assigned == id) x];
+  List<Task> _myTasks() => mission == null
+      ? const []
+      : [
+          for (final x in table.all)
+            if (x.active && x.assigned == id && x.needs.every((k) => profile.consent[k] == true)) x,
+        ];
 
   List<DroneInfo> _droneInfos(double t) {
     DroneInfo info(String droneId, Map<String, Object?> man, Candidate c) => DroneInfo(
@@ -659,6 +687,168 @@ class Drone {
     return ('standby', 'no task: lend camera or compute to help');
   }
 
+  // ----------------------------------------------------------------- consent
+  /// The owner changed what this phone lends. Withdrawing stops the tools that
+  /// use it here and now (not at the next lease check), gives their tasks back to
+  /// the leader, and beacons the new manifest at once.
+  void setConsent(String key, bool on) {
+    if ((profile.consent[key] ?? false) == on) return;
+    profile.consent[key] = on;
+    log('consent', '${on ? 'Lending' : 'Stopped lending'} $key');
+    if (!on) {
+      final hit = [for (final e in runner.running.values) if (e.$1.needs.contains(key)) e.$1];
+      for (final t in hit) {
+        _toLeader('task.fail', {'id': t.id, 'attempt': t.attempt, 'reason': 'owner stopped lending $key'});
+      }
+      runner.reconcile([for (final t in _myTasks()) if (!t.needs.contains(key)) t]);
+    }
+    _beacon();
+    onChange?.call();
+  }
+
+  // ---------------------------------------------------------------- findings
+  /// Commander: a human pressed a Finding action button.
+  void actOnFinding(String findingId, String action) =>
+      _toLeader('finding.action', {'id': findingId, 'action': action});
+
+  /// Leader: apply the mission rules to a result; new Findings are broadcast.
+  void _onResult(Task task, Map<String, Object?> r, String from, double t) {
+    final m = activeMission;
+    if (m == null) return;
+    final inputs = (mission?['inputs'] as Map?)?.cast<String, Object?>() ?? const {};
+    final res = findings.apply(
+      mission: m,
+      inputs: inputs,
+      tool: task.tool,
+      result: r,
+      brain: from,
+      now: t,
+      clock: _clockText(),
+    );
+    if (res == null) return;
+    final (f, isNew) = res;
+    if (isNew) {
+      log(
+        'finding',
+        '${f.label} (${f.confidence} %): ${display(f.source)} camera, checked by ${display(from)}'
+            '${f.brainMs != null ? ' in ${f.brainMs} ms' : ''}',
+        f.high ? 'alert' : 'info',
+      );
+    }
+    if (isNew || r['snap'] != null) {
+      _sendAlert(f, sessions.values);
+      onFinding?.call(f, isNew);
+    }
+  }
+
+  void _sendAlert(Finding f, Iterable<WsConn> to) {
+    var raw = seal('alert', {'finding': f.toJson(), 'snap': findings.snaps[f.id]});
+    if (raw.length > maxJsonBytes) raw = seal('alert', {'finding': f.toJson(), 'snap': null});
+    for (final c in to.toList()) {
+      c.send(raw);
+    }
+  }
+
+  /// Follower: a Finding (with its snapshot) from the leader.
+  void _onAlert(Map<String, dynamic> body) {
+    final j = body['finding'];
+    if (j is! Map) return;
+    final f = Finding.fromJson(j.cast<String, Object?>());
+    final i = findings.items.indexWhere((x) => x.id == f.id);
+    final isNew = i < 0;
+    if (isNew) {
+      findings.items.insert(0, f);
+    } else {
+      findings.items[i] = f;
+    }
+    final snap = body['snap'];
+    if (snap is String) findings.snaps[f.id] = snap;
+    onFinding?.call(f, isNew);
+    onChange?.call();
+  }
+
+  static String _clockText() {
+    final n = DateTime.now(); // display only, never used for logic
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(n.hour)}:${two(n.minute)}:${two(n.second)}';
+  }
+
+  // ------------------------------------------------------------ data channel
+  /// Frame consumers (Brain tools) by task id. Frames for that task land here.
+  final Map<String, void Function(String from, Uint8List frame)> frameSinks = {};
+
+  /// Brain side: open data connections by camera drone id (feedback goes back here).
+  final Map<String, WsConn> dataConns = {};
+
+  /// Eyes side: feedback (boxes) from a Brain, by our camera task id.
+  final Map<String, void Function(Map<String, dynamic> body)> feedbackSinks = {};
+
+  /// Eyes: a direct link to whoever runs task [toTask] (heavy data never goes
+  /// through the leader). In-process when that task runs on this drone.
+  Future<FrameLink?> openFrameLink(String toTask, String myTask) async {
+    final target = table[toTask];
+    if (target == null || !target.active) return null;
+    if (target.assigned == id) return FrameLink.local(target.assigned, (f) => frameSinks[toTask]?.call(id, f));
+    final p = peers[target.assigned];
+    if (p == null || p.ip.isEmpty || p.port == 0) return null;
+    final conn = await transport.connect(p.ip, p.port, path: '/data');
+    if (conn == null) return null;
+    conn.listen((text) {
+      final env = open(text, conn.ip, 'data');
+      if (env != null && env['type'] == 'frame') feedbackSinks[myTask]?.call(_body(env));
+    }, () {});
+    conn.send(seal('frame', {'to': toTask, 'task': myTask}));
+    return FrameLink.remote(target.assigned, conn);
+  }
+
+  /// Brain: send feedback (boxes) to a camera drone over its data connection.
+  void sendFeedback(String cameraDrone, String cameraTask, Map<String, Object?> body) {
+    if (cameraDrone == id) {
+      feedbackSinks[cameraTask]?.call(body.cast<String, dynamic>());
+      return;
+    }
+    dataConns[cameraDrone]?.send(seal('frame', {...body, 'task': cameraTask}));
+  }
+
+  /// Server side of /data: the first text message must be a signed `frame` opener
+  /// naming a task we run; only then are binary frames accepted on this socket.
+  void _onDataConn(WsConn conn) {
+    String? from;
+    String? to;
+    conn.listen(
+      (text) {
+        final env = open(text, conn.ip, 'data');
+        if (env == null || env['type'] != 'frame' || from != null) return;
+        final want = '${_body(env)['to']}';
+        if (!frameSinks.containsKey(want)) {
+          conn.close();
+          return;
+        }
+        from = env['from'] as String;
+        to = want;
+        dataConns[from!]?.close();
+        dataConns[from!] = conn;
+      },
+      () {
+        final f = from;
+        if (f != null && identical(dataConns[f], conn)) dataConns.remove(f);
+      },
+      onBytes: (bytes) {
+        final f = from, t = to;
+        if (f == null || t == null) {
+          _reject(Drop('auth', 'frame before a signed opener'), conn.ip, 'data');
+          conn.close();
+          return;
+        }
+        if (bytes.length > maxFrameBytes + frameHeaderBytes) {
+          _reject(Drop('size', 'frame of ${bytes.length} bytes'), conn.ip, 'data');
+          return;
+        }
+        frameSinks[t]?.call(f, bytes);
+      },
+    );
+  }
+
   // -------------------------------------------------------- leader side (WS)
   void _onControlConn(WsConn conn) {
     String? droneId;
@@ -684,6 +874,10 @@ class Drone {
     if (old != null && !identical(old, conn)) old.close();
     sessions[from] = conn;
     conn.send(seal('welcome', {'ok': true, 'leader': id}));
+    // A drone that (re)joins gets the latest Findings with their snapshots.
+    for (final f in findings.items.take(5)) {
+      _sendAlert(f, [conn]);
+    }
   }
 
   void _onHeartbeat(Map<String, dynamic> env) {
@@ -736,6 +930,7 @@ class Drone {
       'drones': droneViews(includeSelfFlag: false),
       'mission': mission,
       'tasks': table.toJson(),
+      'findings': findings.toJson(),
     });
     for (final s in sessions.values.toList()) {
       s.send(raw);
@@ -860,6 +1055,7 @@ class Drone {
       'drones': drones,
       'mission': mission,
       'tasks': table.toJson(),
+      'findings': findings.toJson(),
       'metrics': {
         'online': online,
         'rejected': rejected.values.fold<int>(0, (a, b) => a + b),
@@ -867,8 +1063,34 @@ class Drone {
         'last_failover_ms': lastFailoverMs,
         'term': term,
         'stale_results': staleResults,
+        ...missionMetrics(),
       },
       'events': [for (final e in events.recent(60)) e.toJson()],
+    };
+  }
+
+  /// Real pipeline numbers from every drone's live values (ints, x10 for fps).
+  Map<String, Object?> missionMetrics() {
+    var det10 = 0, cam10 = 0, dropped = 0, inFrames = 0;
+    int? brainInfer;
+    for (final d in droneViews()) {
+      if (d['status'] != 'alive') continue;
+      final live = (d['live'] as Map?) ?? const {};
+      det10 += (live['det_fps10'] as num?)?.toInt() ?? 0;
+      cam10 += (live['cam_fps10'] as num?)?.toInt() ?? 0;
+      dropped += (live['frames_dropped'] as num?)?.toInt() ?? 0;
+      inFrames += (live['frames_in'] as num?)?.toInt() ?? 0;
+      if (d['task_role'] == 'brain') brainInfer = (live['infer_ms'] as num?)?.toInt();
+    }
+    final last = findings.items.where((f) => f.brainMs != null).firstOrNull;
+    return {
+      'det_fps10': det10,
+      'cam_fps10': cam10,
+      'frames_in': inFrames,
+      'frames_dropped': dropped,
+      'brain_infer_ms': brainInfer,
+      'findings': findings.items.length,
+      'last_brain_ms': last?.brainMs,
     };
   }
 
@@ -886,4 +1108,21 @@ class Drone {
             if (d['id'] != id) {'id': d['id'], 'name': d['name'], 'role': d['role'], 'status': d['status'], 'ip': d['ip']},
         ],
       };
+}
+
+const int maxFrameBytes = 200 * 1024; // CLAUDE.md section 5: frame <= 200 KB, never queued
+const int frameHeaderBytes = 16; // task id hash (8) + frame number (4) + reserved (4)
+
+/// Eyes -> Brain frame link (remote WebSocket or in-process).
+class FrameLink {
+  FrameLink.remote(this.target, WsConn this._conn) : _local = null;
+  FrameLink.local(this.target, void Function(Uint8List) this._local) : _conn = null;
+
+  final String target; // drone id of the Brain
+  final WsConn? _conn;
+  final void Function(Uint8List)? _local;
+
+  bool get isClosed => _conn?.isClosed ?? false;
+  void send(Uint8List frame) => _local != null ? _local(frame) : _conn!.sendBytes(frame);
+  Future<void> close() async => _conn?.close();
 }

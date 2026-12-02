@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hordeos/core/findings.dart';
 import 'package:hordeos/core/missions.dart';
 import 'package:hordeos/core/scheduler.dart';
 import 'package:hordeos/core/tasks.dart';
@@ -122,6 +123,48 @@ void main() {
       Scheduler.step(mission: sweep, table: table, drones: [oppoCompute], now: 3.5);
       expect(brain.assigned, 'oppo');
       expect(brain.attempt, 2);
+    });
+  });
+
+  group('findings (Sweep rules)', () {
+    Map<String, Object?> result(int conf, {String label = 'person', String cam = 'oppo', String? snap}) => {
+          'camera': cam,
+          'dets': [
+            [label, conf, 100, 100, 300, 600],
+          ],
+          'brain_ms': 120,
+          'snap': ?snap,
+        };
+
+    test('person >= 60 % makes a Finding; weaker or other labels do not', () {
+      final book = FindingBook();
+      FindingBook apply(Map<String, Object?> r, double now) {
+        book.apply(mission: sweep, inputs: const {}, tool: 'vision.detect', result: r, brain: 'a73', now: now, clock: 'x');
+        return book;
+      }
+      apply(result(55), 0);
+      apply(result(90, label: 'chair'), 0);
+      expect(book.items, isEmpty);
+      final (f, isNew) = book.apply(
+          mission: sweep, inputs: const {}, tool: 'vision.detect', result: result(72, snap: 'AAA'), brain: 'a73', now: 1, clock: 'x')!;
+      expect(isNew, isTrue);
+      expect(f.label, 'Person found');
+      expect(f.brainMs, 120);
+      expect(book.snaps[f.id], 'AAA');
+    });
+
+    test('same camera within 10 s updates the Finding; later or other camera makes a new one', () {
+      final book = FindingBook();
+      Finding add(int conf, double now, {String cam = 'oppo'}) => book
+          .apply(mission: sweep, inputs: const {}, tool: 'vision.detect', result: result(conf, cam: cam), brain: 'a73', now: now, clock: 'x')!
+          .$1;
+      final a = add(70, 0);
+      expect(add(85, 5), same(a));
+      expect(a.confidence, 85);
+      expect(a.hits, 2);
+      expect(add(80, 5, cam: 'j7'), isNot(same(a)));
+      expect(add(80, 20), isNot(same(a)));
+      expect(book.items.length, 3);
     });
   });
 }

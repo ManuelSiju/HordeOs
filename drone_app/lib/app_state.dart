@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 import 'core/crypto.dart';
 import 'core/drone.dart';
 import 'core/missions.dart';
+import 'tools/tools.dart';
 import 'net/transport.dart';
 import 'platform/device_profile.dart';
 import 'platform/storage.dart';
@@ -100,6 +101,7 @@ class AppState extends ChangeNotifier {
     final (id, boot) = _storage!.identity();
     final profile = DeviceProfile(deviceName);
     await profile.refresh();
+    profile.consent.addAll(_storage!.consent); // saved choices; anything unsaved stays OFF
     final transport = createTransport();
     final d = Drone(
       key: key,
@@ -129,7 +131,19 @@ class AppState extends ChangeNotifier {
     starting = false;
     await keepScreenOn(true);
     notifyListeners();
-    profile.runBenchmark(); // 2 s in the background; manifest updates when done
+    // Real tools (camera, model). The model's measured latency replaces the
+    // synthetic benchmark; phones without the model keep the synthetic one.
+    await registerTools(d);
+    if (!d.runner.tools.containsKey('vision.detect')) profile.runBenchmark();
+  }
+
+  /// Consent sheet toggle: remembered on this phone, applied to the drone at once.
+  void setConsent(String key, bool on) {
+    final d = drone;
+    if (d == null) return;
+    d.setConsent(key, on);
+    _storage!.consent = Map.of(d.profile.consent);
+    notifyListeners();
   }
 
   /// One tap: say goodbye, forget the horde.

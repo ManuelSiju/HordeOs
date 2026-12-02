@@ -46,6 +46,15 @@ class Storage {
     _prefs.setStringList('seeds', seeds);
   }
 
+  /// What the owner lends (CLAUDE.md privacy: every key OFF until turned on).
+  Map<String, bool> get consent {
+    final raw = _prefs.getStringList('consent_on') ?? const [];
+    return {for (final k in raw) k: true};
+  }
+
+  set consent(Map<String, bool> c) =>
+      _prefs.setStringList('consent_on', [for (final e in c.entries) if (e.value) e.key]);
+
   void forgetHorde() {
     _prefs.remove('mesh_key');
     _prefs.remove('seeds');

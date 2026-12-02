@@ -10,6 +10,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../app_state.dart';
 import '../../core/drone.dart';
 import '../theme.dart';
+import '../overlays/consent_sheet.dart';
 import '../widgets/event_row.dart';
 import '../widgets/lending_pill.dart';
 import '../widgets/live_surface.dart';
@@ -69,12 +70,15 @@ class _DroneScreenState extends State<DroneScreen> {
     final rows = d.droneViews();
     final online = rows.where((r) => r['status'] == 'alive').length;
     final electing = d.leader.isEmpty || d.electionSince != null;
-    final role = HordeRole.of('standby');
+    final (roleKey, roleReason) = d.roleOf(d.id);
+    final role = HordeRole.of(roleKey);
+    final mission = d.activeMission;
     final reason = d.leader.isEmpty
         ? 'Electing a leader…'
-        : d.isLeader
-            ? 'Leading the horde. Waiting for a mission.'
-            : 'Waiting for a mission. Leader: ${d.display(d.leader)}';
+        : mission == null
+            ? (d.isLeader ? 'Leading the horde. Waiting for a mission.' : 'Waiting for a mission. Leader: ${d.display(d.leader)}')
+            : '${mission.title}: $roleReason';
+    final metrics = _roleMetrics(d, roleKey, online);
 
     return Scaffold(
       body: SafeArea(
@@ -101,10 +105,7 @@ class _DroneScreenState extends State<DroneScreen> {
               child: RoleCard(
                 role: role,
                 reason: reason,
-                metrics: [
-                  RoleMetric('$online', 'ONLINE'),
-                  RoleMetric(d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms', 'LAST FAILOVER'),
-                ],
+                metrics: metrics,
               ),
             ),
             Expanded(
@@ -127,7 +128,9 @@ class _DroneScreenState extends State<DroneScreen> {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  const Expanded(child: LendingPill(text: 'Lending nothing')),
+                  Expanded(
+                    child: LendingPill(text: _lendingText(d, roleKey), onTap: () => showConsentSheet(context, app)),
+                  ),
                   const SizedBox(width: 10),
                   ShadButton.outline(
                     height: 48,
@@ -142,6 +145,46 @@ class _DroneScreenState extends State<DroneScreen> {
         ),
       ),
     );
+  }
+
+  /// Two real numbers for the RoleCard, per role. "—" until measured.
+  List<RoleMetric> _roleMetrics(Drone d, String role, int online) {
+    final live = d.profile.live;
+    String fps(Object? x10) => x10 is int ? (x10 / 10).toStringAsFixed(1) : '—';
+    switch (role) {
+      case 'brain':
+        return [
+          RoleMetric(fps(live['det_fps10']), 'FRAMES/S'),
+          RoleMetric(live['bench'] == 'efficientdet_lite0' ? '${live['infer_ms']}' : '—', 'MS/FRAME'),
+        ];
+      case 'eyes':
+        return [
+          RoleMetric(fps(live['cam_fps10']), 'FPS SENT'),
+          RoleMetric('${live['cam_skipped'] ?? 0}', 'STILL, SKIPPED'),
+        ];
+      default:
+        return [
+          RoleMetric('$online', 'ONLINE'),
+          RoleMetric(d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms', 'LAST FAILOVER'),
+        ];
+    }
+  }
+
+  /// What is lent right now, in words (CLAUDE.md: persistent LendingPill).
+  String _lendingText(Drone d, String role) {
+    final m = d.activeMission;
+    if (role == 'eyes') {
+      final to = d.table.all.where((t) => t.active && t.assigned == d.id && t.role == 'eyes').firstOrNull;
+      final brain = to == null ? null : d.table['${to.input['to']}'];
+      final who = brain == null || !brain.active ? 'the Brain' : 'Brain (${d.display(brain.assigned).replaceAll(' (me)', '')})';
+      return 'Camera lent to $who';
+    }
+    if (role == 'brain') {
+      final cams = d.table.all.where((t) => t.active && t.role == 'eyes').length;
+      return 'Compute lent to ${m?.title ?? 'the horde'} · $cams camera${cams == 1 ? '' : 's'}';
+    }
+    final lent = [for (final r in consentRows) if (d.profile.consent[r.$1] == true) r.$2.toLowerCase()];
+    return lent.isEmpty ? 'Lending nothing' : 'Lending ${lent.join(', ')}';
   }
 
   void _showInvite(BuildContext context) {

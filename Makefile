@@ -18,7 +18,10 @@ JOIN     ?=
 WATCH    ?=
 DEVMESH  := python3 tools/devmesh.py --pkg "$(PKG)" $(if $(DEV),--dev "$(DEV)")
 
-.PHONY: help doctor build install grant prep onboard launch stop logs wifi-adb ips dashboard \
+MODEL := $(APP_DIR)/assets/models/efficientdet_lite0.tflite
+MODEL_URL := https://storage.googleapis.com/download.tensorflow.org/models/tflite/task_library/object_detection/android/lite-model_efficientdet_lite0_detection_metadata_1.tflite
+
+.PHONY: help doctor models build install grant prep onboard launch stop logs wifi-adb ips dashboard \
         mirror record failover-test virtual test clean _pkg
 
 help: ## List every command (default)
@@ -34,7 +37,13 @@ _pkg:
 doctor: _pkg ## flutter doctor, adb devices, model/Android/ABI/battery/Wi-Fi/app per phone
 	@$(DEVMESH) doctor
 
-build: ## Release APKs, one per ABI (drone_app/build/app/outputs/flutter-apk/)
+models: $(MODEL) ## Download the person detector (EfficientDet-Lite0, 4.4 MB; build time only)
+
+$(MODEL):
+	@mkdir -p $(dir $(MODEL))
+	curl -fL --retry 3 -o $@ "$(MODEL_URL)"
+
+build: $(MODEL) ## Release APKs, one per ABI (drone_app/build/app/outputs/flutter-apk/)
 	cd $(APP_DIR) && flutter build apk --release --split-per-abi
 
 install: _pkg ## Install the APK matching each phone's ABI

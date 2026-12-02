@@ -7,5 +7,6 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         SystemChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        FrameChannel(flutterEngine.dartExecutor.binaryMessenger)
     }
 }
