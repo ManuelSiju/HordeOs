@@ -119,7 +119,7 @@ Leader (crown badge, on top of another role), Brain, Eyes, Ears, Gateway, Relay 
 - No drone has the needed tool → stays pending with a visible reason.
 - Frame pipeline: Eyes captures ≤ 5 fps, resizes to 480 px JPEG q70, skips frames with no motion, sends directly to its assigned Brain. Brain keeps **only the newest frame per camera** (drop, never queue). Multiple Brains → cameras spread across them.
 - Models: EfficientDet-Lite0 TFLite (COCO: person, elephant…) via `tflite_flutter`; ML Kit Pose Detection for "person lying still"; ML Kit Face Detection + MobileFaceNet TFLite embeddings (cosine similarity) for the Pooram pack; `speech_to_text` + keyword spotting ("help", "save", "rakshikkane") for Ears. Note: ML Kit object detection has **no person class** — do not use it for people.
-- Mission packs live in `missions/*.yaml`: tools per role + alert rules. **Planner: mission packs on phones are the default planner.** An LLM planner is optional and turns a goal into the same JSON plan; validate against schema and available tools; fallback to picking a pack. Optional LLMs: Ollama on the laptop (extra), or on-device Gemma on the A73 via `flutter_gemma` (phone-only stretch goal).
+- Mission packs live in `missions/*.yaml`: tools per role + alert rules, plus the UI contract in §9 (inputs, live surface per role, finding schema, actions). **Planner: mission packs on phones are the default planner.** An LLM planner is optional and turns a goal into the same JSON plan; validate against schema and available tools; fallback to picking a pack. Optional LLMs: Ollama on the laptop (extra), or on-device Gemma on the A73 via `flutter_gemma` (phone-only stretch goal).
 
 ## 8. Security
 
@@ -130,12 +130,65 @@ Leader (crown badge, on top of another role), Brain, Eyes, Ears, Gateway, Relay 
 
 ## 9. UI/UX (designed for a filmed demo)
 
+**Architecture (revised 2 Dec): 3 screens, 3 overlays, missions are data.** No mission-specific screens anywhere. Adding a mission must need only a `missions/*.yaml` file (plus a tool implementation if it needs new AI).
+
+### Screens (exactly three)
+
+| Screen | What it is |
+|---|---|
+| **Join** | Create a horde or join one (QR scan / paste code), device name. |
+| **Drone** | What every device shows: StatusBar, RoleCard (role name, reason, crown if leader), LiveSurface for its role in the active mission, LendingPills, one-tap "Leave horde". |
+| **Console** | One responsive screen. Phone width: coordinator view (MissionTiles → Mission launcher, Findings feed, compact mesh of PhoneNodes, MetricTiles). Wide (≥ 900 px): dashboard layout (force graph 60 % left; plan, EventRows, MetricTiles right; 2-minute timeline bottom). |
+
+### Overlays (exactly three)
+
+| Overlay | What it is |
+|---|---|
+| **Consent sheet** | Bottom sheet: one toggle per capability (camera, mic, location, compute, internet, share frames), all OFF by default. |
+| **Mission launcher sheet** | Pick a MissionTile, fill the mission's `inputs` with the generic form fields, launch. |
+| **Finding** | A FindingCard in the Console feed; a high-priority finding takes over the full screen. Renders the mission's `finding` schema and `actions` buttons. |
+
+### Missions are data
+
+Each `missions/*.yaml` declares, and the UI renders generically:
+
+```yaml
+id: pooram
+title: Lost person at the festival
+inputs:                      # generic form fields in the Mission launcher
+  - {key: photo, type: photo, label: "Photo of the missing person", required: true}
+  - {key: name, type: text, label: "Name"}
+  - {key: expiry_min, type: number, label: "Expires after (min)", default: 120}
+roles:                       # tools per role + what that role's Drone screen shows
+  brain: {tools: [face.embed], live_surface: none}
+  eyes:  {tools: [camera.stream, face.match], live_surface: face_boxes}
+  ears:  {tools: [], live_surface: none}
+finding:                     # what a Finding shows
+  label: "Possible match"
+  evidence_image: true       # crop from the source camera
+  reference_image: true      # optional: the enrolled photo (or omitted)
+  fields: [confidence, source, place, time]
+actions:                     # buttons on the Finding, sent back as events
+  - {id: confirm, label: "Confirm", style: primary}
+  - {id: reject, label: "Not them", style: secondary}
+```
+
+- `live_surface` values: `camera_boxes`, `face_boxes`, `sound_level`, `none`. Unknown values fall back to `none`.
+- Input `type` values: `photo`, `text`, `number`.
+- Finding fields: `label`, evidence image, optional reference image, `confidence`, `source` (drone), `place`, `time` (leader-local).
+- Common action sets: Confirm / Not them (Pooram), Acknowledge (Field, Sentinel).
+
+### Reusable widgets (`lib/ui/widgets/`)
+
+StatusBar, RoleCard, LiveSurface, LendingPill, PhoneNode, FindingCard, EventRow, MetricTile, MissionTile, generic form fields (PhotoField, TextField, NumberField), ReasonToast. Screens only compose these.
+
+### Look and feel
+
 - Dark mission-control theme; one accent colour per role — Brain violet, Eyes cyan, Ears amber, Gateway green, Relay grey, Sentinel teal, Commander white, Leader gold crown.
 - Role name ≥ 32 pt, numbers ≥ 24 pt, nothing under 16 pt on phones.
-- Role change: 600 ms full-screen colour flood + haptic + short sound + toast with the reason ("You are now Relay: battery 14 %").
-- Persistent pill while a capability is lent ("Camera lent to Brain (A73)"); tap to stop. "Leave horde" always one tap away.
-- Screens: Welcome (create/join), Consent, Drone home (status bar + role screen), Brain, Eyes (preview with boxes), Ears, Relay (dark, dimmed), Commander (goal box, mission picker, alert feed, map), Alert (full screen with snapshot, confidence, source drone, Confirm / Not them), Pooram enrol.
-- **Dashboard** (`drone_app/assets/dashboard/index.html`, single file, vanilla JS, no build step, served by every drone at `http://<any drone>:7700`; primary host = a phone drone, primary viewer = a phone browser, so portrait-phone layout first: graph on top, panels stacked below; wide screens may use the side-by-side layout): left 60 % live force graph (role colours, battery rings, crown, animated edges, dead nodes grey out); right: mission plan with reasons, event log (newest first, colour-coded), metric tiles (drones online, detection fps, last failover ms, alerts, rejected messages); bottom: 2-minute timeline. Auto-reconnects to another drone within 2 s if its server dies.
+- Role change: 600 ms full-screen colour flood + haptic + short sound + ReasonToast with the reason ("You are now Relay: battery 14 %"). Relay's Drone screen is dark and dimmed.
+- Persistent LendingPill while a capability is lent ("Camera lent to Brain (A73)"); tap to stop. "Leave horde" always one tap away.
+- **HTML dashboard** (`drone_app/assets/dashboard/index.html`, single file, vanilla JS, no build step) is still served by every drone at `http://<any drone>:7700` for any browser without the app. It mirrors the Console's wide layout and the same vocabulary (PhoneNode, EventRow, MetricTile, FindingCard). Primary host = a phone drone, primary viewer = a phone browser, so portrait-first: graph on top, panels stacked below. Metric tiles: drones online, detection fps, last failover ms, findings, rejected messages. Auto-reconnects to another drone within 2 s if its server dies.
 - Wake lock on during missions. Onboarding to working role < 15 s.
 
 ## 10. Repo layout
@@ -148,13 +201,13 @@ hordeos/
   drone_app/
     lib/core/            envelope.dart, crypto.dart, discovery/, election.dart, state.dart, scheduler.dart, roles.dart
     lib/tools/           camera, vision, pose, face, mic, gps, relay, uplink
-    lib/ui/              theme.dart, screens/, widgets/
+    lib/ui/              theme.dart, screens/ (join, drone, console only), overlays/ (consent, mission_launcher, finding), widgets/
     android/.../MulticastLockPlugin.kt
     assets/dashboard/index.html
     assets/models/       *.tflite (document download in README; don't commit if > 20 MB)
   drone_py/              hordeos_drone/ (protocol, election, scheduler), planner_llm.py, mcp_bridge.py, cli --virtual N
   drone_esp32/           hordeos_lite.ino
-  missions/              field.yaml, pooram.yaml, sentinel.yaml
+  missions/              field.yaml, pooram.yaml, sentinel.yaml (the only place a mission is defined; schema in §9)
   tools/                 rogue_sender.py, metrics_export.py
   tests/                 shared protocol test vectors (same envelope → same signature in Dart, Python, C++)
   store/                 Play Store kit (M4): AAB/APK, icon, screenshots, descriptions, permissions table
@@ -173,14 +226,14 @@ Android manifest needs: INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANG
 - ✅ A73 + Oppo (phones only, no laptop) see each other; dashboard served by a phone opens in a phone browser; kill the leader app → new leader within ~3 s, logged with reason. Laptop Python drone also joins (extra); `--virtual 5` election converges to one leader (dev test tool).
 
 **M2 — First mission end to end (Dec 3)**
-- Task table, leases, attempt ids, roles + role screens, consent screen, join QR.
+- Task table, leases, attempt ids, roles; Drone screen (RoleCard + LiveSurface), Consent sheet, Console + Mission launcher + Finding, join QR; mission YAML loader + generic renderer.
 - Eyes camera → Brain EfficientDet person detection → alert with snapshot on Commander (Flutter web build in iPhone Safari).
 - Mission-pack planner on phones (default planner).
 - ✅ Person in front of the Oppo camera → alert on iPhone in < 2 s, with no laptop on the network.
 
 **M3 — Resilience, security, Pooram (Dec 4)**
 - Migration on crash and on graceful leave; battery/thermal-driven role changes; rogue sender rejected; revoke.
-- Pooram pack: enrol, embed, distributed match, human confirm, expiry wipe.
+- Pooram pack (as `missions/pooram.yaml` only, no new screens): enrol photo input, embed, distributed match, human confirm via Finding actions, expiry wipe.
 - ✅ Every row of docs/edge-cases.md tested on phones only and marked pass/fail.
 - **Then bonus, "Open protocol: any device can join"** (only after the phone features above pass; cut in this order if short of time: MCP bridge first, then ESP32, then Pi): Pi Python drone; ESP32 lite drone; optional LLM planner (Ollama on laptop, or on-device Gemma on the A73 via `flutter_gemma`) with schema validation; MCP bridge exposing mesh tools.
 

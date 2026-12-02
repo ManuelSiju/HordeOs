@@ -1,19 +1,19 @@
-// Welcome: create a horde or join one with a join code.
+// Join screen: create a horde or join one with a join code.
 
 import 'package:flutter/material.dart';
 
 import '../../app_state.dart';
 import '../theme.dart';
 
-class WelcomeScreen extends StatefulWidget {
-  const WelcomeScreen({super.key, required this.app});
+class JoinScreen extends StatefulWidget {
+  const JoinScreen({super.key, required this.app});
   final AppState app;
 
   @override
-  State<WelcomeScreen> createState() => _WelcomeScreenState();
+  State<JoinScreen> createState() => _JoinScreenState();
 }
 
-class _WelcomeScreenState extends State<WelcomeScreen> {
+class _JoinScreenState extends State<JoinScreen> {
   late final TextEditingController _name = TextEditingController(text: widget.app.deviceName);
   final TextEditingController _join = TextEditingController();
 

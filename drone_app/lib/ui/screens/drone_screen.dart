@@ -10,8 +10,8 @@ import '../../core/events.dart';
 import '../theme.dart';
 import '../widgets/peer_card.dart';
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.app});
+class DroneScreen extends StatelessWidget {
+  const DroneScreen({super.key, required this.app});
   final AppState app;
 
   @override

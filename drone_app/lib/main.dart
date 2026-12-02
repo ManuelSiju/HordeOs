@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
-import 'ui/screens/home_screen.dart';
-import 'ui/screens/welcome_screen.dart';
+import 'ui/screens/drone_screen.dart';
+import 'ui/screens/join_screen.dart';
 import 'ui/theme.dart';
 
 void main() {
@@ -24,7 +24,7 @@ class HordeApp extends StatelessWidget {
       theme: hordeTheme(),
       home: ListenableBuilder(
         listenable: app,
-        builder: (context, _) => app.inHorde ? HomeScreen(app: app) : WelcomeScreen(app: app),
+        builder: (context, _) => app.inHorde ? DroneScreen(app: app) : JoinScreen(app: app),
       ),
     );
   }
