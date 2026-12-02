@@ -18,6 +18,10 @@ The challenge requires, and the demo must show: multi-device discovery, capabili
 
 ## 2. Hard rules
 
+- **PHONE-FIRST.** The challenge is "multiple nearby smartphones" in a mobile app track. Every core capability (discovery, election, roles, failover, detection, Pooram search, alerts, dashboard) must run on phones alone. Laptop, Pi and ESP32 are optional extras and must never be required for any core feature. Every milestone's acceptance test must pass with phones only.
+- **Dashboard lives on a phone.** It is always served by a phone drone and viewed in a phone browser (leader phone or iPhone Safari), so it must be readable on a portrait phone screen. Never build a laptop-only dashboard.
+- **Extras last.** Pi drone, ESP32 lite drone and the MCP bridge are bonus features under "Open protocol: any device can join". Build them only after M3's phone features pass. If time runs short, cut them first, in this order: MCP bridge, ESP32, Pi.
+- **iOS = Flutter web.** The iPhone joins via the Flutter web build of the same codebase. Never claim a native iOS app; the README lists native iOS on the roadmap (needs a Mac to build).
 - **Working software over features.** End every milestone with something that runs on real phones. Never stub a feature and present it as done. If something is not built, say so in the README "Roadmap" section.
 - **Never block on the laptop.** Phones must run HordeOS alone. The laptop is only an optional drone (LLM planner, MCP bridge) and a dev/test tool.
 - **The mesh must never depend on the LLM.** LLM plans are validated against a JSON schema and the tools actually present; invalid → fall back to mission-pack rules.
@@ -115,7 +119,7 @@ Leader (crown badge, on top of another role), Brain, Eyes, Ears, Gateway, Relay 
 - No drone has the needed tool → stays pending with a visible reason.
 - Frame pipeline: Eyes captures ≤ 5 fps, resizes to 480 px JPEG q70, skips frames with no motion, sends directly to its assigned Brain. Brain keeps **only the newest frame per camera** (drop, never queue). Multiple Brains → cameras spread across them.
 - Models: EfficientDet-Lite0 TFLite (COCO: person, elephant…) via `tflite_flutter`; ML Kit Pose Detection for "person lying still"; ML Kit Face Detection + MobileFaceNet TFLite embeddings (cosine similarity) for the Pooram pack; `speech_to_text` + keyword spotting ("help", "save", "rakshikkane") for Ears. Note: ML Kit object detection has **no person class** — do not use it for people.
-- Mission packs live in `missions/*.yaml`: tools per role + alert rules. Planner: optional LLM drone turns a goal into the same JSON plan; validate against schema and available tools; fallback to picking a pack.
+- Mission packs live in `missions/*.yaml`: tools per role + alert rules. **Planner: mission packs on phones are the default planner.** An LLM planner is optional and turns a goal into the same JSON plan; validate against schema and available tools; fallback to picking a pack. Optional LLMs: Ollama on the laptop (extra), or on-device Gemma on the A73 via `flutter_gemma` (phone-only stretch goal).
 
 ## 8. Security
 
@@ -131,7 +135,7 @@ Leader (crown badge, on top of another role), Brain, Eyes, Ears, Gateway, Relay 
 - Role change: 600 ms full-screen colour flood + haptic + short sound + toast with the reason ("You are now Relay: battery 14 %").
 - Persistent pill while a capability is lent ("Camera lent to Brain (A73)"); tap to stop. "Leave horde" always one tap away.
 - Screens: Welcome (create/join), Consent, Drone home (status bar + role screen), Brain, Eyes (preview with boxes), Ears, Relay (dark, dimmed), Commander (goal box, mission picker, alert feed, map), Alert (full screen with snapshot, confidence, source drone, Confirm / Not them), Pooram enrol.
-- **Dashboard** (`drone_app/assets/dashboard/index.html`, single file, vanilla JS, no build step, served by every drone at `http://<any drone>:7700`): left 60 % live force graph (role colours, battery rings, crown, animated edges, dead nodes grey out); right: mission plan with reasons, event log (newest first, colour-coded), metric tiles (drones online, detection fps, last failover ms, alerts, rejected messages); bottom: 2-minute timeline. Auto-reconnects to another drone within 2 s if its server dies.
+- **Dashboard** (`drone_app/assets/dashboard/index.html`, single file, vanilla JS, no build step, served by every drone at `http://<any drone>:7700`; primary host = a phone drone, primary viewer = a phone browser, so portrait-phone layout first: graph on top, panels stacked below; wide screens may use the side-by-side layout): left 60 % live force graph (role colours, battery rings, crown, animated edges, dead nodes grey out); right: mission plan with reasons, event log (newest first, colour-coded), metric tiles (drones online, detection fps, last failover ms, alerts, rejected messages); bottom: 2-minute timeline. Auto-reconnects to another drone within 2 s if its server dies.
 - Wake lock on during missions. Onboarding to working role < 15 s.
 
 ## 10. Repo layout
@@ -140,7 +144,7 @@ Leader (crown badge, on top of another role), Brain, Eyes, Ears, Gateway, Relay 
 hordeos/
   CLAUDE.md
   README.md              problem, demo GIF, architecture diagram, quick start, metrics, roadmap, limits
-  docs/                  protocol.md, architecture.md, security.md, edge-cases.md, DESIGN.md
+  docs/                  protocol.md, architecture.md, security.md, edge-cases.md, DESIGN.md, privacy-policy.md
   drone_app/
     lib/core/            envelope.dart, crypto.dart, discovery/, election.dart, state.dart, scheduler.dart, roles.dart
     lib/tools/           camera, vision, pose, face, mic, gps, relay, uplink
@@ -153,6 +157,7 @@ hordeos/
   missions/              field.yaml, pooram.yaml, sentinel.yaml
   tools/                 rogue_sender.py, metrics_export.py
   tests/                 shared protocol test vectors (same envelope → same signature in Dart, Python, C++)
+  store/                 Play Store kit (M4): AAB/APK, icon, screenshots, descriptions, permissions table
 ```
 
 Android manifest needs: INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, WAKE_LOCK, CAMERA, RECORD_AUDIO, ACCESS_FINE_LOCATION, VIBRATE; `android:usesCleartextTraffic="true"` (plain ws:// on LAN).
@@ -165,23 +170,24 @@ Android manifest needs: INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANG
 - Minimal Flutter UI: create/join (key typed or QR later), status bar, peer list with scores and roles.
 - Dashboard served from a phone showing drones + leader + event log.
 - Python drone with `--virtual 3`.
-- ✅ A73 + Oppo + laptop drone see each other; dashboard opens from any device; kill the leader app → new leader within ~3 s, logged with reason; `--virtual 5` election converges to one leader.
+- ✅ A73 + Oppo (phones only, no laptop) see each other; dashboard served by a phone opens in a phone browser; kill the leader app → new leader within ~3 s, logged with reason. Laptop Python drone also joins (extra); `--virtual 5` election converges to one leader (dev test tool).
 
 **M2 — First mission end to end (Dec 3)**
 - Task table, leases, attempt ids, roles + role screens, consent screen, join QR.
-- Eyes camera → Brain EfficientDet person detection → alert with snapshot on Commander (web build on iPhone).
-- Pi Python drone; ESP32 lite drone joins and heartbeats.
-- ✅ Person in front of the Oppo camera → alert on iPhone in < 2 s.
+- Eyes camera → Brain EfficientDet person detection → alert with snapshot on Commander (Flutter web build in iPhone Safari).
+- Mission-pack planner on phones (default planner).
+- ✅ Person in front of the Oppo camera → alert on iPhone in < 2 s, with no laptop on the network.
 
 **M3 — Resilience, security, Pooram (Dec 4)**
 - Migration on crash and on graceful leave; battery/thermal-driven role changes; rogue sender rejected; revoke.
 - Pooram pack: enrol, embed, distributed match, human confirm, expiry wipe.
-- Planner (packs + optional Ollama with schema validation); MCP bridge exposing mesh tools.
-- ✅ Every row of docs/edge-cases.md tested and marked pass/fail.
+- ✅ Every row of docs/edge-cases.md tested on phones only and marked pass/fail.
+- **Then bonus, "Open protocol: any device can join"** (only after the phone features above pass; cut in this order if short of time: MCP bridge first, then ESP32, then Pi): Pi Python drone; ESP32 lite drone; optional LLM planner (Ollama on laptop, or on-device Gemma on the A73 via `flutter_gemma`) with schema validation; MCP bridge exposing mesh tools.
 
-**M4 — Polish and metrics (Dec 5)**
+**M4 — Polish, metrics, store-ready kit (Dec 5)**
 - Animations, metric tiles, timeline; CSV export: fps vs number of Brains, failover ms, join time, battery per role, rejected messages.
-- README with architecture diagram, GIF, quick start, honest roadmap and limits. Signed release APK.
+- README with architecture diagram, GIF, quick start, honest roadmap and limits (native iOS on roadmap: needs a Mac). Signed release APK.
+- **Store-ready kit in `/store`:** signed release AAB + APK; adaptive app icon; 4–6 phone screenshots; short and full Play Store description; privacy policy page (`docs/privacy-policy.md`, also served by the app); permissions table explaining each permission and why it is needed.
 
 ## 12. Things to avoid
 
