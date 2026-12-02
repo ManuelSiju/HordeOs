@@ -1,0 +1,196 @@
+// Mission-pack scheduler (the default planner; no LLM). Runs on the leader
+// every tick. Pure: reads the mission, the drones' manifests and the task table,
+// and changes only the table. Every decision carries a human-readable reason.
+//
+// Rules (CLAUDE.md sections 6-7):
+// - A role's first tool is its anchor: a drone qualifies for the role when its
+//   manifest offers that tool AND its owner lends the consent the tool needs.
+// - Singular roles (brain, gateway): one task, given to the best qualified drone
+//   (brain: highest brain score). Sticky: it stays until its lease expires or the
+//   drone stops qualifying (no flapping).
+// - Multi roles (eyes, ears, sentinel): one task per qualified drone. A drone that
+//   holds a singular role is skipped while another qualified drone exists.
+// - Required roles with no qualified drone keep a pending task with the reason.
+//   `optional: true` roles get tasks only when someone qualifies.
+
+import 'missions.dart';
+import 'tasks.dart';
+
+const singularRoles = {'brain', 'gateway'};
+const multiRoles = {'eyes', 'ears', 'sentinel'};
+
+/// Consent key a tool needs (null = none).
+String? consentFor(String tool) {
+  if (tool == 'camera.stream') return 'camera';
+  if (tool.startsWith('vision.') || tool.startsWith('pose.') || tool.startsWith('face.')) return 'compute';
+  if (tool.startsWith('mic.')) return 'mic';
+  if (tool.startsWith('gps.')) return 'location';
+  if (tool.startsWith('uplink.')) return 'internet';
+  if (tool.startsWith('sms.')) return 'sms';
+  if (tool.startsWith('ble.')) return 'bluetooth';
+  return null;
+}
+
+/// What the scheduler needs to know about one live drone.
+class DroneInfo {
+  DroneInfo({
+    required this.id,
+    required this.name,
+    required this.tools,
+    required this.consent,
+    this.brainScore = 0,
+    this.charging = false,
+    this.battery = 100,
+  });
+  final String id;
+  final String name;
+  final Set<String> tools;
+  final Map<String, Object?> consent;
+  final int brainScore;
+  final bool charging;
+  final int battery;
+
+  /// Why this drone can't take [tool], or null if it can.
+  String? whyNot(String tool) {
+    if (!tools.contains(tool)) return 'no $tool';
+    final c = consentFor(tool);
+    if (c != null && consent[c] != true) return '$c not lent';
+    return null;
+  }
+
+  String get power => charging ? 'charging' : 'battery $battery %';
+}
+
+class Scheduler {
+  /// One planning step. Returns the changes for the event log.
+  static List<TaskChange> step({
+    required Mission mission,
+    required TaskTable table,
+    required List<DroneInfo> drones,
+    required double now,
+  }) {
+    final out = <TaskChange>[];
+    final byId = {for (final d in drones) d.id: d};
+    final mine = table.all.where((t) => t.mission == mission.id).toList();
+
+    // 1. Assigned tasks whose drone no longer qualifies (consent withdrawn, tool gone):
+    //    cancel now, don't wait for the lease (privacy: stop using what isn't lent).
+    for (final t in mine.where((t) => t.active)) {
+      final d = byId[t.assigned];
+      if (d == null) continue; // gone or silent: the lease decides
+      final why = d.whyNot(t.tool);
+      if (why != null) {
+        final prev = t.assigned;
+        table.unassign(t, 'cancelled on ${d.name}: $why');
+        out.add(TaskChange(t, '${t.id} ${t.tool} cancelled on ${d.name}: $why', level: 'warn', previous: prev));
+      }
+    }
+
+    final roles = mission.roles;
+    final singularHolders = <String>{
+      for (final t in mine)
+        if (t.active && singularRoles.contains(t.role)) t.assigned,
+    };
+
+    // 2. Singular roles.
+    for (final entry in roles.entries) {
+      final role = entry.key;
+      if (!singularRoles.contains(role) || entry.value.tools.isEmpty) continue;
+      final tool = entry.value.tools.first;
+      final qualified = drones.where((d) => d.whyNot(tool) == null).toList();
+      var task = mine.where((t) => t.role == role && t.status != 'failed').firstOrNull;
+      if (task == null) {
+        if (qualified.isEmpty && entry.value.optional) continue;
+        task = table.create(mission: mission.id, role: role, tool: tool, needs: [?consentFor(tool)]);
+        mine.add(task);
+        out.add(TaskChange(task, '${task.id} $tool created for role ${_cap(role)}'));
+      }
+      if (task.active) continue;
+      if (qualified.isEmpty) {
+        final why = _nobody(tool, drones);
+        if (task.reason != why) {
+          task.reason = why;
+          out.add(TaskChange(task, '${task.id} $tool pending: $why', level: 'warn'));
+        }
+        continue;
+      }
+      qualified.sort((a, b) => b.brainScore != a.brainScore ? b.brainScore - a.brainScore : a.id.compareTo(b.id));
+      final pick = qualified.first;
+      final reason = role == 'brain'
+          ? 'best brain score ${pick.brainScore} of ${qualified.length} lending compute, ${pick.power}'
+          : '$tool offered and ${consentFor(tool) ?? 'nothing'} lent';
+      table.assign(task, pick.id, now, reason);
+      singularHolders.add(pick.id);
+      out.add(TaskChange(task, '${task.id} $tool → ${pick.name} (${_cap(role)}): $reason'));
+    }
+
+    // 3. Multi roles: one task per qualified drone.
+    final brainTask = mine.where((t) => t.role == 'brain' && t.status != 'failed').firstOrNull;
+    for (final entry in roles.entries) {
+      final role = entry.key;
+      if (!multiRoles.contains(role) || entry.value.tools.isEmpty) continue;
+      final tool = entry.value.tools.first;
+      var qualified = drones.where((d) => d.whyNot(tool) == null).toList();
+      final free = qualified.where((d) => !singularHolders.contains(d.id)).toList();
+      if (free.isNotEmpty) qualified = free;
+      final roleTasks = mine.where((t) => t.role == role && t.status != 'failed').toList();
+      final holding = {for (final t in roleTasks.where((t) => t.active)) t.assigned};
+      for (final d in qualified..sort((a, b) => a.id.compareTo(b.id))) {
+        if (holding.contains(d.id)) continue;
+        var task = roleTasks.where((t) => !t.active).firstOrNull;
+        if (task == null) {
+          task = table.create(
+            mission: mission.id,
+            role: role,
+            tool: tool,
+            needs: [?consentFor(tool)],
+            input: {if (brainTask != null && tool == 'camera.stream') 'to': brainTask.id},
+          );
+          roleTasks.add(task);
+          mine.add(task);
+        }
+        final reason = '${consentFor(tool) ?? tool} lent${brainTask != null && tool == 'camera.stream' ? ', frames go to the Brain' : ''}';
+        table.assign(task, d.id, now, reason);
+        holding.add(d.id);
+        out.add(TaskChange(task, '${task.id} $tool → ${d.name} (${_cap(role)}): $reason'));
+      }
+      if (roleTasks.isEmpty && !entry.value.optional) {
+        final task = table.create(mission: mission.id, role: role, tool: tool, needs: [?consentFor(tool)]);
+        mine.add(task);
+        task.reason = _nobody(tool, drones);
+        out.add(TaskChange(task, '${task.id} $tool pending: ${task.reason}', level: 'warn'));
+      }
+      for (final t in roleTasks.where((t) => t.status == 'pending')) {
+        final why = qualified.isEmpty ? _nobody(tool, drones) : 'waiting for another drone with ${consentFor(tool) ?? tool} lent';
+        if (t.reason.startsWith('lease expired') || t.reason.startsWith('cancelled')) {
+          // keep the "why it left" reason visible, add what it waits for
+          if (!t.reason.contains('; ')) t.reason = '${t.reason}; $why';
+        } else if (t.reason != why) {
+          t.reason = why;
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Role per drone from the active tasks: drone id -> (role, reason).
+  static Map<String, (String, String)> roles(TaskTable table, String missionId) {
+    final out = <String, (String, String)>{};
+    for (final t in table.all) {
+      if (t.mission != missionId || !t.active) continue;
+      final prev = out[t.assigned];
+      // A singular role (Brain) outranks a multi role on the RoleCard.
+      if (prev == null || singularRoles.contains(t.role)) out[t.assigned] = (t.role, t.reason);
+    }
+    return out;
+  }
+
+  static String _nobody(String tool, List<DroneInfo> drones) {
+    final c = consentFor(tool);
+    final offering = drones.where((d) => d.tools.contains(tool)).toList();
+    if (offering.isEmpty) return 'no drone offers $tool';
+    return '${offering.length} drone${offering.length == 1 ? '' : 's'} offer $tool, none lends ${c ?? 'it'}';
+  }
+
+  static String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+}

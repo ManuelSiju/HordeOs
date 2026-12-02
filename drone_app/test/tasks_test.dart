@@ -1,0 +1,127 @@
+// Missions (YAML), task table (leases, attempts) and the mission-pack scheduler.
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hordeos/core/missions.dart';
+import 'package:hordeos/core/scheduler.dart';
+import 'package:hordeos/core/tasks.dart';
+
+MissionLibrary loadRepoMissions() => MissionLibrary([
+      for (final f in Directory('../missions').listSync().whereType<File>().where((f) => f.path.endsWith('.yaml')))
+        Mission.parse(f.readAsStringSync()),
+    ]);
+
+DroneInfo drone(String id, {Set<String> tools = const {}, Map<String, Object?> consent = const {}, int brain = 0}) =>
+    DroneInfo(id: id, name: id.toUpperCase(), tools: tools, consent: consent, brainScore: brain);
+
+void main() {
+  final lib = loadRepoMissions();
+  final sweep = lib['sweep']!;
+
+  group('missions', () {
+    test('every mission file parses', () {
+      expect(lib.missions.map((m) => m.id), containsAll(['sweep', 'beacon', 'seek', 'watch']));
+      expect(lib.missions.first.id, 'sweep'); // priority order
+      expect(sweep.inputs, isEmpty);
+      expect(sweep.actions.map((a) => a.label), ['Acknowledge', 'Dismiss']);
+      expect(sweep.role('eyes')!.liveSurface, 'camera_boxes');
+      expect(sweep.role('ears')!.optional, isTrue);
+      expect(lib['beacon']!.role('eyes')!.label, 'Finder'); // roles.default
+      expect(lib['seek']!.findingNote, contains('not an identification'));
+    });
+
+    test('goal bar planner picks by keywords', () {
+      expect(lib.plan('search the rubble for people')!.id, 'sweep');
+      expect(lib.plan('someone trapped is sending SOS')!.id, 'beacon');
+      expect(lib.plan('lost child, I have a photo')!.id, 'seek');
+      expect(lib.plan('hello world'), isNull);
+    });
+  });
+
+  group('task table', () {
+    test('lease renew, expiry, new attempt, stale result, fail after 3', () {
+      final table = TaskTable();
+      final t = table.create(mission: 'sweep', role: 'brain', tool: 'vision.detect');
+      table.assign(t, 'a', 0, 'test');
+      expect(t.attempt, 1);
+      expect(table.renew(t.id, 1, 'a', 2.0), isTrue);
+      expect(table.renew(t.id, 1, 'b', 2.0), isFalse); // not the assignee
+      expect(table.expire(4.9, (id) => id), isEmpty); // renewed at 2.0, lease 3 s
+      final ch = table.expire(5.1, (id) => id);
+      expect(ch.single.level, 'warn');
+      expect(t.status, 'pending');
+      table.assign(t, 'b', 6, 'retry');
+      expect(t.attempt, 2);
+      expect(table.current(t.id, 1, 'a'), isNull); // late result from attempt 1 = stale
+      expect(table.current(t.id, 2, 'b'), same(t));
+      table.expire(10, (id) => id);
+      table.assign(t, 'c', 11, 'retry');
+      final last = table.expire(15, (id) => id);
+      expect(t.attempt, 3);
+      expect(t.status, 'failed');
+      expect(last.single.level, 'alert');
+    });
+
+    test('adopt gives every lease a fresh period', () {
+      final a = TaskTable();
+      final t = a.create(mission: 'sweep', role: 'eyes', tool: 'camera.stream');
+      a.assign(t, 'x', 0, 'r');
+      final b = TaskTable()..adopt(a.toJson(), 100);
+      expect(b[t.id]!.attempt, 1);
+      expect(b.expire(102.9, (id) => id), isEmpty);
+      expect(b.expire(103.1, (id) => id).length, 1);
+      expect(b.create(mission: 'sweep', role: 'eyes', tool: 'camera.stream').id, 't-2'); // ids continue
+    });
+  });
+
+  group('scheduler (Sweep)', () {
+    final a73 = drone('a73',
+        tools: {'vision.detect', 'camera.stream'}, consent: {'compute': true, 'camera': true}, brain: 700);
+    final oppo = drone('oppo', tools: {'camera.stream', 'vision.detect'}, consent: {'camera': true}, brain: 200);
+
+    test('brain = best brain score lending compute; eyes = other cameras', () {
+      final table = TaskTable();
+      Scheduler.step(mission: sweep, table: table, drones: [a73, oppo], now: 0);
+      final roles = Scheduler.roles(table, 'sweep');
+      expect(roles['a73']!.$1, 'brain');
+      expect(roles['oppo']!.$1, 'eyes');
+      final eyes = table.all.firstWhere((t) => t.role == 'eyes');
+      final brain = table.all.firstWhere((t) => t.role == 'brain');
+      expect(eyes.input['to'], brain.id);
+      expect(table.all.where((t) => t.role == 'ears' || t.role == 'gateway'), isEmpty); // optional, nobody offers
+    });
+
+    test('nobody lends compute: brain stays pending with the reason', () {
+      final table = TaskTable();
+      Scheduler.step(mission: sweep, table: table, drones: [oppo], now: 0);
+      final brain = table.all.firstWhere((t) => t.role == 'brain');
+      expect(brain.status, 'pending');
+      expect(brain.reason, contains('none lends compute'));
+      expect(Scheduler.roles(table, 'sweep')['oppo']!.$1, 'eyes');
+    });
+
+    test('consent withdrawn cancels at once and the next attempt goes elsewhere', () {
+      final table = TaskTable();
+      Scheduler.step(mission: sweep, table: table, drones: [a73, oppo], now: 0);
+      final oppoOff = drone('oppo', tools: oppo.tools, consent: {'camera': false});
+      final ch = Scheduler.step(mission: sweep, table: table, drones: [a73, oppoOff], now: 1);
+      expect(ch.any((c) => c.text.contains('cancelled on OPPO: camera not lent')), isTrue);
+      // The only camera left is the Brain's own: it takes Eyes too.
+      expect(table.all.where((t) => t.role == 'eyes' && t.active).single.assigned, 'a73');
+    });
+
+    test('brain lost: lease expires, task moves to the next best drone with compute', () {
+      final table = TaskTable();
+      final oppoCompute = drone('oppo', tools: oppo.tools, consent: {'camera': true, 'compute': true}, brain: 200);
+      Scheduler.step(mission: sweep, table: table, drones: [a73, oppoCompute], now: 0);
+      final brain = table.all.firstWhere((t) => t.role == 'brain');
+      expect(brain.assigned, 'a73');
+      table.renew(brain.id, 1, 'a73', 0);
+      expect(table.expire(3.5, (id) => id).any((c) => c.task == brain), isTrue);
+      Scheduler.step(mission: sweep, table: table, drones: [oppoCompute], now: 3.5);
+      expect(brain.assigned, 'oppo');
+      expect(brain.attempt, 2);
+    });
+  });
+}

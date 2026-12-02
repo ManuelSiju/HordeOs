@@ -21,9 +21,13 @@ import 'crypto.dart';
 import 'election.dart';
 import 'envelope.dart';
 import 'events.dart';
+import 'missions.dart';
 import 'peers.dart';
 import 'profile.dart';
 import 'replay.dart';
+import 'runner.dart';
+import 'scheduler.dart';
+import 'tasks.dart';
 
 String newUuid() {
   // Random v4 UUID (no package needed).
@@ -98,6 +102,22 @@ class Drone {
   Map<String, Object?>? stateCache;
   int stateVersion = 0;
 
+  // Missions and tasks (M2). The leader owns [table]; followers hold the copy from
+  // the last `state`, so a new leader resumes from it.
+  MissionLibrary missions = MissionLibrary(const []);
+  final TaskTable table = TaskTable();
+  Map<String, Object?>? mission; // {id, inputs, by} of the active mission, or null
+  late final TaskRunner runner = TaskRunner(
+    onAck: (t) => _toLeader('task.ack', {'id': t.id, 'attempt': t.attempt}),
+    onResult: (t, r) => _toLeader('task.result', {'id': t.id, 'attempt': t.attempt, 'result': r}),
+    onFail: (t, why) => _toLeader('task.fail', {'id': t.id, 'attempt': t.attempt, 'reason': why}),
+    log: (text, level) => log('task', text, level),
+  );
+  int staleResults = 0; // results from an old attempt, discarded
+
+  /// Leader hook: a current (non-stale) task.result arrived. Findings are built here (step 2).
+  void Function(Task task, Map<String, Object?> result, String from)? onTaskResult;
+
   bool running = false;
   final List<Timer> _timers = [];
   int _beaconCount = 0;
@@ -115,7 +135,12 @@ class Drone {
   String seal(String type, Map<String, Object?> body) =>
       sealEnvelope(key, mesh, id, nextSeq(), type, term, body);
 
-  Map<String, Object?> manifest() => profile.manifest(id);
+  Map<String, Object?> manifest() {
+    profile.tools = runner.tools.keys.toList()..sort();
+    return profile.manifest(id);
+  }
+
+  Mission? get activeMission => mission == null ? null : missions['${mission!['id']}'];
 
   Candidate me() => Candidate(
         id: id,
@@ -174,6 +199,7 @@ class Drone {
       await Future<void>.delayed(const Duration(milliseconds: 150));
     }
     running = false;
+    await runner.stopAll();
     for (final t in _timers) {
       t.cancel();
     }
@@ -282,6 +308,13 @@ class Drone {
         _onElection(env, conn.ip);
       case 'leave':
         _onLeave(env, conn.ip);
+      case 'mission':
+      case 'task.ack':
+      case 'task.result':
+      case 'task.fail':
+        if (isLeader) _onLeaderMsg(env['type'] as String, _body(env), env['from'] as String);
+      case 'task.assign':
+        _onAssign(_body(env), env['from'] as String);
     }
   }
 
@@ -388,6 +421,15 @@ class Drone {
     }
     if (old == id && newLeader != id) log('election', 'Stepped down as leader (term $term)', 'warn');
     log('election', 'Leader is now ${display(newLeader)}, term $term: $reason$failover');
+    if (newLeader == id && old != id) {
+      // Resume from the last state: every lease gets one fresh period.
+      table.adopt(table.toJson(), t);
+      final m = activeMission;
+      if (m != null) {
+        final active = table.all.where((x) => x.active).length;
+        log('mission', 'Resumed ${m.title} from the last state: ${table.tasks.length} tasks, $active with leases');
+      }
+    }
   }
 
   List<Candidate> _candidates(double t) => [me(), for (final p in peers.alive(t)) p.candidate()];
@@ -432,7 +474,9 @@ class Drone {
         leader = '';
         electionSince = t;
         log('election', 'Stepping down: no longer leader-eligible (battery ${m.live['battery']} %)', 'warn');
+        return;
       }
+      _schedule(t);
       return;
     }
 
@@ -481,6 +525,140 @@ class Drone {
     }
   }
 
+
+  // ------------------------------------------------------ missions and tasks
+  /// Commander: start a mission (from the Console / Mission launcher).
+  void startMission(String missionId, Map<String, Object?> inputs) =>
+      _toLeader('mission', {'action': 'start', 'id': missionId, 'inputs': inputs});
+
+  void stopMission() => _toLeader('mission', {'action': 'stop', 'id': '${mission?['id'] ?? ''}', 'inputs': {}});
+
+  /// Send to the leader, or handle locally when we are the leader.
+  void _toLeader(String type, Map<String, Object?> body) {
+    if (isLeader) {
+      _onLeaderMsg(type, body, id);
+    } else if (link != null) {
+      link!.send(seal(type, body));
+    } else {
+      log('task', 'No leader link: $type not sent', 'warn');
+    }
+  }
+
+  /// Leader: mission commands and task reports.
+  void _onLeaderMsg(String type, Map<String, dynamic> body, String from) {
+    final t = now();
+    final who = display(from);
+    switch (type) {
+      case 'mission':
+        final m = missions['${body['id']}'];
+        if (body['action'] == 'stop') {
+          if (mission == null) return;
+          log('mission', '${activeMission?.title ?? mission!['id']} stopped by $who');
+          mission = null;
+          table.clear();
+        } else if (m == null) {
+          log('mission', 'Unknown mission "${body['id']}" from $who', 'warn');
+        } else {
+          mission = {'id': m.id, 'inputs': body['inputs'] is Map ? body['inputs'] : {}, 'by': from};
+          table.clear();
+          log('mission', '${m.title} started by $who: ${m.goal}');
+        }
+        _schedule(t);
+      case 'task.ack':
+        final task = table.current('${body['id']}', body['attempt'] as int? ?? -1, from);
+        if (task != null && table.renew(task.id, task.attempt, from, t)) {
+          log('task', '${task.id} ${task.tool} running on $who (attempt ${task.attempt})');
+        }
+      case 'task.result':
+        final task = table.current('${body['id']}', body['attempt'] as int? ?? -1, from);
+        if (task == null) {
+          staleResults++;
+          log('task', 'Discarded stale result for ${body['id']} attempt ${body['attempt']} from $who', 'warn');
+          return;
+        }
+        table.renew(task.id, task.attempt, from, t);
+        final r = body['result'];
+        onTaskResult?.call(task, r is Map ? r.cast<String, Object?>() : {}, from);
+      case 'task.fail':
+        final task = table.current('${body['id']}', body['attempt'] as int? ?? -1, from);
+        if (task == null) return;
+        table.fail(task, '${body['reason']} (on $who)');
+        log('task', '${task.id} ${task.tool} ${task.status == 'failed' ? 'failed' : 'given back'}: ${task.reason}',
+            task.status == 'failed' ? 'alert' : 'warn');
+        _schedule(t);
+    }
+  }
+
+  /// Leader: expire leases, renew our own, plan, tell assignees, run our own share.
+  void _schedule(double t) {
+    final m = activeMission;
+    if (m == null) {
+      if (runner.running.isNotEmpty) runner.reconcile(const []);
+      return;
+    }
+    for (final c in table.expire(t, display)) {
+      log('task', c.text, c.level);
+    }
+    for (final r in runner.runningList()) {
+      table.renew(r[0] as String, r[1] as int, id, t);
+    }
+    final before = {for (final x in table.all) x.id: '${x.assigned}#${x.attempt}'};
+    for (final c in Scheduler.step(mission: m, table: table, drones: _droneInfos(t), now: t)) {
+      log('task', c.text, c.level);
+    }
+    for (final x in table.all) {
+      if (!x.active || x.assigned == id || before[x.id] == '${x.assigned}#${x.attempt}') continue;
+      sessions[x.assigned]?.send(seal('task.assign', x.toJson()));
+    }
+    runner.reconcile(_myTasks());
+  }
+
+  /// Follower: a task.assign straight from the leader (faster than the next state).
+  void _onAssign(Map<String, dynamic> body, String from) {
+    if (from != leader) return;
+    final task = Task.fromJson(body);
+    table.tasks[task.id] = task;
+    runner.reconcile(_myTasks());
+  }
+
+  /// Follower: mission + task table from the leader's state.
+  void _adoptMission(Map<String, dynamic> body, double t) {
+    final m = body['mission'];
+    mission = m is Map ? m.cast<String, Object?>() : null;
+    final rows = body['tasks'];
+    table.adopt(rows is List ? rows : const [], t);
+    runner.reconcile(_myTasks());
+  }
+
+  List<Task> _myTasks() =>
+      mission == null ? const [] : [for (final x in table.all) if (x.active && x.assigned == id) x];
+
+  List<DroneInfo> _droneInfos(double t) {
+    DroneInfo info(String droneId, Map<String, Object?> man, Candidate c) => DroneInfo(
+          id: droneId,
+          name: c.name,
+          tools: {for (final x in (man['tools'] as List? ?? const [])) '$x'},
+          consent: (man['consent'] as Map?)?.cast<String, Object?>() ?? const {},
+          brainScore: c.brainScore,
+          charging: c.live['charging'] == true,
+          battery: (c.live['battery'] as num?)?.toInt() ?? 0,
+        );
+    return [
+      info(id, manifest(), me()),
+      for (final p in peers.alive(t)) info(p.id, p.manifest, p.candidate()),
+    ];
+  }
+
+  /// This drone's role in the active mission: (role, reason). Standby without a task.
+  (String, String) roleOf(String droneId) {
+    final m = mission;
+    if (m == null) return ('standby', '');
+    final r = Scheduler.roles(table, '${m['id']}')[droneId];
+    if (r != null) return r;
+    if (m['by'] == droneId) return ('commander', 'started ${activeMission?.title ?? m['id']}');
+    return ('standby', 'no task: lend camera or compute to help');
+  }
+
   // -------------------------------------------------------- leader side (WS)
   void _onControlConn(WsConn conn) {
     String? droneId;
@@ -516,6 +694,14 @@ class Drone {
     if (live is Map) peer.manifest = {...peer.manifest, 'live': live.cast<String, Object?>()};
     if (body['uptime_s'] is int) peer.uptimeS = body['uptime_s'] as int;
     peer.heardDirect = now();
+    final running = body['tasks'];
+    if (isLeader && running is List) {
+      for (final r in running) {
+        if (r is List && r.length == 2 && r[0] is String && r[1] is int) {
+          table.renew(r[0] as String, r[1] as int, peer.id, now());
+        }
+      }
+    }
   }
 
   List<Map<String, Object?>> droneViews({bool includeSelfFlag = true}) {
@@ -524,7 +710,7 @@ class Drone {
     final rows = <Map<String, Object?>>[
       {
         'id': id, 'name': name, 'platform': m.platform, 'ip': '', 'port': port, 'status': 'alive',
-        'role': isLeader ? 'leader' : 'drone', 'live': m.live, 'uptime_s': m.uptimeS,
+        'role': isLeader ? 'leader' : 'drone', 'task_role': roleOf(id).$1, 'live': m.live, 'uptime_s': m.uptimeS,
         'leader_score': m.leaderScore, 'brain_score': m.brainScore, 'eligible': eligible(m),
         if (includeSelfFlag) 'self': true,
       },
@@ -533,7 +719,7 @@ class Drone {
       final c = p.candidate();
       rows.add({
         'id': p.id, 'name': p.name, 'platform': c.platform, 'ip': p.ip, 'port': p.port, 'status': p.status(t),
-        'role': p.id == leader ? 'leader' : 'drone', 'live': c.live, 'uptime_s': p.uptimeS,
+        'role': p.id == leader ? 'leader' : 'drone', 'task_role': roleOf(p.id).$1, 'live': c.live, 'uptime_s': p.uptimeS,
         'leader_score': c.leaderScore, 'brain_score': c.brainScore, 'eligible': eligible(c),
         if (includeSelfFlag) 'self': false,
       });
@@ -544,7 +730,13 @@ class Drone {
   void _stateStep() {
     if (!running || !isLeader || sessions.isEmpty) return;
     stateVersion++;
-    final raw = seal('state', {'version': stateVersion, 'leader': id, 'drones': droneViews(includeSelfFlag: false)});
+    final raw = seal('state', {
+      'version': stateVersion,
+      'leader': id,
+      'drones': droneViews(includeSelfFlag: false),
+      'mission': mission,
+      'tasks': table.toJson(),
+    });
     for (final s in sessions.values.toList()) {
       s.send(raw);
     }
@@ -562,6 +754,7 @@ class Drone {
     final t = now();
     leaderHeard = t;
     stateCache = body;
+    _adoptMission(body, t);
     // Learn about drones the leader hears but we don't (e.g. broadcast blocked, browsers).
     final drones = body['drones'];
     if (drones is! List) return;
@@ -641,7 +834,7 @@ class Drone {
         conn.send(seal('hello', {'manifest': manifest(), 'port': port, 'uptime_s': uptimeS()}));
       }
     }
-    link?.send(seal('heartbeat', {'live': profile.live, 'uptime_s': uptimeS()}));
+    link?.send(seal('heartbeat', {'live': profile.live, 'uptime_s': uptimeS(), 'tasks': runner.runningList()}));
   }
 
   // ---------------------------------------------------------------- beacons
@@ -665,12 +858,15 @@ class Drone {
       'term': term,
       'leader': leader,
       'drones': drones,
+      'mission': mission,
+      'tasks': table.toJson(),
       'metrics': {
         'online': online,
         'rejected': rejected.values.fold<int>(0, (a, b) => a + b),
         'rejected_by': rejected,
         'last_failover_ms': lastFailoverMs,
         'term': term,
+        'stale_results': staleResults,
       },
       'events': [for (final e in events.recent(60)) e.toJson()],
     };

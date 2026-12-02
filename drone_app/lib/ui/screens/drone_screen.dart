@@ -251,6 +251,14 @@ class _HordeSurface extends StatelessWidget {
             _Tab(label: 'HORDE', active: !showEvents, onTap: () => onToggle(false)),
             const SizedBox(width: 8),
             _Tab(label: 'EVENTS', active: showEvents, onTap: () => onToggle(true)),
+            const Spacer(),
+            // TEMPORARY (M2 step 1): replaced by the Console + Mission launcher in step 3/5.
+            ShadButton.outline(
+              size: ShadButtonSize.sm,
+              height: 36,
+              onPressed: () => drone.mission == null ? drone.startMission('sweep', {}) : drone.stopMission(),
+              child: Text(drone.mission == null ? 'Start Sweep' : 'Stop'),
+            ),
           ]),
         ),
         Expanded(

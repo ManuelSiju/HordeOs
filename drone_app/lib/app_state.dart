@@ -1,10 +1,11 @@
 // App state: owns the Drone while this device is in a horde. The UI listens to it.
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import 'core/crypto.dart';
 import 'core/drone.dart';
+import 'core/missions.dart';
 import 'net/transport.dart';
 import 'platform/device_profile.dart';
 import 'platform/storage.dart';
@@ -110,7 +111,9 @@ class AppState extends ChangeNotifier {
       dashboardHtml: () => rootBundle.loadString('assets/dashboard/index.html'),
       onChange: notifyListeners,
       onNewId: _storage!.saveId,
-    )..onLog = platformLog;
+    )
+      ..onLog = platformLog
+      ..missions = await loadMissions();
     try {
       multicastOk = await acquireMulticastLock();
       await d.start();
@@ -160,4 +163,19 @@ class DeviceCheck {
   final bool charging;
   final List<String> ips;
   final String ble; // see bleAdvertiseSupport()
+}
+
+/// Every missions/*.yaml bundled with the app (assets/missions is a symlink to the
+/// repo's missions/ folder). A broken file is skipped, never fatal.
+Future<MissionLibrary> loadMissions() async {
+  final out = <Mission>[];
+  final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+  for (final path in manifest.listAssets().where((p) => p.startsWith('assets/missions/') && p.endsWith('.yaml'))) {
+    try {
+      out.add(Mission.parse(await rootBundle.loadString(path)));
+    } catch (e) {
+      platformLog('warn', 'mission', 'Skipped $path: $e');
+    }
+  }
+  return MissionLibrary(out);
 }

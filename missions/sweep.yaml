@@ -13,9 +13,9 @@ inputs: []                       # needs no setup: the horde assigns phones auto
 roles:                           # tools per role + what that role's Drone screen shows
   brain:   {tools: [vision.detect, pose.still], live_surface: none}
   eyes:    {tools: [camera.stream], live_surface: camera_boxes}
-  ears:    {tools: [mic.keywords], live_surface: sound_level}
-  relay:   {tools: [msg.relay], live_surface: none}
-  gateway: {tools: [msg.relay, uplink.http], live_surface: outbox}
+  ears:    {tools: [mic.keywords], live_surface: sound_level, optional: true}
+  relay:   {tools: [msg.relay], live_surface: none, optional: true}
+  gateway: {tools: [uplink.http, msg.relay], live_surface: outbox, optional: true}
 
 rules:                           # tool result -> Finding
   - {on: vision.detect, match: {label: person}, min_confidence: 60, label: "Person found"}

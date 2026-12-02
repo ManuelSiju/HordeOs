@@ -58,11 +58,26 @@ Messages from our own UUID are ignored silently (we hear our own broadcasts).
 | `election` | UDP + WS | `{"candidate":"<uuid>","score":N}` (term in envelope = claimed term) |
 | `hello` | WS drone→leader | `{"manifest":{...}}` |
 | `welcome` | WS leader→drone | `{"leader":"<uuid>","ok":true}` or `{"leader":"<uuid>","ok":false,"redirect":"ip:port"}` |
-| `heartbeat` | WS drone→leader, 1 Hz | `{"live":{...}}` |
-| `state` | WS leader→all, 1 Hz | `{"version":N,"leader":"<uuid>","drones":[...]}` |
+| `heartbeat` | WS drone→leader, 1 Hz | `{"live":{...},"uptime_s":N,"tasks":[["t-3",2],...]}` (running (id, attempt) pairs renew their leases) |
+| `state` | WS leader→all, 1 Hz | `{"version":N,"leader":"<uuid>","drones":[...],"mission":{"id","inputs","by"} or null,"tasks":[task,...]}` |
 | `leave` | UDP + WS | `{"reason":"..."}` |
 
-Later milestones add `task.*`, `frame`, `alert`, `consent`, `revoke`.
+## Missions and tasks (M2)
+
+| type | channel | body |
+|---|---|---|
+| `mission` | WS any→leader | `{"action":"start"\|"stop","id":"sweep","inputs":{...}}` (sender becomes the Commander) |
+| `task.assign` | WS leader→assignee | the task (same shape as in `state`); `state` carries it too, this is just faster |
+| `task.ack` | WS assignee→leader | `{"id":"t-3","attempt":2}` tool started; lease renewed |
+| `task.result` | WS assignee→leader | `{"id","attempt","result":{...}}`; a result whose (id, attempt, sender) is not current is **stale** and discarded (counted) |
+| `task.fail` | WS assignee→leader | `{"id","attempt","reason"}`; back to pending, or failed after 3 attempts |
+
+Task: `{"id","mission","role","tool","needs":[consent keys],"input":{...},"assigned":"<uuid or empty>","attempt":N,"lease_ms":3000,"status":"pending|assigned|running|done|failed","retries":N,"reason":"<why>"}`.
+Lease deadlines are leader-local monotonic times and never sent; a new leader gives every
+adopted lease one fresh period. The Python drone ignores these types in M2 (it offers no tools,
+so it is never assigned work; don't let it lead a mission horde).
+
+Later milestones add `frame`, `alert`, `consent`, `revoke`.
 
 ## Manifest
 

@@ -75,7 +75,7 @@ Envelope for every message (JSON; frames use the binary header but the session i
 - Drone UUID generated on first launch and persisted. Duplicate UUID seen from two IPs → the newer process regenerates its ID.
 - Limits: JSON ≤ 64 KB, frame ≤ 200 KB. Oversize → reject, never queue.
 
-Message types: `beacon`, `hello`, `welcome`, `heartbeat`, `state`, `task.assign`, `task.ack`, `task.result`, `task.fail`, `frame`, `alert`, `consent`, `leave`, `election`, `revoke`, `ble.reading` (rescuer → leader: smoothed RSSI per SOS beacon), `sos` (full SOS record, store-and-forward), `finding.action` (a human pressed an action button on a Finding).
+Message types: `beacon`, `hello`, `welcome`, `heartbeat`, `state`, `mission` (start/stop, from the Commander), `task.assign`, `task.ack`, `task.result`, `task.fail`, `frame`, `alert`, `consent`, `leave`, `election`, `revoke`, `ble.reading` (rescuer → leader: smoothed RSSI per SOS beacon), `sos` (full SOS record, store-and-forward), `finding.action` (a human pressed an action button on a Finding).
 
 Note: the UDP `beacon` message (drone discovery) is unrelated to the **Beacon** mission/role (BLE SOS).
 

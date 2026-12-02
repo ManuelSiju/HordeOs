@@ -41,6 +41,7 @@ dependencies:
   device_info_plus: ^13.3.0
   shadcn_ui: ^0.59.0
   flutter_animate: ^4.5.2
+  yaml: ^3.1.4
 
 dev_dependencies:
   flutter_test:
@@ -60,6 +61,7 @@ dev_dependencies:
 flutter:
   assets:
     - assets/dashboard/index.html
+    - assets/missions/   # symlink to ../../missions (the only place a mission is defined)
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
