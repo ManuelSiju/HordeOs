@@ -139,14 +139,16 @@ class TaskTable {
   }
 
   /// Expire overdue leases. Each expiry counts as a retry; after [maxAttempts]
-  /// assignments the task fails (alert, no infinite loop).
+  /// real failures the task fails (alert, no infinite loop). Attempt ids keep
+  /// bumping on every assignment (stale-result check), but consent hand-backs
+  /// are not failures.
   List<TaskChange> expire(double now, String Function(String id) name) {
     final out = <TaskChange>[];
     for (final t in tasks.values) {
       if (!t.active || now < t.deadline) continue;
       final who = t.assigned;
       t.retries += 1;
-      if (t.attempt >= maxAttempts) {
+      if (t.retries >= maxAttempts) {
         t
           ..assigned = ''
           ..status = 'failed'
@@ -161,10 +163,16 @@ class TaskTable {
     return out;
   }
 
-  /// A drone reported it cannot run the task (tool error, consent revoked).
-  void fail(Task t, String reason) {
+  /// A drone reported it cannot run the task. A tool error counts towards
+  /// [maxAttempts]; an owner withdrawing consent ([counts] false) is not a
+  /// failure: the task just goes back to pending for someone else.
+  void fail(Task t, String reason, {bool counts = true}) {
+    if (!counts) {
+      unassign(t, reason);
+      return;
+    }
     t.retries += 1;
-    if (t.attempt >= maxAttempts) {
+    if (t.retries >= maxAttempts) {
       t
         ..assigned = ''
         ..status = 'failed'

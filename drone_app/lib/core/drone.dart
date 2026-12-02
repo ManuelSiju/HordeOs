@@ -609,7 +609,12 @@ class Drone {
       case 'task.fail':
         final task = table.current('${body['id']}', body['attempt'] as int? ?? -1, from);
         if (task == null) return;
-        table.fail(task, '${body['reason']} (on $who)');
+        final consent = body['consent'];
+        final peer = peers[from];
+        if (consent is Map && peer != null && peer.manifest.isNotEmpty) {
+          peer.manifest = {...peer.manifest, 'consent': consent};
+        }
+        table.fail(task, '${body['reason']} (on $who)', counts: consent is! Map);
         log('task', '${task.id} ${task.tool} ${task.status == 'failed' ? 'failed' : 'given back'}: ${task.reason}',
             task.status == 'failed' ? 'alert' : 'warn');
         _schedule(t);
@@ -703,7 +708,14 @@ class Drone {
     if (!on) {
       final hit = [for (final e in runner.running.values) if (e.$1.needs.contains(key)) e.$1];
       for (final t in hit) {
-        _toLeader('task.fail', {'id': t.id, 'attempt': t.attempt, 'reason': 'owner stopped lending $key'});
+        // `consent` lets the leader update our manifest now, so it does not hand
+        // the task straight back before our next beacon arrives.
+        _toLeader('task.fail', {
+          'id': t.id,
+          'attempt': t.attempt,
+          'reason': 'owner stopped lending $key',
+          'consent': Map<String, Object?>.of(profile.consent),
+        });
       }
       runner.reconcile([for (final t in _myTasks()) if (!t.needs.contains(key)) t]);
     }

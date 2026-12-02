@@ -64,6 +64,25 @@ void main() {
       expect(last.single.level, 'alert');
     });
 
+    test('consent withdrawal does not use up attempts', () {
+      final table = TaskTable();
+      final t = table.create(mission: 'sweep', role: 'eyes', tool: 'camera.stream');
+      for (var i = 0; i < 5; i++) {
+        table.assign(t, 'a', i.toDouble(), 'r');
+        table.fail(t, 'owner stopped lending camera', counts: false);
+      }
+      expect(t.status, 'pending');
+      expect(t.retries, 0);
+      table.assign(t, 'a', 9, 'r');
+      for (var i = 0; i < 2; i++) {
+        table.fail(t, 'tool error');
+        expect(t.status, 'pending');
+        table.assign(t, 'a', 10.0 + i, 'r');
+      }
+      table.fail(t, 'tool error');
+      expect(t.status, 'failed'); // third real failure ends it
+    });
+
     test('adopt gives every lease a fresh period', () {
       final a = TaskTable();
       final t = a.create(mission: 'sweep', role: 'eyes', tool: 'camera.stream');
