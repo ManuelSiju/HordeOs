@@ -77,3 +77,36 @@ Later milestones add `task.*`, `frame`, `alert`, `consent`, `revoke`.
 `platform` ∈ `android`, `linux`, `web`, `python`, `esp32`. `thermal` ∈ `none`, `light`, `moderate`,
 `severe`, `critical`, `emergency`, `shutdown`. `link` is a self-reported 0–100 link quality.
 `bench` says how `infer_ms` was measured (`synthetic` until a real model runs).
+
+## Election (M1)
+
+Scores are integers 0–1000 (`scores.py` / `scores.dart`, checked by `tests/election_vectors.json`):
+
+```
+leader = (40*S_energy + 30*S_uptime + 20*S_link + 10*S_idle) / 100
+brain  = (40*S_speed + 25*S_energy + 15*S_thermal + 10*S_link + 10*S_idle) / 100
+S_energy = 1000 if charging, else battery*10, 0 below 15 %
+S_uptime = 100 per full minute of uptime, max 1000
+S_link   = link*10 (link 0-100: Wi-Fi RSSI -90..-40 dBm on Android)
+S_idle   = (100 - load_pct)*10
+S_speed  = min(1000, 100000 / max(infer_ms, 100))
+S_thermal: none 1000, light 800, moderate 500, severe 200, critical+ 0
+```
+
+Eligible to lead: `leader_eligible`, not `esp32`/`web`, battery > 20 % or charging, `v == 1`.
+Expected winner = eligible candidate with the highest leader score, ties to the lower UUID.
+
+| Rule | Behaviour |
+|---|---|
+| Boot | listen 3 s for an existing leader before claiming |
+| Leader lost | nothing from the leader for 3 s (or it said `leave`, or became ineligible) |
+| Claim | only the expected winner (in its own view) claims `term + 1` via `election` (UDP + WS) |
+| Silent winner | if the expected winner hasn't claimed within 2 s, skip it and recompute |
+| Judging a claim | accept if the claimant is eligible and within 50 of our expected winner; while a healthy leader exists, it must beat it by 200 − 50 |
+| Announcements | a beacon/state reporting a higher term with a live, eligible leader is always followed (rules 3 and 5; guarantees convergence) |
+| Same term, two leaders | the better (score, UUID) stays; the other steps down |
+| Preemption | a drone beating the healthy leader by > 200 for 10 s claims `term + 1` |
+| Step down | a leader that becomes ineligible (battery ≤ 20 %, not charging) steps down |
+
+Failover time is measured on each drone as (new leader accepted) − (last message from the old
+leader), on its own monotonic clock.

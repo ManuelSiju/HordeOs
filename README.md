@@ -1,0 +1,85 @@
+# HordeOS
+
+> *Many devices. One mind.*
+
+Nearby phones cooperatively become one computer over local Wi-Fi, with **no internet**.
+Every device runs a **drone**. Drones find each other, publish what they can do, elect a
+**leader**, and (from M2) the leader splits a mission into tasks and leases each one to the
+best drone. If a drone dies, leaves or runs low on battery, its work moves elsewhere.
+Every message is signed.
+
+SpectoV National Hackathon 2026 · App Development · SNH-AD-04 *DeviceMesh*.
+
+**Phone-first:** every core feature runs on phones alone. Laptop, Raspberry Pi and ESP32
+are optional extras ("open protocol: any device can join").
+
+## Status (honest)
+
+| Milestone | What | State |
+|---|---|---|
+| M1 | Signed protocol (Dart + Python, shared test vectors) | ✅ 38/38 vectors pass in both |
+| M1 | UDP discovery, peer table, leader election with terms, failover | ✅ automated tests (Python cluster, Dart parity 40/40) |
+| M1 | Flutter app: create/join, status, peers, events, leave | ✅ builds (APK + web) |
+| M1 | Dashboard served by every drone, phone layout, failover reconnect | ✅ checked in a headless browser against virtual drones |
+| M1 | **Phones-only acceptance** (A73 + Oppo, kill leader → new leader) | ⏳ to run on devices |
+| M2 | Tasks, roles, consent, QR join, camera → person detection → alert | not started |
+| M3 | Migration, rogue sender demo, revoke, Pooram search | not started |
+| M4 | Metrics export, polish, store kit | not started |
+
+Numbers measured so far (laptop, virtual drones, localhost): crash failover ≈ 3.1–3.6 s
+from the old leader's last message (3 s timeout + one tick); graceful leave < 1.5 s.
+Not yet measured on phones.
+
+## Quick start (phones only)
+
+1. Build and install: `cd drone_app && flutter build apk --release`, then
+   `adb install -r build/app/outputs/flutter-apk/app-release.apk` on each phone.
+2. Put all phones on the same Wi-Fi (a router or one phone's hotspot; internet not needed).
+3. Phone A: **Create a new horde**. Tap the QR icon (top right) to see the join code and
+   the dashboard URL.
+4. Phone B: paste the join code and tap **Join horde**. For development you can type it over
+   USB: `adb shell "input text 'hordeos://join?m=...&k=...&p=...'"`.
+5. Open the dashboard URL (for example `http://192.168.43.1:7700/`) in any phone browser on
+   the same Wi-Fi.
+6. Force-stop the leader app: another phone becomes leader within about 3 s, and the
+   event log says why.
+
+## Developer tools (laptop, optional)
+
+```bash
+cd drone_py && python3 -m venv .venv && .venv/bin/pip install aiohttp psutil pytest pytest-asyncio
+.venv/bin/pytest                                              # protocol, election, live cluster tests
+.venv/bin/python -m hordeos_drone --create --virtual 5        # 5 simulated drones, REPL: list / kill i / battery i N ...
+.venv/bin/python -m hordeos_drone --join "hordeos://join?..." # laptop joins a phone horde as an extra drone
+cd ../drone_app && flutter test                               # Dart vectors + election parity with Python
+dart run tool/headless_drone.dart "hordeos://join?..."        # the phone core, headless, for interop runs
+```
+
+Regenerate shared vectors after a protocol change: `drone_py/.venv/bin/python tests/gen_vectors.py`
+and `tests/gen_election_vectors.py`.
+
+## Architecture (M1)
+
+- **Discovery:** signed UDP beacon on port 7701 every second, to 255.255.255.255 and the
+  /24 directed broadcast; Android holds a `MulticastLock`. After 5 s without beacons a drone
+  also unicasts to the IPs in the join code.
+- **Control:** WebSocket on port 7700, star around the leader: drones send `hello` and
+  1 Hz `heartbeat`; the leader sends `state` every second. HTTP on the same port serves the
+  dashboard.
+- **Election:** integer scores, deterministic expected winner, terms. Details in
+  [docs/protocol.md](docs/protocol.md).
+- **Runtimes:** `drone_app/` (Flutter: Android, Linux, web), `drone_py/` (Python asyncio,
+  laptop/Pi + virtual drones). Same protocol, same test vectors.
+
+## Limits (stated, not hidden)
+
+- Shared mesh key: a compromised member can sign messages until revoked (revoke + key
+  rotation is M3; per-device keys are roadmap).
+- The dashboard feed (`/view`) is read-only and unsigned: anyone on the same Wi-Fi can
+  watch mesh state (no camera frames or snapshots are ever sent on it).
+- The benchmark is synthetic (hashing) until a real model runs in M2; it is labelled
+  "synthetic" wherever it appears.
+- Directed broadcast assumes /24 networks (Dart cannot read netmasks).
+- iPhone joins through the Flutter **web** build in Safari. A native iOS app is roadmap
+  (needs a Mac to build).
+- Android 7.0+ (minSdk 24, the floor of the Flutter version used).
