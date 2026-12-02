@@ -88,5 +88,11 @@ Verdict judgeClaim(Candidate? claimant, Iterable<Candidate> candidates, Candidat
   if (winner != null && winner.id != claimant.id && claimant.leaderScore + tolerance < winner.leaderScore) {
     return Verdict(false, 'expected ${winner.name} (${winner.leaderScore} vs ${claimant.leaderScore})');
   }
-  return Verdict(true, 'best leader score ${claimant.leaderScore}');
+  return Verdict(true, leaderReason(claimant));
+}
+
+/// Human-readable reason for an election event, e.g. "best leader score 572, charging".
+String leaderReason(Candidate c) {
+  final power = c.live['charging'] == true ? 'charging' : 'battery ${c.live['battery'] ?? '?'} %';
+  return 'best leader score ${c.leaderScore}, $power';
 }

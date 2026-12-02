@@ -3,14 +3,18 @@
 # embedding reaches Eyes phones; bystander faces are never stored, sent or logged.
 id: seek
 title: Seek
-subtitle: Find a face
+subtitle: Find one person by face
+goal: Find one missing person across every camera
+keywords: [face, missing, lost, child, photo, seek]
 priority: 3
-expires_after_min: $expiry_min   # wipe embeddings when the mission expires
+expires_after_min: 120           # fixed: embeddings are wiped when the mission expires
+privacy: >-                      # shown in the Mission launcher under the inputs
+  The photo becomes a face code on the Brain and is then deleted. Only the code
+  is shared. Faces of other people are never stored or sent.
 
 inputs:
   - {key: photo, type: photo, label: "Photo of the person", required: true}
   - {key: name, type: text, label: "Name"}
-  - {key: expiry_min, type: number, label: "Expires after (min)", default: 120, min: 10, max: 240}
 
 roles:
   brain: {tools: [face.embed], live_surface: none}
@@ -22,6 +26,7 @@ rules:
 
 finding:
   label: "Possible match"
+  note: "A match is a lead for a person to check, not an identification."
   evidence_image: true     # crop from the source camera only
   reference_image: true    # the enrolled photo, shown to the Commander only
   fields: [confidence, source, place, time]

@@ -468,7 +468,7 @@ class Drone {
     final winner = expectedWinner(pool);
     if (winner == null) return;
     if (winner.id == id) {
-      _claim('best leader score ${winner.leaderScore}');
+      _claim(leaderReason(winner));
       return;
     }
     final w = waitingOn;

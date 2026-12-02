@@ -46,6 +46,12 @@ class Candidate:
         return brain_score(self.live)
 
 
+def leader_reason(c: Candidate) -> str:
+    """Human-readable reason for an election event, e.g. 'best leader score 572, charging'."""
+    power = "charging" if c.live.get("charging") else f"battery {c.live.get('battery', '?')} %"
+    return f"best leader score {c.leader_score}, {power}"
+
+
 def eligible(c: Candidate) -> bool:
     """Leader-eligible: flag set, not ESP32/browser, battery > 20 % or charging, protocol current."""
     if not c.leader_eligible or c.platform in NOT_ELIGIBLE_PLATFORMS or c.v != PROTOCOL_VERSION:
@@ -90,4 +96,4 @@ def judge_claim(claimant: Candidate | None, candidates, leader: Candidate | None
     winner = expected_winner(candidates)
     if winner is not None and winner.id != claimant.id and claimant.leader_score + TOLERANCE < winner.leader_score:
         return False, f"expected {winner.name} ({winner.leader_score} vs {claimant.leader_score})"
-    return True, f"best leader score {claimant.leader_score}"
+    return True, leader_reason(claimant)

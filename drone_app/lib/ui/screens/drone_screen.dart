@@ -68,6 +68,7 @@ class _DroneScreenState extends State<DroneScreen> {
     final live = d.profile.live;
     final rows = d.droneViews();
     final online = rows.where((r) => r['status'] == 'alive').length;
+    final electing = d.leader.isEmpty || d.electionSince != null;
     final role = HordeRole.of('standby');
     final reason = d.leader.isEmpty
         ? 'Electing a leader…'
@@ -85,9 +86,16 @@ class _DroneScreenState extends State<DroneScreen> {
               isLeader: d.isLeader,
               battery: live['battery'] as int? ?? 0,
               charging: live['charging'] == true,
-              hasLeader: d.leader.isNotEmpty,
+              hasLeader: !electing,
               onInvite: d.transport.canServe ? () => _showInvite(context) : null,
             ),
+            // Drone state banner (prototype v1.2): only states that are real today.
+            if (electing)
+              _StateBanner(
+                text: d.lostLeader != null
+                    ? 'Reconnecting to the horde… ${d.display(d.lostLeader!.$1)} lost, electing a new leader'
+                    : 'Looking for the horde…',
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
               child: RoleCard(
@@ -182,6 +190,27 @@ class _DroneScreenState extends State<DroneScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Amber banner under the StatusBar for transient drone states (reconnecting).
+class _StateBanner extends StatelessWidget {
+  const _StateBanner({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: HordeColors.warn.withValues(alpha: 0.15),
+        border: Border.all(color: HordeColors.warn.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(text, style: HordeType.body.copyWith(color: HordeColors.warn, fontWeight: FontWeight.w500)),
     );
   }
 }

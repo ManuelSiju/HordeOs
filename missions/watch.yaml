@@ -2,27 +2,29 @@
 # Old phones left in place + optional ESP32 water sensor / siren.
 id: watch
 title: Watch
-subtitle: Guard a place
+subtitle: Guard a perimeter
+goal: Watch a fence line and raise the alarm
+keywords: [fence, guard, animal, elephant, night, perimeter, watch, water]
 priority: 4
 
 inputs:
-  - {key: place, type: text, label: "What is being watched"}
-  - {key: min_confidence, type: number, label: "Report above confidence (%)", default: 60, min: 30, max: 95}
+  - {key: min_confidence, type: number, label: "Alert threshold (%)", default: 60, min: 30, max: 95}
 
 roles:
   sentinel: {tools: [camera.stream, vision.detect, water.level, siren], live_surface: camera_boxes}
   brain:    {tools: [vision.detect], live_surface: none}
-  gateway:  {tools: [msg.relay, uplink.http], live_surface: none}
+  gateway:  {tools: [msg.relay, uplink.http], live_surface: outbox}
 
 rules:
-  - {on: vision.detect, match: {label: [person, elephant]}, min_confidence: $min_confidence, label: "Movement seen"}
+  - {on: vision.detect, match: {label: [person, elephant]}, min_confidence: $min_confidence, label: "Movement at the fence"}
   - {on: water.level, min_value: 70, label: "Water rising", priority: high}
 
 finding:
-  label: "Movement seen"
+  label: "Movement at the fence"
   evidence_image: true
   reference_image: false
   fields: [confidence, source, place, time]
 
 actions:
-  - {id: ack, label: "Acknowledge", style: primary}
+  - {id: siren, label: "Sound siren", style: primary}
+  - {id: dismiss, label: "Dismiss", style: secondary}

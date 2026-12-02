@@ -3,18 +3,20 @@
 # needs no horde. Every other drone in the mission is a rescuer.
 id: beacon
 title: Beacon
-subtitle: Answer an SOS
+subtitle: Locate SOS phones
+goal: Find phones sending SOS and relay it out
+keywords: [sos, trapped, signal, buried, stuck, beacon]
 priority: 2
 
-inputs:
+inputs:                         # optional: the mission works with none of them
   - {key: sms_number, type: text, label: "Gateway sends SOS by SMS to (optional)"}
   - {key: http_endpoint, type: text, label: "Also POST to URL when internet exists (optional)"}
 
 roles:
   beacon:  {tools: [ble.advertise, sos.gatt], live_surface: sos}          # the person in trouble
   leader:  {tools: [ble.fuse], live_surface: none}                        # closest rescuer + rough zone
-  gateway: {tools: [ble.scan, sos.relay, sms.send, uplink.http], live_surface: signal_finder}
-  default: {tools: [ble.scan, sos.relay], live_surface: signal_finder}    # every other role = rescuer
+  gateway: {tools: [ble.scan, sos.relay, sms.send, uplink.http], live_surface: outbox}
+  default: {tools: [ble.scan, sos.relay], live_surface: signal_finder, label: Finder, hue: beacon}  # every other role = rescuer
 
 rules:
   - {on: ble.scan, match: {sos: true}, label: "SOS signal", priority: high}
@@ -27,5 +29,5 @@ finding:
   fields: [who, battery, signal, heard_by, place, location_age, time]
 
 actions:
-  - {id: found, label: "Mark found", style: primary}
-  - {id: send_help, label: "Send help", style: secondary}
+  - {id: guide, label: "Guide me", style: primary}       # opens the signal finder on this rescuer
+  - {id: found, label: "Mark found", style: secondary}

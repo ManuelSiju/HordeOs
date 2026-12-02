@@ -143,7 +143,7 @@ Leader (crown badge, on top of another role), Brain, Eyes, Ears, Gateway, Relay 
 **SOS relay.**
 - Every drone keeps SOS records in memory, includes them in `state`, and forwards them on reconnect (store-and-forward); merge by `id`, keep the highest `seq`; duplicates via several paths are dropped by `(id, seq)`.
 - Gateway role delivers: SMS to a configured number (`SmsManager` in the **demo** build flavor; pre-filled SMS intent in the **store** flavor, because Play policy restricts SEND_SMS), and POSTs to an optional HTTP endpoint when internet is available. Needs consent `sms` / `internet` (default OFF). Never required for the mission to work inside the horde.
-- Finding for SOS: who, battery, signal strength, which phones hear it, last location + its age; actions **Mark found** / **Send help**.
+- Finding for SOS: who, battery, signal strength, which phones hear it, last location + its age; actions **Guide me** (opens the signal finder on that rescuer) / **Mark found**. The SOS goes out via the Gateway automatically; no button needed.
 - Security: BLE adverts and the `/sos` intake are unauthenticated by design (anyone in trouble must be able to call for help). They are size- and rate-limited, shown as "unverified" until a rescuer makes contact, and everything inside the horde is re-signed as a normal `sos` message. Spoofed SOS adverts are a stated limit.
 
 ## 8. Security
@@ -179,11 +179,12 @@ Each `missions/*.yaml` declares, and the UI renders generically:
 
 ```yaml
 id: seek
-title: Find a face
+title: Seek
+subtitle: Find one person by face
+expires_after_min: 120      # fixed; embeddings wiped on expiry
 inputs:                      # generic form fields in the Mission launcher
   - {key: photo, type: photo, label: "Photo of the missing person", required: true}
   - {key: name, type: text, label: "Name"}
-  - {key: expiry_min, type: number, label: "Expires after (min)", default: 120}
 roles:                       # tools per role + what that role's Drone screen shows
   brain: {tools: [face.embed], live_surface: none}
   eyes:  {tools: [camera.stream, face.match], live_surface: face_boxes}
@@ -198,19 +199,20 @@ actions:                     # buttons on the Finding, sent back as events
   - {id: reject, label: "Not them", style: secondary}
 ```
 
-- `live_surface` values: `camera_boxes`, `face_boxes`, `sound_level`, `signal_finder`, `sos`, `none`. Unknown values fall back to `none`.
+- `live_surface` values: `camera_boxes`, `face_boxes`, `sound_level`, `signal_finder`, `sos`, `outbox` (Gateway: messages sent / waiting to get out), `none`. Unknown values fall back to `none`.
+- A role entry may set `label` and `hue` to rename it on the RoleCard for this mission (Beacon rescuers show **Finder** in Beacon orange); the role itself is unchanged.
 - Input `type` values: `photo`, `text`, `number`.
 - `roles.default` applies to every role the file doesn't list (e.g. "every other drone is a rescuer").
 - `rules` turn tool results into Findings: `{on: <tool>, match: {...}, min_confidence, min_seconds, min_value, label, priority}`; `$key` refers to a launcher input. `priority: high` → full-screen Finding takeover, otherwise a card in the feed.
-- Mission names in the UI come from `title` / `subtitle` only.
+- Mission names in the UI come from `title` / `subtitle` only. `goal` is the one-line plan summary; `keywords` feed the Console goal bar ("Describe a goal…" → the mission-pack planner picks the mission whose keywords match, then the launcher opens for confirmation; an optional LLM planner may do the same, never required). Optional: `privacy` (text under the launcher inputs), `expires_after_min`, `finding.note` (shown on the Finding, e.g. Seek: "A match is a lead for a person to check, not an identification.").
 - Finding fields come from one vocabulary the FindingCard knows how to render: `confidence`, `source` (drone), `place`, `time` (leader-local), `who`, `battery`, `signal`, `heard_by`, `location_age`; plus `label`, evidence image and optional reference image.
-- Common action sets: Confirm / Not them (Seek), Mark found / Send help (Beacon), Acknowledge (Sweep, Watch).
+- Common action sets: Acknowledge / Dismiss (Sweep), Confirm / Not them (Seek), Guide me / Mark found (Beacon), Sound siren / Dismiss (Watch).
 
 ### Reusable widgets (`lib/ui/widgets/`)
 
 StatusBar, RoleCard, LiveSurface, LendingPill, PhoneNode, FindingCard, EventRow, MetricTile, MissionTile, generic form fields (PhotoField, TextField, NumberField), ReasonToast. Screens only compose these.
 
-### Look and feel (binding spec: `docs/DESIGN.md`, from the UI/UX prototype v1.1)
+### Look and feel (binding spec: `docs/DESIGN.md`, from the UI/UX prototype v1.2)
 
 - Flutter UI uses **shadcn_ui** (+ Lucide icons, bundled Geist fonts) and **flutter_animate**; no runtime font or icon downloads.
 

@@ -20,7 +20,8 @@ from aiohttp import web
 
 from .crypto import mesh_id
 from .election import (CLAIM_ROUND_S, LEADER_TIMEOUT_S, PREEMPT_HOLD_S, PREEMPT_MARGIN,
-                       STARTUP_WAIT_S, Candidate, better, eligible, expected_winner, judge_claim)
+                       STARTUP_WAIT_S, Candidate, better, eligible, expected_winner, judge_claim,
+                       leader_reason)
 from .envelope import Drop, check_fresh, open_envelope, seal
 from .events import EventLog
 from .peers import PeerTable
@@ -397,7 +398,7 @@ class Drone:
         if winner is None:
             return
         if winner.id == self.id:
-            self._claim(f"best leader score {winner.leader_score}")
+            self._claim(leader_reason(winner))
             return
         if self.waiting_on is None or self.waiting_on[0] != winner.id:
             self.waiting_on = (winner.id, now)
