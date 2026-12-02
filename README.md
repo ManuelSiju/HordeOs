@@ -32,8 +32,9 @@ Not yet measured on phones.
 
 ## Quick start (phones only)
 
-1. Build and install: `cd drone_app && flutter build apk --release`, then
-   `adb install -r build/app/outputs/flutter-apk/app-release.apk` on each phone.
+1. Plug in the phones (USB debugging on) and run `make onboard`. It builds per-ABI release
+   APKs, installs the right one on each phone, grants the permissions, keeps the screen on
+   while on USB, exempts the app from battery optimisation and launches it.
 2. Put all phones on the same Wi-Fi (a router or one phone's hotspot; internet not needed).
 3. Phone A: **Create a new horde**. Tap the QR icon (top right) to see the join code and
    the dashboard URL.
@@ -43,6 +44,25 @@ Not yet measured on phones.
    the same Wi-Fi.
 6. Force-stop the leader app: another phone becomes leader within about 3 s, and the
    event log says why.
+
+## Phone fleet commands (`make help`)
+
+Every target acts on all connected phones; add `DEV=<serial>` for one. Logic is in
+`tools/devmesh.py` (Python stdlib only).
+
+| Command | What it does |
+|---|---|
+| `make doctor` | flutter doctor, adb devices, model / Android / ABI / battery / Wi-Fi IP / app version per phone |
+| `make onboard` | build + install + grant + prep + launch (one command for a fresh phone) |
+| `make logs DEV=…` | logcat for tag `HordeOS` (every drone event) plus crashes |
+| `make ips` / `make dashboard` | each phone's Wi-Fi IP / its dashboard URL and whether the drone answers |
+| `make failover-test RUNS=5` | finds the leader phone, force-stops it, polls `GET /api/state` on the others every 100 ms, prints the failover ms, appends `metrics/failover.csv`, relaunches the old leader |
+| `make wifi-adb` | ADB over Wi-Fi (port 5555) so phones can be unplugged for filming |
+| `make mirror DEV=…` / `make record DEV=…` | scrcpy window / recording to `recordings/` |
+| `make virtual N=3 JOIN='hordeos://…'` | Python virtual drones on the laptop (dev only) |
+
+`GET /api/state` on any drone (port 7700) returns `{me, name, term, leader, leader_name,
+last_failover_ms, peers:[{id, name, role, status, ip}]}`.
 
 ## Developer tools (laptop, optional)
 

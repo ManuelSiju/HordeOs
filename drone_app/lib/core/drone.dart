@@ -62,6 +62,9 @@ class Drone {
   final List<String> seeds;
   final Future<String> Function() dashboardHtml;
   final void Function()? onChange; // UI refresh hook
+
+  /// Mirrors every event to the platform log (Android tag "HordeOS", see `make logs`).
+  void Function(String level, String kind, String text)? onLog;
   final void Function(String newId)? onNewId; // persist a regenerated UUID
   final EventLog events;
 
@@ -136,6 +139,7 @@ class Drone {
 
   void log(String kind, String text, [String level = 'info']) {
     events.add(kind, text, level: level, drone: id);
+    onLog?.call(level, kind, text);
     onChange?.call();
   }
 
@@ -145,7 +149,7 @@ class Drone {
     if (transport.canServe) {
       await transport.startServer(
         port,
-        ServerHandlers(onControl: _onControlConn, view: view, dashboardHtml: dashboardHtml),
+        ServerHandlers(onControl: _onControlConn, view: view, state: apiState, dashboardHtml: dashboardHtml),
       );
       await transport.startUdp(onDatagram);
     }
@@ -556,6 +560,8 @@ class Drone {
     if (drones is! List) return;
     for (final row in drones) {
       if (row is! Map || row['id'] is! String || row['id'] == id || row['id'] == from) continue;
+      // Don't resurrect drones the leader already lost (ghosts).
+      if (row['status'] != 'alive' && !peers.peers.containsKey(row['id'])) continue;
       final (peer, created) = peers.upsert(row['id'] as String);
       if (created) {
         peer.manifest = {
@@ -654,4 +660,19 @@ class Drone {
       'events': [for (final e in events.recent(60)) e.toJson()],
     };
   }
+
+  /// Small snapshot for GET /api/state (tools/devmesh.py failover test).
+  /// Same shape in drone_py/hordeos_drone/drone.py api_state().
+  Map<String, Object?> apiState() => {
+        'me': id,
+        'name': name,
+        'term': term,
+        'leader': leader,
+        'leader_name': leader.isEmpty ? '' : display(leader).replaceAll(' (me)', ''),
+        'last_failover_ms': lastFailoverMs,
+        'peers': [
+          for (final d in droneViews(includeSelfFlag: false))
+            if (d['id'] != id) {'id': d['id'], 'name': d['name'], 'role': d['role'], 'status': d['status'], 'ip': d['ip']},
+        ],
+      };
 }

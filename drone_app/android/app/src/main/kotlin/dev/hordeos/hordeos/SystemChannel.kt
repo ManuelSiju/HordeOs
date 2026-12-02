@@ -3,6 +3,7 @@ package dev.hordeos.hordeos
 import android.app.Activity
 import android.content.Context
 import android.net.wifi.WifiManager
+import android.util.Log
 import android.view.WindowManager
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
@@ -15,9 +16,14 @@ import io.flutter.plugin.common.MethodChannel
  *   phones silently drop incoming UDP broadcast, so beacons never arrive.
  * - wifiRssi: signal strength in dBm (used for the link score), or null.
  * - keepScreenOn(bool): some phones stop delivering broadcasts with the screen off.
+ * - log({level, text}): one event line under logcat tag "HordeOS" (`make logs`).
  */
 class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) :
     MethodChannel.MethodCallHandler {
+
+    companion object {
+        const val TAG = "HordeOS"
+    }
 
     private val wifi = activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
     private var multicastLock: WifiManager.MulticastLock? = null
@@ -53,6 +59,15 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 activity.runOnUiThread {
                     if (on) activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+                result.success(true)
+            }
+            "log" -> {
+                val text = call.argument<String>("text") ?: ""
+                when (call.argument<String>("level")) {
+                    "alert" -> Log.e(TAG, text)
+                    "warn" -> Log.w(TAG, text)
+                    else -> Log.i(TAG, text)
                 }
                 result.success(true)
             }

@@ -60,8 +60,12 @@ def make_app(drone) -> web.Application:
     async def api_view(request):
         return web.json_response(drone.view())
 
+    async def api_state(request):
+        return web.json_response(drone.api_state())
+
     app.router.add_get("/", index)
     app.router.add_get("/ws", ws_control)
     app.router.add_get("/view", ws_view)
     app.router.add_get("/api/view", api_view)
+    app.router.add_get("/api/state", api_state)
     return app

@@ -78,7 +78,7 @@ class AppState extends ChangeNotifier {
       dashboardHtml: () => rootBundle.loadString('assets/dashboard/index.html'),
       onChange: notifyListeners,
       onNewId: _storage!.saveId,
-    );
+    )..onLog = platformLog;
     try {
       multicastOk = await acquireMulticastLock();
       await d.start();

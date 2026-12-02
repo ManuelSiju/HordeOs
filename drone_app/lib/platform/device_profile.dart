@@ -118,3 +118,14 @@ Future<void> keepScreenOn(bool on) async {
 
 String b64(List<int> bytes) => base64Url.encode(bytes);
 List<int> unb64(String text) => base64Url.decode(text);
+
+/// Writes one line to the Android log under tag "HordeOS" (`make logs`).
+/// Elsewhere (Linux desktop, web) it prints to stdout. Never throws.
+void platformLog(String level, String kind, String text) {
+  final line = '[$kind] $text';
+  _system.invokeMethod('log', {'level': level, 'text': line}).catchError((Object _) {
+    // ignore: avoid_print
+    print('HordeOS $level $line');
+    return null;
+  });
+}

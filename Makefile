@@ -1,0 +1,94 @@
+# HordeOS developer commands. `make` (or `make help`) lists them.
+#
+# Every phone target works on ALL connected Android devices unless DEV=<serial>
+# picks one (serials: `make doctor` or `adb devices -l`). Logic lives in
+# tools/devmesh.py (Python stdlib only); this file only wires the commands.
+
+.DEFAULT_GOAL := help
+SHELL := /bin/bash
+
+APP_DIR  := drone_app
+PY_DIR   := drone_py
+# Package id detected from the Gradle build file, never hardcoded.
+PKG      := $(shell sed -n 's/.*applicationId *= *"\([^"]*\)".*/\1/p' $(APP_DIR)/android/app/build.gradle.kts | head -1)
+DEV      ?=
+RUNS     ?= 1
+N        ?= 3
+JOIN     ?=
+WATCH    ?=
+DEVMESH  := python3 tools/devmesh.py --pkg "$(PKG)" $(if $(DEV),--dev "$(DEV)")
+
+.PHONY: help doctor build install grant prep onboard launch stop logs wifi-adb ips dashboard \
+        mirror record failover-test virtual test clean _pkg
+
+help: ## List every command (default)
+	@echo "HordeOS make targets  (package: $(or $(PKG),NOT FOUND))"
+	@echo "Phone targets act on all connected devices; add DEV=<serial> for one."
+	@echo
+	@grep -hE '^[a-z][a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | \
+	  awk 'BEGIN {FS = ":.*## "}; {printf "  make %-15s %s\n", $$1, $$2}'
+
+_pkg:
+	@test -n "$(PKG)" || { echo "ERROR: applicationId not found in $(APP_DIR)/android/app/build.gradle.kts"; exit 1; }
+
+doctor: _pkg ## flutter doctor, adb devices, model/Android/ABI/battery/Wi-Fi/app per phone
+	@$(DEVMESH) doctor
+
+build: ## Release APKs, one per ABI (drone_app/build/app/outputs/flutter-apk/)
+	cd $(APP_DIR) && flutter build apk --release --split-per-abi
+
+install: _pkg ## Install the APK matching each phone's ABI
+	@$(DEVMESH) install
+
+grant: _pkg ## Grant every runtime permission the app declares (camera, mic, location...)
+	@$(DEVMESH) grant
+
+prep: _pkg ## Keep screen on while on USB + exempt app from battery optimisation
+	@$(DEVMESH) prep
+
+onboard: _pkg ## Fresh phone in one command: build + install + grant + prep + launch
+	@$(MAKE) --no-print-directory build
+	@$(DEVMESH) install
+	@$(DEVMESH) grant
+	@$(DEVMESH) prep
+	@$(DEVMESH) launch
+
+launch: _pkg ## Start the app
+	@$(DEVMESH) launch
+
+stop: _pkg ## Force-stop the app
+	@$(DEVMESH) stop
+
+logs: _pkg ## Follow logcat tag "HordeOS" (+ crashes); needs DEV= with >1 phone
+	@$(DEVMESH) logs
+
+wifi-adb: _pkg ## Switch phones to ADB over Wi-Fi (port 5555) so they can be unplugged
+	@$(DEVMESH) wifi-adb
+
+ips: _pkg ## Each phone's Wi-Fi IPv4
+	@$(DEVMESH) ips
+
+dashboard: _pkg ## Dashboard URL http://<ip>:7700 for every phone drone
+	@$(DEVMESH) dashboard
+
+mirror: _pkg ## scrcpy window of one phone (DEV=)
+	@$(DEVMESH) mirror
+
+record: _pkg ## scrcpy recording to recordings/<model>-<timestamp>.mp4 (DEV=)
+	@$(DEVMESH) record
+
+failover-test: _pkg ## Kill the leader phone, time new leader, log metrics/failover.csv (RUNS=5, WATCH=url)
+	@python3 tools/devmesh.py --pkg "$(PKG)" failover-test --runs $(RUNS) $(if $(WATCH),--watch "$(WATCH)")
+
+virtual: ## N Python virtual drones on the laptop (N=3; JOIN='hordeos://...' or saved horde)
+	@test -x $(PY_DIR)/.venv/bin/python || { echo "ERROR: no venv. Run: cd $(PY_DIR) && python3 -m venv .venv && .venv/bin/pip install aiohttp psutil pytest pytest-asyncio"; exit 1; }
+	cd $(PY_DIR) && .venv/bin/python -m hordeos_drone --virtual $(N) $(if $(JOIN),--join "$(JOIN)")
+
+test: ## Python + Dart tests and analyzer
+	cd $(PY_DIR) && .venv/bin/pytest -q
+	cd $(APP_DIR) && flutter analyze && flutter test
+
+clean: ## Remove build outputs and caches (keeps recordings/ and metrics/)
+	cd $(APP_DIR) && flutter clean
+	find $(PY_DIR) tools tests -name __pycache__ -type d -prune -exec rm -rf {} +
+	rm -rf $(PY_DIR)/.pytest_cache

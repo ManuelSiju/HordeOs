@@ -146,9 +146,11 @@ class IoTransport implements Transport {
           ws.listen((_) {}, onDone: timer.cancel, onError: (_) => timer.cancel(), cancelOnError: true);
           return;
         case '/api/view':
+        case '/api/state':
+          final body = req.uri.path == '/api/view' ? handlers.view() : handlers.state();
           req.response.headers.contentType = ContentType.json;
           req.response.headers.set('Access-Control-Allow-Origin', '*');
-          req.response.write(jsonEncode(handlers.view()));
+          req.response.write(jsonEncode(body));
           await req.response.close();
           return;
         case '/':

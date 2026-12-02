@@ -31,3 +31,6 @@ drone_app/android/key.properties
 
 # Exports
 *.csv
+
+# make record output
+recordings/

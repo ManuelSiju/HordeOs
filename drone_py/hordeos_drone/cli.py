@@ -148,7 +148,11 @@ async def run_virtual(args, key, seeds):
 
     loop = asyncio.get_running_loop()
     queue: asyncio.Queue = asyncio.Queue()
-    loop.add_reader(sys.stdin, lambda: queue.put_nowait(sys.stdin.readline()))
+    try:
+        loop.add_reader(sys.stdin, lambda: queue.put_nowait(sys.stdin.readline()))
+    except (OSError, ValueError):
+        # stdin is /dev/null or a file (e.g. run in the background): no console, just run.
+        queue.put_nowait("")
     try:
         while True:
             line = await queue.get()

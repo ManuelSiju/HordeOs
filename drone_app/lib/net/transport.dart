@@ -22,13 +22,16 @@ abstract class WsConn {
 
 /// What the HTTP server asks the drone for.
 class ServerHandlers {
-  ServerHandlers({required this.onControl, required this.view, required this.dashboardHtml});
+  ServerHandlers({required this.onControl, required this.view, required this.state, required this.dashboardHtml});
 
   /// A drone connected to /ws (signed control channel).
   final void Function(WsConn conn) onControl;
 
   /// Read-only snapshot for /view and /api/view (CLAUDE.md D8).
   final Map<String, Object?> Function() view;
+
+  /// Small snapshot for GET /api/state: term, leader, peers, roles.
+  final Map<String, Object?> Function() state;
 
   /// The single-file dashboard.
   final Future<String> Function() dashboardHtml;

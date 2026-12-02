@@ -473,6 +473,8 @@ class Drone:
         for row in body.get("drones", []):
             if not isinstance(row, dict) or row.get("id") in (self.id, env["from"]):
                 continue
+            if row.get("status") != "alive" and row["id"] not in self.peers.peers:
+                continue  # don't resurrect drones the leader already lost (ghosts)
             peer, created = self.peers.upsert(row["id"])
             if created:
                 peer.manifest = {"name": row.get("name", ""), "platform": row.get("platform", "?"),
@@ -556,6 +558,16 @@ class Drone:
             await asyncio.sleep(0.25)
 
     # -------------------------------------------------------------- dashboard
+    def api_state(self) -> dict:
+        """Small snapshot for GET /api/state. Same shape as Drone.apiState() in Dart."""
+        leader_name = ""
+        if self.leader:
+            leader_name = self.name if self.leader == self.id else self.display(self.leader)
+        return {"me": self.id, "name": self.name, "term": self.term, "leader": self.leader,
+                "leader_name": leader_name, "last_failover_ms": self.last_failover_ms,
+                "peers": [{k: d[k] for k in ("id", "name", "role", "status", "ip")}
+                          for d in self.drone_views() if d["id"] != self.id]}
+
     def view(self) -> dict:
         """Read-only snapshot for the dashboard /view feed (unsigned, see CLAUDE.md D8)."""
         drones = self.drone_views()
