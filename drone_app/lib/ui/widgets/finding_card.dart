@@ -1,0 +1,193 @@
+// FindingCard (CLAUDE.md section 9): renders any mission's Finding generically:
+// label + confidence tag, evidence snapshot with the detection box, the mission's
+// finding note, who saw it / who checked it / how fast, and the mission's
+// action buttons. Used in the Console feed and (big) in the full-screen takeover.
+
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+import '../../core/findings.dart';
+import '../../core/missions.dart';
+import '../theme.dart';
+
+class FindingCard extends StatelessWidget {
+  const FindingCard({
+    super.key,
+    required this.finding,
+    required this.mission,
+    required this.snapshot,
+    required this.nameOf,
+    required this.onAction,
+    this.onOpen,
+    this.big = false,
+  });
+
+  final Finding finding;
+  final Mission? mission;
+  final String? snapshot; // base64 JPEG (memory only)
+  final String Function(String droneId) nameOf;
+  final void Function(String actionId) onAction;
+  final VoidCallback? onOpen;
+  final bool big;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = finding;
+    final fresh = f.status == 'new';
+    final accent = f.mission == 'beacon' ? HordeRole.of('beacon').color : HordeColors.alert;
+    final actions = mission?.actions ?? const <MissionAction>[];
+    final acted = actions.where((a) => a.id == f.status).firstOrNull;
+    final detail = [
+      '${nameOf(f.source)} camera',
+      'checked by Brain (${nameOf(f.checkedBy)})',
+      if (f.brainMs != null) '${f.brainMs} ms',
+      if (f.hits > 1) 'seen ${f.hits}×',
+    ].join(' · ');
+    return GestureDetector(
+      onTap: onOpen,
+      child: Container(
+        padding: EdgeInsets.all(big ? 16 : 14),
+        decoration: BoxDecoration(
+          color: HordeColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: fresh ? accent.withValues(alpha: 0.6) : HordeColors.border, width: fresh ? 1.5 : 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: fresh ? 0.2 : 0.1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text('${f.label.toUpperCase()} · ${f.confidence}%',
+                    style: HordeType.label.copyWith(color: accent, fontWeight: FontWeight.w700)),
+              ),
+              const Spacer(),
+              Text(f.clock, style: HordeType.meta),
+            ]),
+            const SizedBox(height: 10),
+            if (snapshot != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: big ? 420 : 220),
+                  child: _Snapshot(b64: snapshot!, box: f.box),
+                ),
+              )
+            else
+              Container(
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: HordeColors.elevated, borderRadius: BorderRadius.circular(10)),
+                child: Text('Snapshot not received on this device', style: HordeType.meta),
+              ),
+            const SizedBox(height: 10),
+            Text(detail, style: HordeType.bodyMuted.copyWith(fontSize: big ? 16 : 15)),
+            if (mission?.findingNote != null) ...[
+              const SizedBox(height: 6),
+              Text(mission!.findingNote!, style: HordeType.meta),
+            ],
+            const SizedBox(height: 12),
+            if (acted != null)
+              Text('${acted.label} by ${nameOf(f.actionBy)}', style: HordeType.body.copyWith(color: HordeColors.ok))
+            else if (actions.isNotEmpty)
+              Row(children: [
+                for (final (i, a) in actions.indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: a.style == 'primary'
+                        ? ShadButton(height: big ? 52 : 44, onPressed: () => onAction(a.id), child: Text(a.label))
+                        : ShadButton.outline(height: big ? 52 : 44, onPressed: () => onAction(a.id), child: Text(a.label)),
+                  ),
+                ],
+              ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Decodes the snapshot once and paints it with the detection box on top.
+class _Snapshot extends StatefulWidget {
+  const _Snapshot({required this.b64, required this.box});
+  final String b64;
+  final List<Object?>? box; // [label, conf, x, y, w, h] permille
+
+  @override
+  State<_Snapshot> createState() => _SnapshotState();
+}
+
+class _SnapshotState extends State<_Snapshot> {
+  ui.Image? _img;
+  String? _decoded;
+
+  @override
+  void didUpdateWidget(covariant _Snapshot old) {
+    super.didUpdateWidget(old);
+    _decode();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _decode();
+  }
+
+  Future<void> _decode() async {
+    if (_decoded == widget.b64) return;
+    _decoded = widget.b64;
+    try {
+      final codec = await ui.instantiateImageCodec(Uint8List.fromList(base64.decode(widget.b64)));
+      final frame = await codec.getNextFrame();
+      if (mounted) setState(() => _img = frame.image);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final img = _img;
+    if (img == null) return const SizedBox(height: 120);
+    return AspectRatio(
+      aspectRatio: img.width / img.height,
+      child: CustomPaint(painter: _SnapPainter(img, widget.box)),
+    );
+  }
+}
+
+class _SnapPainter extends CustomPainter {
+  _SnapPainter(this.img, this.box);
+  final ui.Image img;
+  final List<Object?>? box;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    final b = box;
+    if (b == null || b.length < 6) return;
+    double v(int i) => (b[i] as num).toDouble() / 1000;
+    final r = Rect.fromLTWH(v(2) * size.width, v(3) * size.height, v(4) * size.width, v(5) * size.height);
+    canvas.drawRect(
+      r,
+      Paint()
+        ..color = HordeColors.alert
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SnapPainter old) => old.img != img || old.box != box;
+}

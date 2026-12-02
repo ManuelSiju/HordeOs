@@ -142,6 +142,11 @@ class Drone {
     return profile.manifest(id);
   }
 
+  /// Tools a drone offers (ours from the runner, peers from their manifests).
+  List<String> toolsOf(String droneId) => droneId == id
+      ? runner.tools.keys.toList()
+      : [for (final t in (peers[droneId]?.manifest['tools'] as List? ?? const [])) '$t'];
+
   Mission? get activeMission => mission == null ? null : missions['${mission!['id']}'];
 
   Candidate me() => Candidate(
@@ -906,6 +911,7 @@ class Drone {
         'id': id, 'name': name, 'platform': m.platform, 'ip': '', 'port': port, 'status': 'alive',
         'role': isLeader ? 'leader' : 'drone', 'task_role': roleOf(id).$1, 'live': m.live, 'uptime_s': m.uptimeS,
         'leader_score': m.leaderScore, 'brain_score': m.brainScore, 'eligible': eligible(m),
+        'tools': runner.tools.keys.toList()..sort(),
         if (includeSelfFlag) 'self': true,
       },
     ];
@@ -915,6 +921,7 @@ class Drone {
         'id': p.id, 'name': p.name, 'platform': c.platform, 'ip': p.ip, 'port': p.port, 'status': p.status(t),
         'role': p.id == leader ? 'leader' : 'drone', 'task_role': roleOf(p.id).$1, 'live': c.live, 'uptime_s': p.uptimeS,
         'leader_score': c.leaderScore, 'brain_score': c.brainScore, 'eligible': eligible(c),
+        'tools': [for (final t in (p.manifest['tools'] as List? ?? const [])) '$t'],
         if (includeSelfFlag) 'self': false,
       });
     }
@@ -964,6 +971,7 @@ class Drone {
           'platform': row['platform'] ?? '?',
           'live': row['live'] is Map ? row['live'] : <String, Object?>{},
           'leader_eligible': row['eligible'] == true,
+          'tools': row['tools'] is List ? row['tools'] : const <Object?>[],
         };
         peer.ip = row['ip'] is String ? row['ip'] as String : '';
         peer.port = row['port'] is int ? row['port'] as int : 0;

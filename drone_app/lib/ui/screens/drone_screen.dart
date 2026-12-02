@@ -32,6 +32,26 @@ class _DroneScreenState extends State<DroneScreen> {
   String? _lastLeader;
   bool _showEvents = false;
 
+  @override
+  void initState() {
+    super.initState();
+    widget.app.newFinding.addListener(_onFinding);
+  }
+
+  @override
+  void dispose() {
+    widget.app.newFinding.removeListener(_onFinding);
+    super.dispose();
+  }
+
+  void _onFinding() {
+    final d = widget.app.drone;
+    final f = d?.findings[widget.app.newFinding.value ?? ''];
+    if (!mounted || f == null) return;
+    showReasonToast(context, 'New finding: ${f.label} (${f.confidence} %)', 'Open the Console to act on it.',
+        color: HordeColors.alert);
+  }
+
   /// Latest election event text = the human-readable reason for the current leader.
   String _leaderReason(Drone d) {
     for (final e in d.events.all.reversed) {
@@ -120,6 +140,7 @@ class _DroneScreenState extends State<DroneScreen> {
                     showEvents: _showEvents,
                     onToggle: (v) => setState(() => _showEvents = v),
                     multicastOk: app.multicastOk,
+                    onConsole: () => app.showConsole(true),
                   ),
                 ),
               ),
@@ -266,8 +287,10 @@ class _HordeSurface extends StatelessWidget {
     required this.showEvents,
     required this.onToggle,
     required this.multicastOk,
+    required this.onConsole,
   });
 
+  final VoidCallback onConsole;
   final Drone drone;
   final List<Map<String, Object?>> rows;
   final bool showEvents;
@@ -295,12 +318,12 @@ class _HordeSurface extends StatelessWidget {
             const SizedBox(width: 8),
             _Tab(label: 'EVENTS', active: showEvents, onTap: () => onToggle(true)),
             const Spacer(),
-            // TEMPORARY (M2 step 1): replaced by the Console + Mission launcher in step 3/5.
             ShadButton.outline(
               size: ShadButtonSize.sm,
               height: 36,
-              onPressed: () => drone.mission == null ? drone.startMission('sweep', {}) : drone.stopMission(),
-              child: Text(drone.mission == null ? 'Start Sweep' : 'Stop'),
+              leading: const Icon(LucideIcons.layoutDashboard, size: 16),
+              onPressed: onConsole,
+              child: const Text('Console'),
             ),
           ]),
         ),

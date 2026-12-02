@@ -8,7 +8,10 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../theme.dart';
 
 class PhoneNode extends StatelessWidget {
-  const PhoneNode({super.key, required this.row});
+  const PhoneNode({super.key, required this.row, this.compact = false});
+
+  /// Console grid (3 columns): smaller name, no "(you)".
+  final bool compact;
 
   /// One entry of Drone.droneViews().
   final Map<String, Object?> row;
@@ -32,7 +35,7 @@ class PhoneNode extends StatelessWidget {
       child: Opacity(
         opacity: alive ? 1 : 0.4,
         child: Container(
-          padding: const EdgeInsets.all(10),
+          padding: EdgeInsets.all(compact ? 8 : 10),
           decoration: BoxDecoration(
             color: HordeColors.surface,
             borderRadius: BorderRadius.circular(10),
@@ -53,9 +56,11 @@ class PhoneNode extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              Text(self ? '$name (you)' : name,
-                  style: HordeType.body.copyWith(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
-              Text(role.name, style: HordeType.meta.copyWith(color: color)),
+              Text(self && !compact ? '$name (you)' : name,
+                  maxLines: 1,
+                  style: HordeType.body.copyWith(fontWeight: FontWeight.w600, fontSize: compact ? 15 : 16),
+                  overflow: TextOverflow.ellipsis),
+              Text(role.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: HordeType.meta.copyWith(color: color)),
             ],
           ),
         ),

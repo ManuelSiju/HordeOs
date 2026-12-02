@@ -25,6 +25,19 @@ class AppState extends ChangeNotifier {
 
   bool get inHorde => drone != null;
 
+  /// Console (coordinator view) instead of the Drone screen on this device.
+  bool console = false;
+  void showConsole(bool on) {
+    console = on;
+    notifyListeners();
+  }
+
+  /// Id of a new high-priority Finding the Console should show full screen.
+  final ValueNotifier<String?> takeover = ValueNotifier(null);
+
+  /// Latest new Finding (any priority), for a toast on the Drone screen.
+  final ValueNotifier<String?> newFinding = ValueNotifier(null);
+
   /// Short display name for the horde, from the mesh id: "HORDE-9043".
   String get hordeName => drone == null ? '' : 'HORDE-${drone!.mesh.substring(0, 4).toUpperCase()}';
   bool get canCreate => !kIsWeb; // a browser can't host a horde (no server, no UDP)
@@ -115,7 +128,12 @@ class AppState extends ChangeNotifier {
       onNewId: _storage!.saveId,
     )
       ..onLog = platformLog
-      ..missions = await loadMissions();
+      ..missions = await loadMissions()
+      ..onFinding = (f, isNew) {
+        if (!isNew) return;
+        newFinding.value = f.id;
+        if (f.high) takeover.value = f.id;
+      };
     try {
       multicastOk = await acquireMulticastLock();
       await d.start();

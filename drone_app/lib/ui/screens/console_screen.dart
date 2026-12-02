@@ -1,0 +1,295 @@
+// Console (CLAUDE.md section 9 screen 3): the coordinator's view. One responsive
+// screen. Phone width: command bar, goal bar, horde nodes, Findings feed.
+// Wide (>= 900 px): nodes + metrics left, Findings + events right (the full v1.2
+// dashboard layout comes later). Every number is measured; unknown = "—".
+
+import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+import '../../app_state.dart';
+import '../../core/drone.dart';
+import '../overlays/finding_takeover.dart';
+import '../overlays/mission_launcher.dart';
+import '../theme.dart';
+import '../widgets/event_row.dart';
+import '../widgets/finding_card.dart';
+import '../widgets/metric_tile.dart';
+import '../widgets/phone_node.dart';
+import '../widgets/reason_toast.dart';
+
+class ConsoleScreen extends StatefulWidget {
+  const ConsoleScreen({super.key, required this.app});
+  final AppState app;
+
+  @override
+  State<ConsoleScreen> createState() => _ConsoleScreenState();
+}
+
+class _ConsoleScreenState extends State<ConsoleScreen> {
+  final _goal = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.app.takeover.addListener(_onTakeover);
+  }
+
+  @override
+  void dispose() {
+    widget.app.takeover.removeListener(_onTakeover);
+    _goal.dispose();
+    super.dispose();
+  }
+
+  void _onTakeover() {
+    final id = widget.app.takeover.value;
+    if (id == null || !mounted) return;
+    widget.app.takeover.value = null;
+    showFindingTakeover(context, widget.app, id);
+  }
+
+  void _plan(Drone d) {
+    final text = _goal.text.trim();
+    if (text.isEmpty) return;
+    final m = d.missions.plan(text);
+    if (m == null) {
+      showReasonToast(context, 'No mission matches that goal', 'Try words like people, area, search.',
+          color: HordeColors.warn);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    showReasonToast(context, 'Planner suggests ${m.title}', 'Matched mission keywords. Confirm to start.',
+        color: HordeColors.brain);
+    showMissionLauncher(context, widget.app, preselect: m.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = widget.app;
+    final d = app.drone!;
+    final rows = d.droneViews()
+      ..sort((a, b) {
+        final la = a['role'] == 'leader' ? 0 : 1, lb = b['role'] == 'leader' ? 0 : 1;
+        return la != lb ? la - lb : '${a['name']}'.compareTo('${b['name']}');
+      });
+    final online = rows.where((r) => r['status'] == 'alive').length;
+    final m = d.activeMission;
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+
+    final nodes = _Panel(
+      title: 'Horde nodes',
+      trailing: Text('Failover: ${d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms'}',
+          style: HordeType.meta.copyWith(color: HordeColors.ok)),
+      child: GridView.count(
+        crossAxisCount: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 6,
+        crossAxisSpacing: 6,
+        childAspectRatio: 1.05,
+        children: [for (final r in rows) PhoneNode(row: r, compact: true)],
+      ),
+    );
+    final metrics = _metrics(d);
+    final feed = _Findings(app: app, drone: d);
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(children: [
+          _CommandBar(app: app, drone: d, online: online, missionTitle: m?.title),
+          _GoalBar(controller: _goal, onPlan: () => _plan(d)),
+          Expanded(
+            child: wide
+                ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [metrics, nodes])),
+                    Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [feed, _events(d)])),
+                  ])
+                : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 24), children: [nodes, metrics, feed]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _metrics(Drone d) {
+    final mm = d.missionMetrics();
+    String fps(Object? x10) => x10 is int && x10 > 0 ? (x10 / 10).toStringAsFixed(1) : '—';
+    final rejected = d.rejected.values.fold<int>(0, (a, b) => a + b);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: GridView.count(
+        crossAxisCount: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 6,
+        crossAxisSpacing: 6,
+        childAspectRatio: 1.5,
+        children: [
+          MetricTile(label: 'AI fps', value: fps(mm['det_fps10'])),
+          MetricTile(label: 'Findings', value: '${mm['findings']}', color: (mm['findings'] as int) > 0 ? HordeColors.alert : HordeColors.text),
+          MetricTile(label: 'Blocked', value: '$rejected', color: rejected > 0 ? HordeColors.warn : HordeColors.text),
+        ],
+      ),
+    );
+  }
+
+  Widget _events(Drone d) {
+    final events = d.events.all.reversed.take(40).toList();
+    final nowMs = (d.now() * 1000).round();
+    return _Panel(
+      title: 'Live event log',
+      child: Column(children: [for (final e in events) EventRow(event: e, nowMs: nowMs)]),
+    );
+  }
+}
+
+class _CommandBar extends StatelessWidget {
+  const _CommandBar({required this.app, required this.drone, required this.online, required this.missionTitle});
+  final AppState app;
+  final Drone drone;
+  final int online;
+  final String? missionTitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+      decoration: const BoxDecoration(
+        color: HordeColors.surface,
+        border: Border(bottom: BorderSide(color: HordeColors.border)),
+      ),
+      child: Row(children: [
+        IconButton(
+          tooltip: 'Back to this phone',
+          onPressed: () => app.showConsole(false),
+          icon: const Icon(LucideIcons.arrowLeft, color: HordeColors.text),
+        ),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Text('Console', style: HordeType.heading.copyWith(fontSize: 18)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: missionTitle == null ? HordeColors.elevated : HordeColors.text,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    (missionTitle ?? 'No mission').toUpperCase(),
+                    overflow: TextOverflow.ellipsis,
+                    style: HordeType.label.copyWith(
+                      color: missionTitle == null ? HordeColors.muted : HordeColors.background,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ]),
+            Text('$online online · no internet needed', style: HordeType.meta),
+          ]),
+        ),
+        ShadButton(
+          height: 40,
+          onPressed: () => showMissionLauncher(context, app),
+          child: Text(missionTitle == null ? 'Mission' : 'Mission ▾'),
+        ),
+      ]),
+    );
+  }
+}
+
+class _GoalBar extends StatelessWidget {
+  const _GoalBar({required this.controller, required this.onPlan});
+  final TextEditingController controller;
+  final VoidCallback onPlan;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: HordeColors.border))),
+      child: Row(children: [
+        Expanded(
+          child: ShadInput(
+            controller: controller,
+            placeholder: const Text('Describe a goal…'),
+            onSubmitted: (_) => onPlan(),
+          ),
+        ),
+        const SizedBox(width: 8),
+        ShadButton.outline(height: 40, onPressed: onPlan, child: const Text('Plan')),
+      ]),
+    );
+  }
+}
+
+class _Findings extends StatelessWidget {
+  const _Findings({required this.app, required this.drone});
+  final AppState app;
+  final Drone drone;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = drone.findings.items.toList()
+      ..sort((a, b) {
+        // Urgent first: new + high, then new, then the rest (newest first within each).
+        int rank(f) => f.status == 'new' ? (f.high ? 0 : 1) : 2;
+        return rank(a) - rank(b);
+      });
+    final fresh = items.where((f) => f.status == 'new').length;
+    return _Panel(
+      title: 'Findings',
+      trailing: Text(fresh == 0 ? (items.isEmpty ? 'none yet' : 'all reviewed') : '$fresh new',
+          style: HordeType.meta.copyWith(color: fresh == 0 ? HordeColors.muted : HordeColors.alert)),
+      child: items.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                drone.activeMission == null
+                    ? 'No mission running. Tap Mission or describe a goal.'
+                    : 'Nothing found yet. Findings appear here within seconds.',
+                style: HordeType.bodyMuted,
+              ),
+            )
+          : Column(children: [
+              for (final f in items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: FindingCard(
+                    finding: f,
+                    mission: drone.missions[f.mission],
+                    snapshot: drone.findings.snaps[f.id],
+                    nameOf: (id) => drone.display(id).replaceAll(' (me)', ''),
+                    onAction: (a) => drone.actOnFinding(f.id, a),
+                    onOpen: () => showFindingTakeover(context, app, f.id),
+                  ),
+                ),
+            ]),
+    );
+  }
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.title, required this.child, this.trailing});
+  final String title;
+  final Widget child;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Text(title.toUpperCase(), style: HordeType.label),
+          const Spacer(),
+          ?trailing,
+        ]),
+        const SizedBox(height: 8),
+        child,
+      ]),
+    );
+  }
+}
