@@ -166,7 +166,7 @@ class Drone {
   Future<void> stop({bool graceful = true}) async {
     if (graceful && running) {
       final raw = seal('leave', {'reason': 'user left'});
-      transport.sendDatagram(_bytes(raw), _unicastTargets(force: true));
+      transport.sendDatagram(_bytes(raw), _unicastTargets());
       link?.send(raw);
       for (final s in sessions.values) {
         s.send(raw);
@@ -586,10 +586,18 @@ class Drone {
     log('info', '${display(env['from'] as String)} is not the leader; following redirect $redirect');
   }
 
-  /// Seeds from the join string, used when no beacon has arrived for 5 s.
-  List<String> _unicastTargets({bool force = false}) {
-    if (!force && now() - lastBeaconRx < 5) return const [];
-    return [for (final s in seeds) s.split(':').first];
+  /// IPs that also get every beacon by unicast, on top of the broadcast:
+  /// the join-string seeds plus every peer we have heard (CLAUDE.md D10).
+  /// Some phones (Oppo/ColorOS) drop *incoming* broadcast even with a
+  /// MulticastLock; unicast still reaches them, so a drone that hears such a
+  /// phone's broadcast answers it directly. Duplicates are deduped on receive.
+  List<String> _unicastTargets() {
+    final ips = <String>{
+      for (final s in seeds) s.split(':').first,
+      for (final p in peers.peers.values)
+        if (p.ip.isNotEmpty && !p.ip.startsWith('127.')) p.ip,
+    };
+    return ips.toList();
   }
 
   (String, String, int)? _wantedLinkTarget() {

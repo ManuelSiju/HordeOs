@@ -21,14 +21,23 @@ are optional extras ("open protocol: any device can join").
 | M1 | UDP discovery, peer table, leader election with terms, failover | ✅ automated tests (Python cluster, Dart parity 40/40) |
 | M1 | Flutter app: create/join, status, peers, events, leave | ✅ builds (APK + web) |
 | M1 | Dashboard served by every drone, phone layout, failover reconnect | ✅ checked in a headless browser against virtual drones |
-| M1 | **Phones-only acceptance** (A73 + Oppo, kill leader → new leader) | ⏳ to run on devices |
+| M1 | **Phones-only acceptance** (A73 + Oppo, kill leader → new leader) | ✅ discovery, one leader, failover 5/5 (`make failover-test RUNS=5`); ⏳ dashboard opened in a phone browser |
 | M2 | Tasks, roles, consent, QR join, camera → person detection → alert | not started |
 | M3 | Migration, rogue sender demo, revoke, Pooram search | not started |
 | M4 | Metrics export, polish, store kit | not started |
 
-Numbers measured so far (laptop, virtual drones, localhost): crash failover ≈ 3.1–3.6 s
-from the old leader's last message (3 s timeout + one tick); graceful leave < 1.5 s.
-Not yet measured on phones.
+Measured on phones only (Galaxy A73, Android 16 + Oppo A11k, Android 9; home Wi-Fi, no
+laptop drone), 5 force-stops of the leader alternating between the two phones, 2 Dec 2026:
+
+| Measure | min | median | max |
+|---|---|---|---|
+| force-stop → new leader seen via `/api/state` (laptop clock, 100 ms polling) | 2641 ms | 2738 ms | 3037 ms |
+| last contact with old leader → new leader accepted (drone's own clock) | 3012 ms | 3107 ms | 3184 ms |
+
+The first is shorter because the old leader's last heartbeat came up to 1 s before it was
+killed. Laptop virtual drones on localhost: 3.1–3.6 s, graceful leave < 1.5 s.
+Found on the way: the Oppo drops all incoming UDP broadcast (ColorOS) even with a
+MulticastLock, so beacons are also unicast to known peers (CLAUDE.md D10).
 
 ## Quick start (phones only)
 
@@ -81,8 +90,9 @@ and `tests/gen_election_vectors.py`.
 ## Architecture (M1)
 
 - **Discovery:** signed UDP beacon on port 7701 every second, to 255.255.255.255 and the
-  /24 directed broadcast; Android holds a `MulticastLock`. After 5 s without beacons a drone
-  also unicasts to the IPs in the join code.
+  /24 directed broadcast; Android holds a `MulticastLock`. Every beacon is also unicast to
+  the join-code IPs and to every peer already heard, because some phones (our Oppo A11k,
+  ColorOS) drop incoming broadcast even with the lock held.
 - **Control:** WebSocket on port 7700, star around the leader: drones send `hello` and
   1 Hz `heartbeat`; the leader sends `state` every second. HTTP on the same port serves the
   dashboard.

@@ -489,10 +489,13 @@ class Drone:
             self.log("info", f"{self.display(env['from'])} is not the leader; waiting for the leader's address")
 
     def _unicast_targets(self) -> list[str]:
-        """Seeds from the join string, used only if no beacon has arrived for 5 s."""
-        if mono() - self.last_beacon_rx < 5:
-            return []
-        return [s.split(":")[0] for s in self.seeds]
+        """IPs that also get every beacon by unicast, on top of the broadcast: the
+        join-string seeds plus every peer we have heard (CLAUDE.md D10). Some phones
+        (Oppo/ColorOS) drop *incoming* broadcast even with a MulticastLock; unicast
+        still reaches them. Duplicates are deduped on receive."""
+        ips = {s.split(":")[0] for s in self.seeds}
+        ips.update(p.ip for p in self.peers.peers.values() if p.ip and not p.ip.startswith("127."))
+        return sorted(ips)
 
     async def _link_loop(self) -> None:
         current = None

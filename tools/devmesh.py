@@ -229,22 +229,26 @@ def cmd_install(a):
 
 
 def runtime_permissions(d, pkg):
-    """Runtime ("dangerous") permissions the installed app requests, read from dumpsys.
-    Normal permissions (INTERNET, WAKE_LOCK...) are granted at install and can't be pm-granted."""
-    out = d.shell(f"dumpsys package {pkg}")
-    perms, in_runtime = [], False
-    for line in out.splitlines():
+    """Runtime ("dangerous") permissions the installed app requests.
+
+    = the app's "requested permissions" (dumpsys) that the phone lists as dangerous
+    (pm list permissions -d). Normal permissions (INTERNET, WAKE_LOCK...) are granted
+    at install and can't be pm-granted. Older Android (9) omits never-granted runtime
+    permissions from dumpsys's "runtime permissions:" block, hence this approach."""
+    requested, in_block = set(), False
+    for line in d.shell(f"dumpsys package {pkg}").splitlines():
         s = line.strip()
-        if s.startswith("runtime permissions:"):
-            in_runtime = True
+        if s == "requested permissions:":
+            in_block = True
             continue
-        if in_runtime:
-            m = re.match(r"([\w.]+): granted=", s)
-            if m:
-                perms.append(m.group(1))
-            elif s:
-                in_runtime = False
-    return sorted(set(perms))
+        if in_block:
+            m = re.match(r"([\w.]+)$", s.split(",")[0].split(":")[0]) if s else None
+            if m and "." in m.group(1) and not s.endswith(":"):
+                requested.add(m.group(1))
+            else:
+                in_block = False
+    dangerous = set(re.findall(r"permission:([\w.]+)", d.shell("pm list permissions -d -g")))
+    return sorted(requested & dangerous)
 
 
 def cmd_grant(a):
