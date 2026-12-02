@@ -1,0 +1,57 @@
+"""Unit tests for scores and pure election rules."""
+
+from hordeos_drone.election import Candidate, better, eligible, expected_winner, judge_claim
+from hordeos_drone.scores import brain_score, leader_score, s_energy, s_uptime
+
+
+def cand(i, battery=80, charging=False, uptime=600, platform="android", link=80, load=0, **kw):
+    return Candidate(id=f"{i:08d}", name=f"d{i}", platform=platform, uptime_s=uptime,
+                     live={"battery": battery, "charging": charging, "link": link, "load_pct": load,
+                           "thermal": "none", "infer_ms": 200}, **kw)
+
+
+def test_energy():
+    assert s_energy({"charging": True, "battery": 5}) == 1000
+    assert s_energy({"battery": 14}) == 0
+    assert s_energy({"battery": 15}) == 150
+    assert s_energy({"battery": 82}) == 820
+
+
+def test_uptime_minute_steps():
+    assert s_uptime(59) == 0 and s_uptime(60) == 100 and s_uptime(10_000) == 1000
+
+
+def test_leader_score_formula():
+    # 0.40*1000 + 0.30*1000 + 0.20*800 + 0.10*1000
+    assert leader_score({"charging": True, "link": 80, "load_pct": 0}, 600) == 960
+    assert brain_score({"charging": True, "link": 80, "load_pct": 0, "infer_ms": 100, "thermal": "none"}) == 980
+
+
+def test_eligibility():
+    assert eligible(cand(1))
+    assert not eligible(cand(1, battery=20))
+    assert eligible(cand(1, battery=5, charging=True))
+    assert not eligible(cand(1, platform="esp32"))
+    assert not eligible(cand(1, platform="web"))
+    assert not eligible(cand(1, leader_eligible=False))
+
+
+def test_expected_winner_and_tie_break():
+    a, b, c = cand(3, battery=60), cand(2, battery=90), cand(1, battery=90)
+    assert expected_winner([a, b, c]).id == c.id   # tie on score -> lower UUID
+    assert better(c, b) and not better(b, c)
+    assert expected_winner([cand(1, platform="web")]) is None
+
+
+def test_judge_claim():
+    best, ok, weak = cand(1, charging=True), cand(2, battery=95), cand(3, battery=40)
+    pool = [best, ok, weak]
+    assert judge_claim(best, pool, None, False)[0]
+    assert not judge_claim(weak, pool, None, False)[0]
+    # within tolerance of the expected winner -> accepted (views may differ slightly)
+    close = cand(4, battery=99)
+    assert judge_claim(close, [close, cand(5, battery=100)], None, False)[0]
+    # healthy leader: claim must beat it by > 0.2 (minus tolerance)
+    leader = cand(6, battery=70)
+    assert not judge_claim(ok, pool + [leader], leader, True)[0]
+    assert judge_claim(best, pool + [cand(7, battery=30, uptime=0)], cand(7, battery=30, uptime=0), True)[0]

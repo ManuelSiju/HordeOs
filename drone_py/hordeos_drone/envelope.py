@@ -72,8 +72,13 @@ def open_envelope(key: bytes, mesh: str, raw: bytes, replay=None, current_term: 
         raise Drop("version", f"v={env['v']}")
     if env["mesh"] != mesh:
         raise Drop("mesh", f"mesh={env['mesh']}")
+    check_fresh(env, replay, current_term)
+    return env
+
+
+def check_fresh(env: dict, replay=None, current_term: int | None = None) -> None:
+    """Steps 7-8 (replay, term). Split out so a drone can first look at env["from"]."""
     if replay is not None and not replay.accept(env["from"], env["seq"]):
         raise Drop("replay", f"seq={env['seq']} from {env['from'][:8]}")
     if current_term is not None and env["type"] not in TERM_EXEMPT and env["term"] < current_term:
         raise Drop("term", f"term {env['term']} < {current_term}")
-    return env

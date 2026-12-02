@@ -32,7 +32,7 @@ String _b64url(List<int> data) => base64Url.encode(data).replaceAll('=', '');
 
 Uint8List _unb64url(String text) => base64Url.decode(text + '=' * ((4 - text.length % 4) % 4));
 
-/// hordeos://join?m=<mesh id>&k=<base64url key>&p=ip:port,ip:port
+/// `hordeos://join?m=<mesh id>&k=<base64url key>&p=ip:port,ip:port`
 String makeJoinString(List<int> key, List<String> peers) {
   var out = 'hordeos://join?m=${meshId(key)}&k=${_b64url(key)}';
   if (peers.isNotEmpty) out += '&p=${peers.join(',')}';
