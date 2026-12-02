@@ -1,0 +1,33 @@
+# Secrets — never commit the mesh key
+mesh.json
+*.meshkey
+.hordeos/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Flutter / Dart
+drone_app/.dart_tool/
+drone_app/build/
+drone_app/.flutter-plugins
+drone_app/.flutter-plugins-dependencies
+drone_app/android/.gradle/
+drone_app/android/local.properties
+drone_app/android/key.properties
+*.jks
+*.keystore
+
+# Models (document download in README; too big for git)
+*.tflite
+
+# Editors / OS
+.idea/
+.DS_Store
+*.swp
+
+# Exports
+*.csv

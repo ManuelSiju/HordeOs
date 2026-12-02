@@ -1,0 +1,206 @@
+# HordeOS — project brief for Claude Code
+
+> *Many devices. One mind.*
+> Solo entry for SpectoV National Hackathon 2026, App Development track, challenge **SNH-AD-04 DeviceMesh: Phones That Cooperatively Become One Computer**.
+> Deadline: **6 Dec 2026**. Deliverables: GitHub repo, PPT, demo video. Every feature shown must actually run.
+
+## 1. What we are building
+
+HordeOS lets nearby devices (Android phones, a laptop, a Raspberry Pi, an ESP32, a browser) form a temporary, self-organizing computer over local Wi-Fi with **no internet**. Every device runs a **drone**. Drones discover each other, publish what they can do (camera, mic, compute, battery, internet), elect a **leader**, and the leader splits a mission into tasks and leases each task to the best drone. When a drone dies, leaves, overheats or runs low on battery, its work moves elsewhere automatically. Every message is signed; every owner chooses what their device lends.
+
+The challenge requires, and the demo must show: multi-device discovery, capability exchange, workload distribution, distributed execution, device failure handling, workload migration, result aggregation, security controls, latency handling, intermittent connectivity, privacy.
+
+### Mission packs (scenarios running on the same engine)
+
+1. **Field (main):** offline search team. Volunteers' phones (each owner consents) act as Eyes/Ears/Relay/Gateway; the Brain runs person detection; alerts with snapshots reach the Commander.
+2. **Pooram (second):** lost-person search at a crowded festival. Commander enrols a photo → Brain converts to a face embedding and deletes the photo → only the embedding goes to Eyes phones → each phone matches faces from its own camera locally → only a possible match (crop, confidence, location, time) leaves the phone → a human confirms. Bystander faces are never stored, sent or logged. Mission auto-expires after 2 h and wipes embeddings.
+3. **Sentinel (stretch):** farm guard with old phones left unattended + ESP32 water sensor/siren.
+
+## 2. Hard rules
+
+- **Working software over features.** End every milestone with something that runs on real phones. Never stub a feature and present it as done. If something is not built, say so in the README "Roadmap" section.
+- **Never block on the laptop.** Phones must run HordeOS alone. The laptop is only an optional drone (LLM planner, MCP bridge) and a dev/test tool.
+- **The mesh must never depend on the LLM.** LLM plans are validated against a JSON schema and the tools actually present; invalid → fall back to mission-pack rules.
+- **No wall-clock dependence** for security or leases (phone clocks differ). Use per-sender counters and leader-local timers.
+- **Privacy defaults:** consent toggles default OFF for a new device; frames live in memory only; audio never leaves the Ears drone.
+- Keep code readable for a solo developer who is strong in Python/Java, OK in Dart, weak in JavaScript. Comment the non-obvious parts. Prefer small files.
+- Commit after each working step with clear messages. Do not commit secrets or the mesh key.
+- Before writing large amounts of code for a step, state a short plan; after writing, run analyzers/tests and fix errors before moving on.
+
+## 3. Devices available
+
+| Device | Notes | Typical role |
+|---|---|---|
+| Galaxy A73 (8 GB, Snapdragon) | strongest phone | Leader + Brain |
+| Galaxy J7 Max | mid/old | Eyes |
+| Galaxy J7 Prime (3 GB) | old Android | Ears / Relay |
+| Oppo A11k (2 GB) | very weak, old Android | Eyes / Relay, light tools only |
+| iPhone 8 | no Mac available → **Flutter web build in Safari** only | Commander |
+| Raspberry Pi Zero 2 W + camera | Python drone | Sentinel camera |
+| ESP32 | Arduino "lite" drone | water sensor + siren |
+| Linux laptop | optional drone + dev machine | LLM planner, MCP bridge |
+| Galaxy M52 | **personal phone — do not use** | — |
+
+Android `minSdk 21`. Test on the oldest phones early; features needing newer APIs must degrade gracefully. *(Superseded: see Decision D1 — minSdk 24.)*
+
+## 4. Architecture
+
+- **One protocol, three runtimes:**
+  - `drone_app/` — Flutter (Android, Linux desktop, web). Web build = browser client: **cannot use `dart:io`, UDP or host a server**; it connects as a WebSocket client to any drone from the join QR and fails over to other known peers. Use conditional imports so `lib/core/` protocol logic is pure Dart and transport is platform-specific.
+  - `drone_py/` — Python 3.11 asyncio drone (Pi, laptop). Also hosts the optional LLM planner (Ollama) and MCP bridge. Must also support `--virtual N` to spawn N simulated drones on one machine for testing election/migration without phones.
+  - `drone_esp32/` — Arduino C++ lite drone: beacon, heartbeat, tools only; never leader-eligible.
+- **Network:** local Wi-Fi (router or a plugged-in gateway phone's hotspot), internet off.
+- **Discovery:** signed UDP broadcast beacon on **port 7701** every 1 s. Android must hold a `WifiManager.MulticastLock` (Kotlin platform channel) or broadcasts are dropped. If no beacons after 5 s, fall back to unicast to peer IPs embedded in the join QR.
+- **Control channel:** WebSocket + JSON on **port 7700**, star topology around the elected leader. HTTP on the same port serves the dashboard.
+- **Data channel:** direct drone-to-drone WebSocket with binary frames (16-byte header: task id hash, frame number; then JPEG). Heavy data never goes through the leader.
+- **State:** in memory only. Leader broadcasts full state (term, roles, task table, version) every 1 s; every drone keeps the latest copy so a new leader resumes without loss. Event log = ring buffer, exportable to CSV.
+
+## 5. Protocol (v1)
+
+Envelope for every message (JSON; frames use the binary header but the session is authenticated the same way):
+
+```json
+{"v":1,"mesh":"<8-char hash of mesh key>","from":"<drone uuid>","seq":1842,"type":"heartbeat","term":4,"body":{},"sig":"<hex HMAC-SHA256>"}
+```
+
+- `sig` = HMAC-SHA256(mesh key, canonical JSON of the envelope without `sig`). Canonical = sorted keys, no whitespace — identical in Dart, Python and C++.
+- Drop messages with wrong `mesh`, bad `sig`, `seq` ≤ last seen from that sender, `term` < current term, or incompatible `v`. Count and log every drop as a security event.
+- Drone UUID generated on first launch and persisted. Duplicate UUID seen from two IPs → the newer process regenerates its ID.
+- Limits: JSON ≤ 64 KB, frame ≤ 200 KB. Oversize → reject, never queue.
+
+Message types: `beacon`, `hello`, `welcome`, `heartbeat`, `state`, `task.assign`, `task.ack`, `task.result`, `task.fail`, `frame`, `alert`, `consent`, `leave`, `election`, `revoke`.
+
+Capability manifest (in `hello` and refreshed in heartbeats):
+
+```json
+{"id":"...","name":"Galaxy A73","platform":"android","tools":["camera.stream","vision.detect","face.embed","face.match","mic.keywords","gps.locate","msg.relay"],
+ "hw":{"ram_gb":8,"cores":8,"camera":true,"mic":true,"gps":true},
+ "live":{"battery":82,"charging":true,"thermal":"none","load":0.2,"infer_ms":180,"rtt_ms":12},
+ "consent":{"camera":true,"mic":false,"location":true,"compute":true,"internet":false,"share_frames":false},
+ "leader_eligible":true}
+```
+
+## 6. Scores, election, roles
+
+```
+brain  = 0.40*S_speed + 0.25*S_energy + 0.15*S_thermal + 0.10*S_link + 0.10*(1-load)
+leader = 0.40*S_energy + 0.30*S_uptime + 0.20*S_link + 0.10*(1-load)
+```
+
+- `S_speed` from **measured** inference latency (2 s benchmark at startup, then moving average of real tasks).
+- `S_energy` = 1.0 if charging, else battery/100, and 0 below 15 %.
+- `S_thermal` from Android `PowerManager.getCurrentThermalStatus` on API 29+, else inferred from rising latency.
+- Leader-eligible: not ESP32, not browser, battery > 20 % or charging, protocol current.
+
+Election:
+1. 3 missed leader heartbeats (3 s) → raise term, claim if you have the best leader score among known peers.
+2. Every drone computes the same expected winner; claims that don't match are ignored. Ties → lower UUID wins.
+3. Higher term always wins; a leader seeing a higher term steps down immediately.
+4. A healthy leader is replaced only on failure or when beaten by > 0.2 for > 10 s (no flapping).
+5. Network partition heal: higher term wins; merge task tables by task id.
+
+Roles (rechecked every 5 s; change only if clearly better for 5 s; every change emits an event with a human-readable reason):
+Leader (crown badge, on top of another role), Brain, Eyes, Ears, Gateway, Relay (battery < 25 % or weak), Sentinel (ESP32/Pi/fixed), Commander (the human's device). Battery < 10 % → send `leave`, hand off tasks, heartbeat only.
+
+## 7. Tasks
+
+```json
+{"id":"t-91","mission":"field-01","tool":"vision.detect","needs":["compute"],"prefers":["charging"],
+ "input":{"from":"task:t-90"},"assigned":"<uuid>","attempt":2,"lease_ms":3000,"status":"running","retries":1}
+```
+
+- Status: pending → assigned → running → done | failed. Fail after 3 attempts → alert, no infinite loop.
+- Leases renewed by heartbeat; expiry → reassign with a **new attempt id**; late results with stale attempt ids are discarded.
+- Consent revoked mid-task → cancel immediately, reassign.
+- No drone has the needed tool → stays pending with a visible reason.
+- Frame pipeline: Eyes captures ≤ 5 fps, resizes to 480 px JPEG q70, skips frames with no motion, sends directly to its assigned Brain. Brain keeps **only the newest frame per camera** (drop, never queue). Multiple Brains → cameras spread across them.
+- Models: EfficientDet-Lite0 TFLite (COCO: person, elephant…) via `tflite_flutter`; ML Kit Pose Detection for "person lying still"; ML Kit Face Detection + MobileFaceNet TFLite embeddings (cosine similarity) for the Pooram pack; `speech_to_text` + keyword spotting ("help", "save", "rakshikkane") for Ears. Note: ML Kit object detection has **no person class** — do not use it for people.
+- Mission packs live in `missions/*.yaml`: tools per role + alert rules. Planner: optional LLM drone turns a goal into the same JSON plan; validate against schema and available tools; fallback to picking a pack.
+
+## 8. Security
+
+- Pairing: first drone creates a horde and a random 256-bit key; any member shows a join QR (mesh id, key, peer IPs). ESP32/Pi get the key via serial/config file.
+- HMAC on every message, per-sender `seq`, expected-winner check for leader claims, `revoke` = remove drone + rotate key.
+- `tools/rogue_sender.py` sends forged/replayed alerts for the demo; the dashboard must show them rejected.
+- Stated limit (put in README): shared key means a compromised member can sign until revoked; per-device keys are roadmap.
+
+## 9. UI/UX (designed for a filmed demo)
+
+- Dark mission-control theme; one accent colour per role — Brain violet, Eyes cyan, Ears amber, Gateway green, Relay grey, Sentinel teal, Commander white, Leader gold crown.
+- Role name ≥ 32 pt, numbers ≥ 24 pt, nothing under 16 pt on phones.
+- Role change: 600 ms full-screen colour flood + haptic + short sound + toast with the reason ("You are now Relay: battery 14 %").
+- Persistent pill while a capability is lent ("Camera lent to Brain (A73)"); tap to stop. "Leave horde" always one tap away.
+- Screens: Welcome (create/join), Consent, Drone home (status bar + role screen), Brain, Eyes (preview with boxes), Ears, Relay (dark, dimmed), Commander (goal box, mission picker, alert feed, map), Alert (full screen with snapshot, confidence, source drone, Confirm / Not them), Pooram enrol.
+- **Dashboard** (`drone_app/assets/dashboard/index.html`, single file, vanilla JS, no build step, served by every drone at `http://<any drone>:7700`): left 60 % live force graph (role colours, battery rings, crown, animated edges, dead nodes grey out); right: mission plan with reasons, event log (newest first, colour-coded), metric tiles (drones online, detection fps, last failover ms, alerts, rejected messages); bottom: 2-minute timeline. Auto-reconnects to another drone within 2 s if its server dies.
+- Wake lock on during missions. Onboarding to working role < 15 s.
+
+## 10. Repo layout
+
+```
+hordeos/
+  CLAUDE.md
+  README.md              problem, demo GIF, architecture diagram, quick start, metrics, roadmap, limits
+  docs/                  protocol.md, architecture.md, security.md, edge-cases.md, DESIGN.md
+  drone_app/
+    lib/core/            envelope.dart, crypto.dart, discovery/, election.dart, state.dart, scheduler.dart, roles.dart
+    lib/tools/           camera, vision, pose, face, mic, gps, relay, uplink
+    lib/ui/              theme.dart, screens/, widgets/
+    android/.../MulticastLockPlugin.kt
+    assets/dashboard/index.html
+    assets/models/       *.tflite (document download in README; don't commit if > 20 MB)
+  drone_py/              hordeos_drone/ (protocol, election, scheduler), planner_llm.py, mcp_bridge.py, cli --virtual N
+  drone_esp32/           hordeos_lite.ino
+  missions/              field.yaml, pooram.yaml, sentinel.yaml
+  tools/                 rogue_sender.py, metrics_export.py
+  tests/                 shared protocol test vectors (same envelope → same signature in Dart, Python, C++)
+```
+
+Android manifest needs: INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, WAKE_LOCK, CAMERA, RECORD_AUDIO, ACCESS_FINE_LOCATION, VIBRATE; `android:usesCleartextTraffic="true"` (plain ws:// on LAN).
+
+## 11. Milestones and acceptance tests
+
+**M1 — Drones find each other (Dec 2 night)**
+- Envelope + canonical JSON + HMAC in Dart and Python with shared test vectors passing in both.
+- Beacon, multicast lock, peer table, heartbeat, self-profile + benchmark stub, election with terms.
+- Minimal Flutter UI: create/join (key typed or QR later), status bar, peer list with scores and roles.
+- Dashboard served from a phone showing drones + leader + event log.
+- Python drone with `--virtual 3`.
+- ✅ A73 + Oppo + laptop drone see each other; dashboard opens from any device; kill the leader app → new leader within ~3 s, logged with reason; `--virtual 5` election converges to one leader.
+
+**M2 — First mission end to end (Dec 3)**
+- Task table, leases, attempt ids, roles + role screens, consent screen, join QR.
+- Eyes camera → Brain EfficientDet person detection → alert with snapshot on Commander (web build on iPhone).
+- Pi Python drone; ESP32 lite drone joins and heartbeats.
+- ✅ Person in front of the Oppo camera → alert on iPhone in < 2 s.
+
+**M3 — Resilience, security, Pooram (Dec 4)**
+- Migration on crash and on graceful leave; battery/thermal-driven role changes; rogue sender rejected; revoke.
+- Pooram pack: enrol, embed, distributed match, human confirm, expiry wipe.
+- Planner (packs + optional Ollama with schema validation); MCP bridge exposing mesh tools.
+- ✅ Every row of docs/edge-cases.md tested and marked pass/fail.
+
+**M4 — Polish and metrics (Dec 5)**
+- Animations, metric tiles, timeline; CSV export: fps vs number of Brains, failover ms, join time, battery per role, rejected messages.
+- README with architecture diagram, GIF, quick start, honest roadmap and limits. Signed release APK.
+
+## 12. Things to avoid
+
+- Wi-Fi Direct / Nearby Connections before M4 (stretch only).
+- Any cloud service or internet dependency at runtime.
+- Queuing frames; storing frames or bystander faces; logging raw audio.
+- Big frameworks for the dashboard (no React build step).
+- Claiming accuracy or scale in docs that we haven't measured.
+
+---
+
+## 13. Decisions (made during implementation; these refine the brief above)
+
+- **D1 — minSdk 24.** Flutter 3.41 cannot target API < 24. All test phones run Android ≥ 7.0.
+- **D2 — Integers only in signed JSON.** No floats anywhere in envelopes (`load` → `load_pct` 0–100, scores are 0–1000 ints). Dart-web prints `1.0` as `1`, Python as `1.0`, so floats would break cross-language canonical JSON. Ints must fit ±(2^53−1).
+- **D3 — Canonical form** = Python `json.dumps(obj, sort_keys=True, separators=(',',':'), ensure_ascii=True)`. Dart/C++ have small hand-written encoders matching it byte for byte (`\uXXXX` lowercase escapes for non-ASCII and control chars). Object keys must be ASCII.
+- **D4 — Wire form** = canonical bytes of the envelope without `sig`, with `,"sig":"<64 lowercase hex>"` inserted before the final `}`. Receivers verify the HMAC over the raw bytes with that suffix stripped (no re-canonicalization on receive). The signed content is still exactly "canonical JSON of the envelope without sig".
+- **D5 — Replay window.** Per-sender 64-wide sliding window (IPsec style) instead of strict `seq > last`, because one counter covers UDP beacons and WebSocket messages, which can reorder across channels.
+- **D6 — `seq = boot_count × 2^32 + n`.** `boot_count` is persisted and bumped every start so a restarted drone is not mistaken for a replay. Use multiplication, never `<<` (dart2js shifts truncate to 32 bits).
+- **D7 — Term check exemptions.** `beacon` and `hello` skip the `term < current` drop; they are how new or stale drones learn the current term.
+- **D8 — Dashboard `/view` feed** is unsigned and read-only. Browsers lack `crypto.subtle` on plain-http LAN origins. It shows mesh state only; snapshots (M2+) will require the key. Listed as a limit in the README.
+- **D9 — Python stack:** aiohttp (HTTP + WebSocket server/client on one port) + psutil, in `drone_py/.venv`. Code stays Python 3.11-compatible for the Pi.
