@@ -3,7 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show AssetManifest, rootBundle;
+import 'package:flutter/services.dart' show AssetManifest, HapticFeedback, rootBundle;
 
 import 'core/crypto.dart';
 import 'core/drone.dart';
@@ -13,6 +13,7 @@ import 'tools/sms_view.dart';
 import 'tools/tools.dart';
 import 'net/transport.dart';
 import 'platform/ble.dart';
+import 'platform/motion.dart';
 import 'platform/sms.dart';
 import 'platform/device_profile.dart';
 import 'platform/storage.dart';
@@ -52,7 +53,8 @@ class AppState extends ChangeNotifier {
 
   /// SOS button on the Join screen: no horde needed. The phone becomes a BLE
   /// beacon (foreground service, keeps going if the app is swiped away).
-  Future<void> startSos(String message) async {
+  /// [stillS]: seconds the phone is known to have been still already (auto-SOS).
+  Future<void> startSos(String message, {int stillS = 0}) async {
     error = '';
     final missing = await Ble.ensurePermissions(sos: true);
     if (missing.isNotEmpty) {
@@ -60,12 +62,22 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (!await Ble.sosStart(deviceName, message)) {
+    if (!await Ble.sosStart(deviceName, message, stillS: stillS)) {
       error = "This phone can't run SOS (no Bluetooth service).";
       notifyListeners();
       return;
     }
-    platformLog('alert', 'sos', 'SOS started from the Join screen');
+    platformLog('alert', 'sos', 'SOS started: "$message"');
+    // SOS stops all other HordeOS work (battery). The horde is remembered and
+    // rejoined after Stop SOS.
+    await Motion.watch(false); // the SOS service watches motion itself (last_moved_s)
+    final d = drone;
+    if (d != null) {
+      drone = null;
+      await d.stop(graceful: true);
+      await Motion.steady(false);
+      platformLog('info', 'sos', 'Left the horde for SOS; it rejoins after Stop SOS');
+    }
     await Ble.brightness(0.05); // dark, dim screen: save battery
     _watchSos();
   }
@@ -76,6 +88,120 @@ class AppState extends ChangeNotifier {
     _sosPoll?.cancel();
     sos = const {'running': false};
     notifyListeners();
+    final saved = _storage?.horde;
+    if (drone == null && saved != null) await _start(saved.key, saved.seeds);
+    await _applyFallCheck();
+  }
+
+  /// Lent before, but Android lost the permission (reinstall, "remove permissions
+  /// if app is unused"): ask once now, outside any task lease. Denied = stop lending.
+  Future<void> _recheckPermissions(Drone d) async {
+    final c = d.profile.consent;
+    if (c['bluetooth'] == true && (await Ble.missingPermissions()).isNotEmpty) {
+      if ((await Ble.ensurePermissions()).isNotEmpty && drone == d) await setConsent('bluetooth', false);
+    }
+    if (c['sms'] == true && !await Sms.hasPermission()) {
+      if (!await Sms.ensurePermission() && drone == d) await setConsent('sms', false);
+    }
+  }
+
+  // ------------------------------------------------------------- stability
+  // Leader score (D11) prefers a phone lying still: live.still after 60 s
+  // without movement (low-rate accelerometer), false again when it moves.
+  StreamSubscription<String>? _steadySub;
+
+  void _watchSteady(Drone d) {
+    d.profile.live['still'] = false;
+    _steadySub ??= Motion.events.where((k) => k.startsWith('steady:')).listen((k) {
+      final dd = drone;
+      if (dd == null) return;
+      final still = k == 'steady:still';
+      if (dd.profile.live['still'] == still) return;
+      dd.profile.live['still'] = still;
+      dd.log('device', still ? 'Lying still for 60 s: steadier leader candidate' : 'Moving: no longer counted as still');
+    });
+    Motion.steady(true);
+  }
+
+  // ------------------------------------------------------------ Fall check
+  // The owner's choice (default off). A fall, or no movement for [stillAfterS],
+  // shows "Are you OK?" for [okSeconds]; no answer -> SOS starts by itself.
+  // Works while the app is open (Android stops sensors for background apps).
+  static const int okSeconds = 30;
+  static const int stillAfterS = 300;
+
+  bool get fallCheck => _storage?.fallCheck ?? false;
+  StreamSubscription<String>? _motionSub;
+  Timer? _okTimer;
+
+  /// Non-empty while "Are you OK?" is showing: why we ask.
+  String okReason = '';
+  int okLeft = 0;
+  bool _okStill = false;
+
+  Future<void> setFallCheck(bool on) async {
+    _storage?.fallCheck = on;
+    platformLog('info', 'safety', 'Fall check ${on ? 'on' : 'off'}');
+    await _applyFallCheck();
+    notifyListeners();
+  }
+
+  Future<void> _applyFallCheck() async {
+    final on = fallCheck && !sosOn;
+    if (on) {
+      _motionSub ??= Motion.events.listen(_onMotion);
+    } else {
+      await _motionSub?.cancel();
+      _motionSub = null;
+    }
+    await Motion.watch(on, stillS: stillAfterS);
+  }
+
+  void _onMotion(String kind) {
+    if (sosOn || okReason.isNotEmpty) return;
+    _okStill = kind == 'still';
+    if (kind == 'fall') _askOk('A fall was detected');
+    if (kind == 'still') _askOk('No movement for ${stillAfterS ~/ 60} min');
+  }
+
+  void _askOk(String reason) {
+    okReason = reason;
+    okLeft = okSeconds;
+    platformLog('warn', 'safety', '$reason: asking "Are you OK?" ($okSeconds s, then SOS)');
+    Motion.wake();
+    HapticFeedback.vibrate();
+    _okTimer?.cancel();
+    _okTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      okLeft--;
+      if (okLeft % 2 == 0) HapticFeedback.vibrate();
+      if (okLeft <= 0) {
+        final why = okReason;
+        _endOk();
+        platformLog('alert', 'safety', 'No answer for $okSeconds s: starting SOS');
+        final stillS = (_okStill ? stillAfterS : 0) + okSeconds; // known still time (a fall: since the prompt)
+        unawaited(startSos('Auto SOS: ${why.toLowerCase()}, no answer for $okSeconds s', stillS: stillS));
+      }
+      notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  void imOk() {
+    platformLog('info', 'safety', '"I\'m OK" after: $okReason');
+    _endOk();
+    notifyListeners();
+  }
+
+  void sosNow() {
+    final why = okReason;
+    _endOk();
+    notifyListeners();
+    unawaited(startSos('SOS: ${why.toLowerCase()}'));
+  }
+
+  void _endOk() {
+    _okTimer?.cancel();
+    okReason = '';
   }
 
   void setSosMessage(String text) => Ble.sosMessage(text);
@@ -115,6 +241,7 @@ class AppState extends ChangeNotifier {
     if (saved != null) {
       await _start(saved.key, saved.seeds); // rejoin automatically after a restart
     }
+    await _applyFallCheck();
     notifyListeners();
   }
 
@@ -217,6 +344,8 @@ class AppState extends ChangeNotifier {
       return;
     }
     drone = d;
+    _watchSteady(d);
+    unawaited(_recheckPermissions(d));
     myIps = await transport.localIps();
     if (check != null) d.log('info', 'BLE advertising: ${check!.ble} (Beacon SOS ${check!.ble == 'yes' ? 'can broadcast' : 'would use the scan fallback'})');
     starting = false;
@@ -278,6 +407,7 @@ class AppState extends ChangeNotifier {
     drone = null;
     notifyListeners();
     await d?.stop(graceful: true);
+    await Motion.steady(false);
     _storage!.forgetHorde();
     await releaseMulticastLock();
     await keepScreenOn(false);

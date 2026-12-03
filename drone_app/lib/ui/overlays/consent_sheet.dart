@@ -9,6 +9,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_state.dart';
 import '../theme.dart';
+import '../widgets/ok_prompt.dart' show FallCheckRow;
 
 const consentRows = [
   ('camera', 'Camera', 'Lets the horde use this camera'),
@@ -108,6 +109,11 @@ Future<void> showConsentSheet(
                       color: on == 0 ? HordeColors.muted : HordeColors.ok,
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  // Not lent to anyone: a safety net for this phone's owner.
+                  Text('FOR YOU', style: HordeType.label),
+                  const SizedBox(height: 6),
+                  FallCheckRow(app: app),
                 ],
               ),
             ),

@@ -8,6 +8,7 @@ import 'ui/screens/drone_screen.dart';
 import 'ui/screens/drone_sos.dart';
 import 'ui/screens/join_screen.dart';
 import 'ui/theme.dart';
+import 'ui/widgets/ok_prompt.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,13 +46,19 @@ class HordeApp extends StatelessWidget {
                 moveToBack();
               }
             },
-            child: app.sosOn
-                ? SosDroneView(app: app)
-                : !app.inHorde
-                ? JoinScreen(app: app)
-                : app.console
-                ? ConsoleScreen(app: app)
-                : DroneScreen(app: app),
+            child: Stack(children: [
+              Positioned.fill(
+                child: app.sosOn
+                    ? SosDroneView(app: app)
+                    : !app.inHorde
+                    ? JoinScreen(app: app)
+                    : app.console
+                    ? ConsoleScreen(app: app)
+                    : DroneScreen(app: app),
+              ),
+              // Fall check: "Are you OK?" covers whatever screen is showing.
+              if (app.okReason.isNotEmpty) Positioned.fill(child: OkPrompt(app: app)),
+            ]),
           ),
         ),
       ),

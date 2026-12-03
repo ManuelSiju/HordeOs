@@ -36,15 +36,26 @@ BeaconSeen? parseAdvert(Map<Object?, Object?> e) {
 class Ble {
   /// Runtime permissions. Android 12+: the Bluetooth trio; older: location for
   /// scans. Location also gives the SOS its last fix. Returns what is missing.
+  static List<Permission> _wanted(bool sos) => [
+        Permission.bluetoothScan,
+        Permission.bluetoothConnect,
+        if (sos) Permission.bluetoothAdvertise,
+        Permission.locationWhenInUse,
+        if (sos) Permission.notification,
+      ];
+
+  /// Check only, never a dialog (tools call this inside a 3 s lease).
+  static Future<List<String>> missingPermissions() async {
+    if (!bleAvailable) return ['bluetooth'];
+    return [
+      for (final p in [Permission.bluetoothScan, Permission.bluetoothConnect])
+        if (!await p.isGranted) p.toString().replaceFirst('Permission.', ''),
+    ];
+  }
+
   static Future<List<String>> ensurePermissions({bool sos = false}) async {
     if (!bleAvailable) return ['bluetooth'];
-    final wanted = <Permission>[
-      Permission.bluetoothScan,
-      Permission.bluetoothConnect,
-      if (sos) Permission.bluetoothAdvertise,
-      Permission.locationWhenInUse,
-      if (sos) Permission.notification,
-    ];
+    final wanted = _wanted(sos);
     final got = await requestQueued(wanted);
     return [
       for (final e in got.entries)
@@ -100,9 +111,9 @@ class Ble {
   }
 
   // ------------------------------------------------------------- SOS phone
-  static Future<bool> sosStart(String name, String message) async {
+  static Future<bool> sosStart(String name, String message, {int stillS = 0}) async {
     try {
-      await _system.invokeMethod('sosStart', {'name': name, 'message': message});
+      await _system.invokeMethod('sosStart', {'name': name, 'message': message, 'still_s': stillS});
       return true;
     } on PlatformException {
       return false;

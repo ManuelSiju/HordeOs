@@ -43,6 +43,7 @@ class DroneInfo {
     this.brainScore = 0,
     this.charging = false,
     this.battery = 100,
+    this.relay = false,
   });
   final String id;
   final String name;
@@ -51,9 +52,11 @@ class DroneInfo {
   final int brainScore;
   final bool charging;
   final int battery;
+  final bool relay; // low battery: Relay, no tool work (leader decides, Drone.relays)
 
   /// Why this drone can't take [tool], or null if it can.
   String? whyNot(String tool) {
+    if (relay) return 'battery $battery % (Relay)';
     if (!tools.contains(tool)) return 'no $tool';
     final c = consentFor(tool);
     if (c != null && consent[c] != true) return '$c not lent';

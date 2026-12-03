@@ -100,9 +100,13 @@ class _DroneScreenState extends State<DroneScreen> {
     final role = HordeRole.display(roleKey, label: mRole?.label, hue: mRole?.hue);
     final reason = d.leader.isEmpty
         ? 'Electing a leader…'
-        : mission == null
-            ? (d.isLeader ? 'Leading the horde. Waiting for a mission.' : 'Waiting for a mission. Leader: ${d.display(d.leader)}')
-            : '${mission.title}: $roleReason';
+        : roleKey == 'relay'
+            ? '${roleReason[0].toUpperCase()}${roleReason.substring(1)}'
+            : mission == null
+                ? (d.isLeader ? 'Leading the horde. Waiting for a mission.' : 'Waiting for a mission. Leader: ${d.display(d.leader)}')
+                : '${mission.title}: $roleReason';
+    final battery = live['battery'] as int? ?? 100;
+    final lowBattery = live['charging'] != true && battery < Drone.relayIn;
     final metrics = _roleMetrics(d, roleKey, online);
     // Mission running but no task here: say so (banner + Ready surface).
     final waiting = mission != null && !electing && roleKey == 'standby';
@@ -127,6 +131,13 @@ class _DroneScreenState extends State<DroneScreen> {
                 text: d.lostLeader != null
                     ? 'Reconnecting to the horde… ${d.display(d.lostLeader!.$1)} lost, electing a new leader'
                     : 'Looking for the horde…',
+              )
+            else if (lowBattery)
+              _StateBanner(
+                text: battery < Drone.heartbeatOnly
+                    ? 'Battery $battery %: heartbeat only. Plug in now to stay in the horde.'
+                    : 'Battery $battery %: this phone only relays now. Plug in to take on work.',
+                color: HordeColors.warn,
               )
             else if (waiting)
               _StateBanner(

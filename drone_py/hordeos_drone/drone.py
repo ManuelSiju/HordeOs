@@ -20,7 +20,7 @@ from aiohttp import web
 
 from .crypto import mesh_id
 from .election import (CLAIM_ROUND_S, LEADER_TIMEOUT_S, PREEMPT_HOLD_S, PREEMPT_MARGIN,
-                       STARTUP_WAIT_S, Candidate, better, eligible, expected_winner, judge_claim,
+                       STARTUP_WAIT_S, Candidate, better, eligible, can_lead, expected_winner, judge_claim,
                        leader_reason)
 from .envelope import Drop, check_fresh, open_envelope, seal
 from .events import EventLog
@@ -285,7 +285,7 @@ class Drone:
         peer = self.peers.get(leader)
         live = leader == self.id or (peer is not None and peer.status(now) == "alive")
         if term > self.term:
-            if cand is not None and not eligible(cand):
+            if cand is not None and not can_lead(cand, self._candidates(now, exclude_leader=False)):
                 return
             if peer is not None and not live:
                 return   # a stale report of a leader we know is gone
@@ -359,9 +359,10 @@ class Drone:
             self.replay.forget(gone.id)
             self.log("peer", f"Forgot {gone.name} (silent 30 s)")
         me = self.me()
+        pool = self._candidates(now, exclude_leader=False)
 
         if self.is_leader():
-            if not eligible(me):
+            if not can_lead(me, pool):
                 self.leader = ""
                 self.election_since = now
                 self.log("election", f"Stepping down: no longer leader-eligible "
@@ -369,9 +370,9 @@ class Drone:
             return
 
         leader = self.candidate(self.leader) if self.leader else None
-        if self._leader_alive(now) and leader is not None and eligible(leader):
+        if self._leader_alive(now) and leader is not None and can_lead(leader, pool):
             # Healthy leader. Only replace it if we beat it clearly for a while (no flapping).
-            if eligible(me) and me.leader_score > leader.leader_score + PREEMPT_MARGIN:
+            if can_lead(me, pool) and me.leader_score > leader.leader_score + PREEMPT_MARGIN:
                 self.preempt_since = self.preempt_since or now
                 if now - self.preempt_since >= PREEMPT_HOLD_S:
                     self._claim(f"preempted {leader.name}: score {me.leader_score} vs {leader.leader_score} "
@@ -384,7 +385,7 @@ class Drone:
         if self.election_since is None:
             self.election_since = now
             if self.leader:
-                why = ("not leader-eligible any more" if leader is not None and not eligible(leader)
+                why = ("not leader-eligible any more" if leader is not None and not can_lead(leader, pool)
                        else f"silent for {now - self.leader_heard:.1f} s")
                 self.lost_leader = (self.leader, self.leader_heard)
                 self.log("election", f"Leader {self.display(self.leader)} lost: {why}", "warn")

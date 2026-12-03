@@ -36,6 +36,10 @@ class Storage {
   String get smsNumber => _prefs.getString('sms_number') ?? '';
   set smsNumber(String v) => _prefs.setString('sms_number', v.trim());
 
+  /// "Fall check": ask "Are you OK?" after a fall / long stillness, then auto-SOS. Default off.
+  bool get fallCheck => _prefs.getBool('fall_check') ?? false;
+  set fallCheck(bool v) => _prefs.setBool('fall_check', v);
+
   String? get name => _prefs.getString('name');
   set name(String? v) => v == null ? _prefs.remove('name') : _prefs.setString('name', v);
 

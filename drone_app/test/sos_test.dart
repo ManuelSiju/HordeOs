@@ -15,6 +15,7 @@ Map<String, Object?> contact({int seq = 3, int heldS = 0, String by = 'a73'}) =>
   'message': 'Need help',
   'name': 'Oppo',
   'battery': 97,
+  'last_moved_s': 40,
   'fix': {'lat_e6': 10344290, 'lon_e6': 76221990, 'accuracy_m': 100, 'age_s': 20},
   'by': by,
   'held_s': heldS,
@@ -60,6 +61,9 @@ void main() {
     // Fix was 20 s old at contact, the rescuer held it 30 s before this leader got it.
     expect(f['location_age'], '50 s old');
     expect(f['map'], 'https://maps.google.com/?q=10.34429,76.22199');
+    expect(f['last_moved'], 'no movement for 70 s'); // 40 s at contact + 30 s held
+    expect(movedText(5, 100), 'moving at contact');
+    expect(movedText(null, 0), startsWith('unknown'));
     // A newer record (message updated) replaces it.
     (_, got) = fu.apply('j7', {
       'contacts': [contact(seq: 4, by: 'j7')],

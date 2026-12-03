@@ -23,6 +23,12 @@ class Sms {
     }
   }
 
+  /// Check only, never a dialog (the Gateway tool calls this inside a 3 s lease).
+  static Future<bool> hasPermission() async {
+    final i = await info();
+    return !i.direct || await Permission.sms.isGranted;
+  }
+
   /// demo flavor needs the SEND_SMS runtime permission; store flavor needs none.
   static Future<bool> ensurePermission() async {
     final i = await info();

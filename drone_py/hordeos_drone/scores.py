@@ -49,8 +49,15 @@ def s_thermal(live: dict) -> int:
     return THERMAL.get(live.get("thermal", "none"), 0)
 
 
+def s_stable(live: dict) -> int:
+    """Stability (D11): a phone lying still and charging makes a steady leader.
+    500 if still (no movement for 60 s; fixed devices say still), + 500 if charging."""
+    return (500 if live.get("still") is True else 0) + (500 if live.get("charging") is True else 0)
+
+
 def leader_score(live: dict, uptime_s: int) -> int:
-    return (40 * s_energy(live) + 30 * s_uptime(uptime_s) + 20 * s_link(live) + 10 * s_idle(live)) // 100
+    return (35 * s_energy(live) + 25 * s_uptime(uptime_s) + 20 * s_link(live) + 10 * s_idle(live)
+            + 10 * s_stable(live)) // 100
 
 
 def brain_score(live: dict) -> int:

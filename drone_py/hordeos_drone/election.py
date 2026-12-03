@@ -52,14 +52,29 @@ def leader_reason(c: Candidate) -> str:
     return f"best leader score {c.leader_score}, {power}"
 
 
+def platform_ok(c: Candidate) -> bool:
+    """Could ever lead: flag set, not ESP32/browser, protocol current."""
+    return c.leader_eligible and c.platform not in NOT_ELIGIBLE_PLATFORMS and c.v == PROTOCOL_VERSION
+
+
 def eligible(c: Candidate) -> bool:
-    """Leader-eligible: flag set, not ESP32/browser, battery > 20 % or charging, protocol current."""
-    if not c.leader_eligible or c.platform in NOT_ELIGIBLE_PLATFORMS or c.v != PROTOCOL_VERSION:
+    """Leader-eligible: platform ok and battery > 20 % or charging."""
+    if not platform_ok(c):
         return False
     if c.live.get("charging") is True:
         return True
     battery = c.live.get("battery", 0)
     return isinstance(battery, int) and battery > 20
+
+
+def can_lead(c: Candidate | None, candidates) -> bool:
+    """Eligible, or (fallback) no known drone has the battery to lead: then the best
+    platform-ok drone leads anyway, so a horde of low-battery phones still works."""
+    if c is None:
+        return False
+    if eligible(c):
+        return True
+    return platform_ok(c) and not any(eligible(x) for x in candidates)
 
 
 def rank_key(c: Candidate) -> tuple:
@@ -68,7 +83,8 @@ def rank_key(c: Candidate) -> tuple:
 
 
 def expected_winner(candidates) -> Candidate | None:
-    pool = [c for c in candidates if eligible(c)]
+    candidates = list(candidates)
+    pool = [c for c in candidates if can_lead(c, candidates)]
     return min(pool, key=rank_key) if pool else None
 
 
@@ -86,9 +102,10 @@ def judge_claim(claimant: Candidate | None, candidates, leader: Candidate | None
     """Decide whether to follow a leadership claim. Returns (accept, human-readable reason)."""
     if claimant is None:
         return False, "claimant unknown"
-    if not eligible(claimant):
+    candidates = list(candidates)
+    if not can_lead(claimant, candidates):
         return False, f"{claimant.name or claimant.id[:8]} is not leader-eligible"
-    if leader_alive and leader is not None and leader.id != claimant.id and eligible(leader):
+    if leader_alive and leader is not None and leader.id != claimant.id and can_lead(leader, candidates):
         if claimant.leader_score < leader.leader_score + PREEMPT_MARGIN - TOLERANCE:
             return False, (f"leader {leader.name} is healthy ({leader.leader_score} vs "
                            f"{claimant.leader_score})")

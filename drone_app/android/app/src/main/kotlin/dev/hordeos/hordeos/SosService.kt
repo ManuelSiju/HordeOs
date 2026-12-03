@@ -72,8 +72,11 @@ class SosService : Service() {
         @Volatile var status: Map<String, Any?> = emptyMap()
         @Volatile var instance: SosService? = null
 
-        fun start(ctx: Context, name: String, message: String) {
+        @Volatile var initialStillS = 0 // seconds the phone was already still (auto-SOS knows)
+
+        fun start(ctx: Context, name: String, message: String, stillS: Int = 0) {
             this.name = name
+            this.initialStillS = stillS
             this.message = message.ifBlank { "Need help" }
             val i = Intent(ctx, SosService::class.java)
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
@@ -103,6 +106,14 @@ class SosService : Service() {
     private val readCache = HashMap<String, ByteArray>() // device -> record bytes for a long read
     private var gps: LocationManager? = null
     private var fix: Location? = null
+    // Seconds since this phone last moved go into the SOS record (last_moved_s).
+    // still (60 s without movement) <-> moving flips bump seq, so a rescuer re-reads it.
+    private val motion by lazy {
+        Motion(this, android.hardware.SensorManager.SENSOR_DELAY_NORMAL) { kind ->
+            if (kind == "still" || kind == "moving") handler.post { changed(kind) }
+        }
+            .also { it.stillAfterS = 60 }
+    }
 
     private val idHex get() = shortId.joinToString("") { "%02x".format(it) }
 
@@ -121,6 +132,8 @@ class SosService : Service() {
             Log.i(TAG, "[sos] SOS started, id $idHex")
             openGatt()
             startLocation()
+            motion.start()
+            motion.lastMoved -= initialStillS * 1000L // still before SOS started (auto-SOS)
             tick()
         }
         return START_STICKY
@@ -134,6 +147,7 @@ class SosService : Service() {
         try { gattServer?.close() } catch (_: SecurityException) {}
         gattServer = null
         try { gps?.removeUpdates(locationListener) } catch (_: SecurityException) {}
+        motion.stop()
         status = mapOf("running" to false)
         Log.i(TAG, "[sos] SOS stopped")
         super.onDestroy()
@@ -216,6 +230,7 @@ class SosService : Service() {
             "advertising" to advertising,
             "rescuers" to rescuers.keys.toList(),
             "fix_age_s" to fix?.let { ageS(it) },
+            "last_moved_s" to motion.stillS(),
             "error" to lastError,
         )
     }
@@ -307,6 +322,7 @@ class SosService : Service() {
             .put("message", message.take(140))
             .put("name", name.take(40))
             .put("battery", battery)
+            .put("last_moved_s", motion.stillS())
         fix?.let {
             j.put("fix", JSONObject()
                 .put("lat_e6", Math.round(it.latitude * 1e6))

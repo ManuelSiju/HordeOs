@@ -42,7 +42,9 @@ class SmsSendTool implements ToolInstance {
     if (to.isEmpty) throw StateError('no SMS number set (Consent sheet, under Send SMS)');
     final info = await Sms.info();
     if (!info.telephony) throw StateError('this phone has no mobile radio');
-    if (!await Sms.ensurePermission()) throw StateError('SMS permission not granted');
+    if (!await Sms.hasPermission()) {
+      throw StateError('SMS permission not granted (turn Send SMS off and on in the Consent sheet)');
+    }
     final tool = SmsSendTool._(ctx, drone, to);
     drone.log(
       'task',
@@ -149,6 +151,6 @@ String smsText(Finding f) {
     if (msg.isNotEmpty) '"$msg"',
     'Location: ${fl['place']} (${fl['location_age']})',
     if ('${fl['map'] ?? ''}'.isNotEmpty) '${fl['map']}',
-    'Battery ${fl['battery']}. Reached by ${fl['reached_by']}.',
+    'Battery ${fl['battery']}, ${fl['last_moved']}. Reached by ${fl['reached_by']}.',
   ].join('\n');
 }

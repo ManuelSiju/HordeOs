@@ -43,8 +43,11 @@ int sSpeed(Map<String, Object?> live) {
 
 int sThermal(Map<String, Object?> live) => thermalScore[live['thermal'] ?? 'none'] ?? 0;
 
+/// Stability (D11): 500 if still (no movement for 60 s), + 500 if charging.
+int sStable(Map<String, Object?> live) => (live['still'] == true ? 500 : 0) + (live['charging'] == true ? 500 : 0);
+
 int leaderScore(Map<String, Object?> live, int uptimeS) =>
-    (40 * sEnergy(live) + 30 * sUptime(uptimeS) + 20 * sLink(live) + 10 * sIdle(live)) ~/ 100;
+    (35 * sEnergy(live) + 25 * sUptime(uptimeS) + 20 * sLink(live) + 10 * sIdle(live) + 10 * sStable(live)) ~/ 100;
 
 int brainScore(Map<String, Object?> live) =>
     (40 * sSpeed(live) + 25 * sEnergy(live) + 15 * sThermal(live) + 10 * sLink(live) + 10 * sIdle(live)) ~/ 100;

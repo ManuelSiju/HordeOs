@@ -22,8 +22,9 @@ def test_uptime_minute_steps():
 
 
 def test_leader_score_formula():
-    # 0.40*1000 + 0.30*1000 + 0.20*800 + 0.10*1000
-    assert leader_score({"charging": True, "link": 80, "load_pct": 0}, 600) == 960
+    # D11: 0.35*1000 + 0.25*1000 + 0.20*800 + 0.10*1000 + 0.10*stable (500 charging, +500 still)
+    assert leader_score({"charging": True, "link": 80, "load_pct": 0}, 600) == 910
+    assert leader_score({"charging": True, "link": 80, "load_pct": 0, "still": True}, 600) == 960
     assert brain_score({"charging": True, "link": 80, "load_pct": 0, "infer_ms": 100, "thermal": "none"}) == 980
 
 
@@ -55,3 +56,12 @@ def test_judge_claim():
     leader = cand(6, battery=70)
     assert not judge_claim(ok, pool + [leader], leader, True)[0]
     assert judge_claim(best, pool + [cand(7, battery=30, uptime=0)], cand(7, battery=30, uptime=0), True)[0]
+
+
+def test_all_low_battery_still_elects_a_leader():
+    # Nobody has > 20 % or a charger: the best platform-ok drone leads anyway.
+    low = [cand(1, battery=18), cand(2, battery=12), cand(3, battery=50, platform="esp32")]
+    assert not any(eligible(c) for c in low[:2])
+    assert expected_winner(low).id == "00000001"
+    # As soon as one drone can lead normally, the fallback is off.
+    assert expected_winner(low + [cand(4, battery=60)]).id == "00000004"

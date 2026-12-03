@@ -39,8 +39,10 @@ class BleScanTool implements ToolInstance {
   int _lastReportMs = -10000;
 
   static Future<ToolInstance> start(ToolContext ctx, Drone drone) async {
-    final missing = await Ble.ensurePermissions();
-    if (missing.isNotEmpty) throw StateError('Bluetooth permission missing: ${missing.join(', ')}');
+    final missing = await Ble.missingPermissions();
+    if (missing.isNotEmpty) {
+      throw StateError('Bluetooth permission missing: ${missing.join(', ')} (turn Bluetooth off and on in the Consent sheet)');
+    }
     final tool = BleScanTool._(ctx, drone);
     tool._sub = Ble.scans.listen(tool._onEvent);
     await tool._startScan();
@@ -124,6 +126,7 @@ class BleScanTool implements ToolInstance {
       'message': '${rec['message'] ?? ''}',
       'name': '${rec['name'] ?? ''}',
       'battery': (rec['battery'] as num?)?.toInt() ?? t.battery,
+      if (rec['last_moved_s'] is num) 'last_moved_s': (rec['last_moved_s'] as num).toInt(),
       if (rec['fix'] is Map) 'fix': {for (final e in (rec['fix'] as Map).entries) '${e.key}': (e.value as num).toInt()},
       'by': drone.id,
       'rssi': t.rssi.round(),

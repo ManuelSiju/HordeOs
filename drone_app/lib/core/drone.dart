@@ -148,6 +148,12 @@ class Drone {
   final FindingBook findings = FindingBook();
   final SosFusion sos = SosFusion(); // leader: Beacon readings -> one Finding per SOS
 
+  /// Drones on low battery (CLAUDE.md section 6): Relay = no tool work, they only
+  /// keep the horde connected. Decided by the leader with hysteresis (in below
+  /// [relayIn] %, out at [relayOut] % or when charging) and shared in `state`.
+  final Set<String> relays = {};
+  static const int relayIn = 25, relayOut = 30, heartbeatOnly = 10;
+
   /// UI hook: a new Finding (or a new snapshot for one) arrived on this drone.
   void Function(Finding f, bool isNew)? onFinding;
 
@@ -487,7 +493,7 @@ class Drone {
     final peer = peers[announced];
     final live = announced == id || (peer != null && peer.status(t) == 'alive');
     if (announcedTerm > term) {
-      if (cand != null && !eligible(cand)) return;
+      if (cand != null && !canLead(cand, _candidates(t))) return;
       if (peer != null && !live) return; // stale report of a leader we know is gone
       _setLeader(announcedTerm, announced, '${display(source)} reports term $announcedTerm');
     } else if (announcedTerm == term && announced != leader && live) {
@@ -590,9 +596,10 @@ class Drone {
       log('peer', 'Forgot ${gone.name} (silent 30 s)');
     }
     final m = me();
+    final pool = _candidates(t);
 
     if (isLeader) {
-      if (!eligible(m)) {
+      if (!canLead(m, pool)) {
         leader = '';
         electionSince = t;
         log('election', 'Stepping down: no longer leader-eligible (battery ${m.live['battery']} %)', 'warn');
@@ -603,9 +610,9 @@ class Drone {
     }
 
     final current = candidate(leader);
-    if (_leaderAlive(t) && current != null && eligible(current)) {
+    if (_leaderAlive(t) && current != null && canLead(current, pool)) {
       // Healthy leader. Replace it only if we beat it clearly for a while (no flapping).
-      if (eligible(m) && m.leaderScore > current.leaderScore + preemptMargin) {
+      if (canLead(m, pool) && m.leaderScore > current.leaderScore + preemptMargin) {
         preemptSince ??= t;
         if (t - preemptSince! >= preemptHoldS) {
           _claim('preempted ${current.name}: score ${m.leaderScore} vs ${current.leaderScore} for ${preemptHoldS.round()} s');
@@ -622,7 +629,7 @@ class Drone {
       if (leader.isNotEmpty) {
         final why = _leaderLeftAt != null
             ? 'left the horde'
-            : current != null && !eligible(current)
+            : current != null && !canLead(current, pool)
                 ? 'not leader-eligible any more'
                 : 'silent for ${(t - leaderHeard).toStringAsFixed(1)} s';
         lostLeader = (leader, _leaderLeftAt ?? leaderHeard);
@@ -633,8 +640,7 @@ class Drone {
     if (_booting && t < startupWaitS) return; // just booted: listen for an existing leader first
 
     final lost = lostLeader?.$1 ?? leader;
-    final pool = _candidates(t).where((c) => c.id != lost && !skipped.contains(c.id));
-    final winner = expectedWinner(pool);
+    final winner = expectedWinner(pool.where((c) => c.id != lost && !skipped.contains(c.id)));
     if (winner == null) return;
     if (winner.id == id) {
       _claim(leaderReason(winner));
@@ -911,6 +917,7 @@ class Drone {
           brainScore: c.brainScore,
           charging: c.live['charging'] == true,
           battery: (c.live['battery'] as num?)?.toInt() ?? 0,
+          relay: relays.contains(droneId),
         );
     return [
       info(id, manifest(), me()),
@@ -928,9 +935,15 @@ class Drone {
   /// This drone's role in the active mission: (role, reason). Standby without a task.
   (String, String) roleOf(String droneId) {
     final m = mission;
-    if (m == null) return ('standby', '');
-    final r = Scheduler.roles(table, '${m['id']}')[droneId];
+    final r = m == null ? null : Scheduler.roles(table, '${m['id']}')[droneId];
     if (r != null) return r;
+    if (relays.contains(droneId)) {
+      final live = droneId == id ? profile.live : (peers[droneId]?.candidate().live ?? const {});
+      final b = live['battery'];
+      return ('relay', 'battery $b %: keeps the horde connected, no other work'
+          '${b is int && b < heartbeatOnly ? ' (heartbeat only)' : ''}');
+    }
+    if (m == null) return ('standby', '');
     if (m['by'] == droneId) return ('commander', 'started ${activeMission?.title ?? m['id']}');
     return ('standby', 'no task: lend camera or compute to help');
   }
@@ -1243,8 +1256,34 @@ class Drone {
     return rows;
   }
 
+  /// Leader, every second: who is Relay now (battery), with a reason in the log.
+  void _updateRelays(double t) {
+    void check(String droneId, String who, Map<String, Object?> live) {
+      final battery = (live['battery'] as num?)?.toInt() ?? 100;
+      final charging = live['charging'] == true;
+      if (relays.contains(droneId)) {
+        if (charging || battery >= relayOut) {
+          relays.remove(droneId);
+          log('role', '$who leaves Relay: ${charging ? 'charging' : 'battery $battery %'}; can take work again');
+          _schedule(t);
+        }
+      } else if (!charging && battery < relayIn) {
+        relays.add(droneId);
+        log('role', '$who is now Relay: battery $battery % (below $relayIn %); its work moves to other phones', 'warn');
+        _schedule(t);
+      }
+    }
+
+    check(id, '$name (me)', profile.live);
+    for (final p in peers.alive(t)) {
+      check(p.id, p.name, p.candidate().live);
+    }
+    relays.removeWhere((r) => r != id && !peers.alive(t).any((p) => p.id == r));
+  }
+
   void _stateStep() {
     if (!running || !isLeader) return;
+    _updateRelays(now());
     _refreshSos(now());
     if (sessions.isEmpty) return;
     stateVersion++;
@@ -1255,6 +1294,7 @@ class Drone {
       'mission': mission,
       'tasks': table.toJson(),
       'findings': findings.toJson(),
+      'relays': relays.toList(),
       if (lastMigrationMs != null) 'migration': {'ms': lastMigrationMs, 'what': lastMigration},
     });
     for (final s in sessions.values.toList()) {
@@ -1274,6 +1314,12 @@ class Drone {
     final t = now();
     leaderHeard = t;
     stateCache = body;
+    final rl = body['relays'];
+    if (rl is List) {
+      relays
+        ..clear()
+        ..addAll([for (final r in rl) '$r']);
+    }
     _adoptMission(body, t);
     // Learn about drones the leader hears but we don't (e.g. broadcast blocked, browsers).
     final drones = body['drones'];

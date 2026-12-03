@@ -24,13 +24,32 @@ class DeviceProfile extends Profile {
   DeviceProfile(super.name) : super(platform: currentPlatform(), leaderEligible: !kIsWeb);
 
   final Battery _battery = Battery();
+  bool _hwRead = false;
 
   @override
   Future<void> refresh() async {
+    if (isAndroid && !_hwRead) {
+      _hwRead = true;
+      try {
+        final h = await _system.invokeMethod<Map<Object?, Object?>>('hardware');
+        if (h != null) {
+          hw = {
+            for (final e in h.entries)
+              '${e.key}': e.value is List ? [for (final x in e.value as List) '$x'] : e.value,
+          };
+        }
+      } catch (_) {}
+    }
     try {
-      live['battery'] = await _battery.batteryLevel;
-      final state = await _battery.batteryState;
-      live['charging'] = state == BatteryState.charging || state == BatteryState.full;
+      final b = isAndroid ? await _system.invokeMethod<Map<Object?, Object?>>('battery') : null;
+      if (b != null) {
+        live['battery'] = b['level'] as int;
+        live['charging'] = b['charging'] == true; // plugged in (charging or full)
+      } else {
+        live['battery'] = await _battery.batteryLevel;
+        final state = await _battery.batteryState;
+        live['charging'] = state == BatteryState.charging || state == BatteryState.full;
+      }
     } catch (_) {
       // No battery API (desktop without battery, Safari): report mains power.
       live['battery'] = 100;

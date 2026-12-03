@@ -21,9 +21,11 @@ PLATFORMS = ["android", "android", "android", "python", "linux", "web", "esp32"]
 def random_candidate(rng: random.Random, i: int) -> Candidate:
     live = {"battery": rng.randint(0, 100), "charging": rng.random() < 0.3,
             "thermal": rng.choice(THERMALS), "load_pct": rng.randint(0, 100),
-            "infer_ms": rng.randint(20, 3000), "link": rng.randint(0, 100)}
+            "infer_ms": rng.randint(20, 3000), "link": rng.randint(0, 100), "still": rng.random() < 0.5}
     if rng.random() < 0.1:
         del live["link"]          # missing fields use defaults
+    if rng.random() < 0.1:
+        del live["still"]         # older drones: unknown = not still
     return Candidate(id=f"{rng.getrandbits(32):08x}-{i:04d}", name=f"d{i}", platform=rng.choice(PLATFORMS),
                      leader_eligible=rng.random() < 0.9, live=live, uptime_s=rng.randint(0, 1500))
 
@@ -40,6 +42,9 @@ def main():
         pool = [random_candidate(rng, i) for i in range(rng.randint(1, 7))]
         if n % 5 == 0 and len(pool) > 1:   # force exact score ties to exercise the UUID tie-break
             pool[1].live, pool[1].uptime_s = dict(pool[0].live), pool[0].uptime_s
+        if n % 7 == 3:                      # every phone low on battery: fallback leader (can_lead)
+            for c in pool:
+                c.live["battery"], c.live["charging"] = rng.randint(1, 20), False
         winner = expected_winner(pool)
         claimant = rng.choice(pool)
         leader = rng.choice(pool + [None])

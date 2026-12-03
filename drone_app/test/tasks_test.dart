@@ -164,6 +164,18 @@ void main() {
       expect(Scheduler.roles(table, 'sweep')['oppo']!.$1, 'eyes');
     });
 
+    test('low battery: a Relay loses its work at once, someone else takes it', () {
+      final table = TaskTable();
+      Scheduler.step(mission: sweep, table: table, drones: [a73, oppo], now: 0);
+      expect(table.all.where((t) => t.role == 'eyes' && t.active).single.assigned, 'oppo');
+      final oppoLow = DroneInfo(
+          id: 'oppo', name: 'OPPO', tools: oppo.tools, consent: oppo.consent, battery: 18, relay: true);
+      final ch = Scheduler.step(mission: sweep, table: table, drones: [a73, oppoLow], now: 1);
+      expect(ch.any((c) => c.text.contains('cancelled on OPPO: battery 18 % (Relay)')), isTrue);
+      expect(table.all.where((t) => t.role == 'eyes' && t.active).single.assigned, 'a73');
+      expect(Scheduler.roles(table, 'sweep').containsKey('oppo'), isFalse); // the Drone shows Relay
+    });
+
     test('consent withdrawn cancels at once and the next attempt goes elsewhere', () {
       final table = TaskTable();
       Scheduler.step(mission: sweep, table: table, drones: [a73, oppo], now: 0);

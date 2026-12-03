@@ -49,3 +49,21 @@ Times are leader-measured: from when the lost drone was last heard (or said good
 | B-5 | No Gateway in the horde (no SIM / no consent), or the Gateway cannot send | SOS stays stored (rescuers resend until the leader shows it); Finding "Sent out" says *waiting for a Gateway* or *not sent yet on X: reason; retrying* (every 30 s); delivered once a Gateway can send | No `sms` consent anywhere, then lend it on a phone; then a phone without SIM | ✅ A73 (no SIM): "waiting for a Gateway" → lend SMS → "not sent yet on A73: no SIM ready; retrying"; store build: SMS app opens pre-filled. ⏳ real SMS from the J7 Prime (SIM) |
 | B-6 | Same SOS reaches the leader via several rescuers / paths | One Finding per SOS id; contact records deduped by `(id, seq)`; `heard_by` lists every rescuer; a higher `seq` updates the same card | 3 rescuers near one SOS phone; Console shows one card with 3 entries in `heard_by` | ⏳ unit tests pass (test/sos_test.dart); needs the J7s as extra rescuers |
 | B-7 | A rescuer / Gateway tool cannot start (permission dialog open, no SMS number) | Task goes back with the reason; that phone is skipped for that role for 15 s (no fail → new task loop); permissions are asked when the owner flips the toggle in the Consent sheet, one request at a time | Lend Bluetooth / SMS on a fresh install | ✅ A73: before the fix one open permission dialog made about 6 300 tasks; now "sms.send failed on A73; retrying in 15 s" |
+
+## Safety: Fall check (M3, owner's choice, default off)
+
+| # | Case | Expected behaviour | How to test | Status |
+|---|---|---|---|---|
+| F-1 | No movement for 5 min with Fall check on | "Are you OK?" full screen, screen woken, vibrates; no answer in 30 s → SOS starts by itself with message "Auto SOS: no movement for 5 min, no answer for 30 s" | Leave the phone untouched | ✅ Oppo A11k on a desk: prompt at exactly 300 s, SOS at +30 s; the A73 rescuer read the auto message and "Last moved: no movement for 4 min" (before the fix that passes the known stillness into the SOS service; now it counts from the first still moment) |
+| F-2 | Fall (free fall → impact → lies quiet) | Same prompt at once; "I'm OK" cancels, nothing is sent | Drop the phone onto a cushion from ~1 m | ⏳ needs a person to drop the phone (heuristic: < 3 m/s² for ≥ 80 ms, then > 24 m/s² within 1 s, quiet 2 s later). Dropping the phone also counts: that is why the 30 s question exists |
+| F-3 | Fall check while in a horde | Auto-SOS stops the drone gracefully (its tasks move away) and remembers the horde; Stop SOS rejoins it | Fall check on in a horde, wait for the prompt, let it run out, then Stop SOS | ⏳ built; not run yet |
+| F-4 | App in the background | Android stops accelerometer events for background apps: Fall check works only while the app is open (said under the switch). During SOS the foreground service keeps its own low-rate motion for `last_moved_s` | — | stated limit |
+
+## Battery and roles (M3)
+
+| # | Case | Expected behaviour | How to test | Status |
+|---|---|---|---|---|
+| R-1 | Battery below 25 % and not charging | Leader makes the drone Relay (event with reason), its tasks are cancelled and move at once, Drone screen shows Relay + low-battery banner; at 30 % or charging it leaves Relay | `adb shell dumpsys battery unplug; adb shell dumpsys battery set level 18`, then `dumpsys battery reset` | ✅ A73: "is now Relay: battery 18 % (below 25 %)", banner + Relay surface; reset → "leaves Relay: charging" 22 s later (battery read every 5 s). The app reads the sticky battery broadcast, so the dumpsys override works |
+| R-2 | Every phone ≤ 20 % (no one leader-eligible by battery) | Fallback (D12): the best platform-ok drone still leads | Same override on a lone phone | ✅ A73 alone at 18 %: "Leader is now … best leader score 239, battery 18 %" (before D12 the horde hung on "Looking for the horde…"); shared vectors include 7 all-low-battery pools |
+| R-3 | Phone lying still and charging vs. moving | Stability adds up to 100 points to the leader score (D11); event "Lying still for 60 s" | Leave a phone on a charger for 60 s, compare scores on the dashboard | ⏳ built; score parity tested (Python 52, Dart vectors 40/40) |
+| R-4 | Battery below 10 % | Relay plus banner "heartbeat only. Plug in now" | `dumpsys battery set level 8` | ⏳ |

@@ -10,6 +10,7 @@ import '../../app_state.dart';
 import '../../platform/ble.dart';
 import '../overlays/qr_scanner.dart';
 import '../theme.dart';
+import '../widgets/ok_prompt.dart' show FallCheckRow;
 import '../widgets/horde_mark.dart';
 
 class JoinScreen extends StatefulWidget {
@@ -184,6 +185,7 @@ class _SosButton extends StatelessWidget {
             : 'Works without joining a horde.${ble == 'off' ? ' Bluetooth will be turned on.' : ''}',
         style: HordeType.meta,
       ),
+      if (ble != 'no') ...[const SizedBox(height: 10), FallCheckRow(app: app)],
     ]);
   }
 }

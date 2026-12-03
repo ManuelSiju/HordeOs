@@ -1,8 +1,15 @@
 package dev.hordeos.hordeos
 
 import android.app.Activity
+import android.app.ActivityManager
+import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.net.wifi.WifiManager
 import android.util.Log
 import android.view.WindowManager
@@ -16,12 +23,14 @@ import io.flutter.plugin.common.MethodChannel
  * - acquireMulticastLock / releaseMulticastLock: without a MulticastLock many
  *   phones silently drop incoming UDP broadcast, so beacons never arrive.
  * - wifiRssi: signal strength in dBm (used for the link score), or null.
+ * - battery -> {level, charging} from the sticky battery broadcast.
+ * - hardware: {ram_gb, cores, camera, mic, gps, ble, telephony, sensors[]} for the manifest.
  * - moveToBack: Back on the root screen hides the app (the drone keeps running).
  * - keepScreenOn(bool): some phones stop delivering broadcasts with the screen off.
  * - log({level, text}): one event line under logcat tag "HordeOS" (`make logs`).
  * - bleAdvertise: "yes" | "no" | "off" | "none" | "unknown": can this phone send
  *   BLE advertisements (Beacon SOS)? Android only knows while Bluetooth is on.
- * - sosStart({name, message}) / sosStop / sosMessage(text) / sosStatus: the SOS
+ * - sosStart({name, message, still_s}) / sosStop / sosMessage(text) / sosStatus: the SOS
  *   foreground service (SosService.kt).
  * - brightness(double): window brightness 0..1, -1 = system default.
  */
@@ -51,6 +60,33 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
         "unknown"
     }
 
+    /** What this phone has, for the manifest's `hw` (sensor list = what a mission can ask for). */
+    private fun hardware(): Map<String, Any> {
+        val pm = activity.packageManager
+        val am = activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        val sm = activity.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val sensors = listOf(
+            Sensor.TYPE_ACCELEROMETER to "accelerometer",
+            Sensor.TYPE_GYROSCOPE to "gyroscope",
+            Sensor.TYPE_MAGNETIC_FIELD to "compass",
+            Sensor.TYPE_PRESSURE to "barometer",
+            Sensor.TYPE_LIGHT to "light",
+            Sensor.TYPE_PROXIMITY to "proximity",
+            Sensor.TYPE_STEP_COUNTER to "steps",
+        ).filter { sm.getDefaultSensor(it.first) != null }.map { it.second }
+        return mapOf(
+            "ram_gb" to Math.round(mem.totalMem / 1e9).toInt(),
+            "cores" to Runtime.getRuntime().availableProcessors(),
+            "camera" to pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY),
+            "mic" to pm.hasSystemFeature(PackageManager.FEATURE_MICROPHONE),
+            "gps" to pm.hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS),
+            "ble" to pm.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE),
+            "telephony" to pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY),
+            "sensors" to sensors,
+        )
+    }
+
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "acquireMulticastLock" -> {
@@ -74,6 +110,16 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 result.success(if (rssi == null || rssi <= -127) null else rssi)
             }
             "moveToBack" -> result.success(activity.moveTaskToBack(true))
+            "hardware" -> result.success(hardware())
+            "battery" -> {
+                // Sticky ACTION_BATTERY_CHANGED: what the status bar shows (and what
+                // `adb shell dumpsys battery set level N` changes for testing).
+                val i = activity.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                val level = i?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                val scale = i?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+                val plugged = (i?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+                result.success(if (level < 0) null else mapOf("level" to level * 100 / scale, "charging" to plugged))
+            }
             "keepScreenOn" -> {
                 val on = call.arguments as? Boolean ?: false
                 activity.runOnUiThread {
@@ -103,7 +149,8 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
             // Beacon SOS (SosService, a foreground service: survives the app being swiped away).
             "sosStart" -> {
                 SosService.start(activity.applicationContext,
-                    call.argument<String>("name") ?: "", call.argument<String>("message") ?: "")
+                    call.argument<String>("name") ?: "", call.argument<String>("message") ?: "",
+                    call.argument<Int>("still_s") ?: 0)
                 result.success(true)
             }
             "sosStop" -> {

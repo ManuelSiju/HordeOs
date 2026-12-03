@@ -109,8 +109,9 @@ app pre-filled and reports `opened`.
 
 ```json
 {"id":"...","name":"Galaxy A73","platform":"android","tools":[],
- "hw":{"ram_gb":8,"cores":8,"camera":true,"mic":true,"gps":true},
- "live":{"battery":82,"charging":true,"thermal":"none","load_pct":20,"infer_ms":180,"link":80,"bench":"synthetic"},
+ "hw":{"ram_gb":8,"cores":8,"camera":true,"mic":true,"gps":true,"ble":true,"telephony":true,
+       "sensors":["accelerometer","gyroscope","compass","light","proximity","steps"]},
+ "live":{"battery":82,"charging":true,"thermal":"none","load_pct":20,"infer_ms":180,"link":80,"bench":"efficientdet_lite0","still":false},
  "consent":{"camera":false,"mic":false,"location":false,"compute":false,"internet":false,"share_frames":false,"bluetooth":false,"sms":false},
  "leader_eligible":true}
 ```
@@ -118,6 +119,8 @@ app pre-filled and reports `opened`.
 `platform` ∈ `android`, `linux`, `web`, `python`, `esp32`. `thermal` ∈ `none`, `light`, `moderate`,
 `severe`, `critical`, `emergency`, `shutdown`. `link` is a self-reported 0–100 link quality.
 `bench` says how `infer_ms` was measured (`synthetic` until a real model runs).
+`still`: no movement for 60 s (low-rate accelerometer; stability score). `hw.sensors`: what the
+phone has (SensorManager), so a mission can ask for it.
 `kx` (Flutter drones): the drone's X25519 public key, base64url without padding, for revoke
 key rotation. Made fresh at every start; signed like the rest of the manifest.
 
@@ -147,7 +150,7 @@ old key) could learn the new key: per-device keys from the start are roadmap.
 Scores are integers 0–1000 (`scores.py` / `scores.dart`, checked by `tests/election_vectors.json`):
 
 ```
-leader = (40*S_energy + 30*S_uptime + 20*S_link + 10*S_idle) / 100
+leader = (35*S_energy + 25*S_uptime + 20*S_link + 10*S_idle + 10*S_stable) / 100   (D11)
 brain  = (40*S_speed + 25*S_energy + 15*S_thermal + 10*S_link + 10*S_idle) / 100
 S_energy = 1000 if charging, else battery*10, 0 below 15 %
 S_uptime = 100 per full minute of uptime, max 1000
@@ -155,10 +158,17 @@ S_link   = link*10 (link 0-100: Wi-Fi RSSI -90..-40 dBm on Android)
 S_idle   = (100 - load_pct)*10
 S_speed  = min(1000, 100000 / max(infer_ms, 100))
 S_thermal: none 1000, light 800, moderate 500, severe 200, critical+ 0
+S_stable = 500 if live.still (no movement for 60 s; laptop/Pi say still) + 500 if charging
 ```
 
 Eligible to lead: `leader_eligible`, not `esp32`/`web`, battery > 20 % or charging, `v == 1`.
-Expected winner = eligible candidate with the highest leader score, ties to the lower UUID.
+Fallback (D12): if no known drone is eligible only because of battery, every platform-ok drone
+may lead (`can_lead`), so a horde of low-battery phones still elects one.
+Expected winner = candidate that can lead with the highest leader score, ties to the lower UUID.
+
+Relay (leader decision, shared as `state.relays`): a drone below 25 % and not charging becomes
+Relay (no tool work, its tasks move at once), and leaves Relay at 30 % or when charging.
+Below 10 % the Drone screen says "heartbeat only".
 
 | Rule | Behaviour |
 |---|---|

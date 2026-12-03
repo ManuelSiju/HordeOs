@@ -22,7 +22,8 @@ class Profile:
         # Consent defaults OFF for a new device (privacy rule).
         self.consent = {k: False for k in ("camera", "mic", "location", "compute", "internet", "share_frames")}
         self.live = {"battery": 100, "charging": True, "thermal": "none", "load_pct": 0,
-                     "infer_ms": 1000, "link": 80, "bench": "none"}
+                     "infer_ms": 1000, "link": 80, "bench": "none",
+                     "still": True}  # laptop / Pi: a fixed device (stability score, D11)
 
     def refresh(self) -> None:
         """Re-read live values (no-op for virtual drones)."""

@@ -16,6 +16,15 @@ const double staleS = 15;
 
 String band(int rssi) => rssi >= nearDbm ? 'near' : (rssi >= closeDbm ? 'close' : 'far');
 
+/// SOS phone movement: seconds since it last moved, measured on the SOS phone at
+/// contact, plus the time since contact (we only know it has not reported moving).
+String movedText(int? lastMovedS, int sinceContactS) {
+  if (lastMovedS == null) return 'unknown (older app)';
+  if (lastMovedS < 15) return 'moving at contact';
+  final s = lastMovedS + sinceContactS;
+  return 'no movement for ${s < 90 ? '$s s' : s < 5400 ? '${(s / 60).round()} min' : '${(s / 3600).round()} h'}';
+}
+
 String ageText(int s) =>
     s < 90 ? '$s s old' : (s < 5400 ? '${(s / 60).round()} min old' : '${(s / 3600).round()} h old');
 
@@ -149,6 +158,9 @@ class SosFusion {
       'place': place,
       'location_age': locAge,
       'reached_by': rec == null ? '' : name(t.contactBy),
+      'last_moved': rec == null
+          ? 'unknown until a rescuer reaches it'
+          : movedText((rec['last_moved_s'] as num?)?.toInt(), (now - t.contactAt).round()),
       'map': map,
       'sms_seq': t.smsSeq,
       'delivered': t.smsSeq < 0

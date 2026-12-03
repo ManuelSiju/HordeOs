@@ -38,11 +38,24 @@ class Candidate {
 int leaderScoreOf(Candidate c) => leaderScore(c.live, c.uptimeS);
 int brainScoreOf(Map<String, Object?> live) => brainScore(live);
 
+/// Could ever lead: flag set, not ESP32/browser, protocol current.
+bool platformOk(Candidate c) =>
+    c.leaderEligible && !notEligiblePlatforms.contains(c.platform) && c.v == protocolVersion;
+
+/// Leader-eligible: platform ok and battery > 20 % or charging.
 bool eligible(Candidate c) {
-  if (!c.leaderEligible || notEligiblePlatforms.contains(c.platform) || c.v != protocolVersion) return false;
+  if (!platformOk(c)) return false;
   if (c.live['charging'] == true) return true;
   final battery = c.live['battery'];
   return battery is int && battery > 20;
+}
+
+/// Eligible, or (fallback) no known drone has the battery to lead: then the best
+/// platform-ok drone leads anyway, so a horde of low-battery phones still works.
+bool canLead(Candidate? c, Iterable<Candidate> pool) {
+  if (c == null) return false;
+  if (eligible(c)) return true;
+  return platformOk(c) && !pool.any(eligible);
 }
 
 /// Negative when a ranks before b (higher score, then lower UUID).
@@ -52,9 +65,10 @@ int compareRank(Candidate a, Candidate b) {
 }
 
 Candidate? expectedWinner(Iterable<Candidate> candidates) {
+  final pool = candidates.toList();
   Candidate? best;
-  for (final c in candidates) {
-    if (!eligible(c)) continue;
+  for (final c in pool) {
+    if (!canLead(c, pool)) continue;
     if (best == null || compareRank(c, best) < 0) best = c;
   }
   return best;
@@ -77,8 +91,8 @@ String _label(Candidate c) => c.name.isNotEmpty ? c.name : (c.id.length > 8 ? c.
 
 Verdict judgeClaim(Candidate? claimant, Iterable<Candidate> candidates, Candidate? leader, bool leaderAlive) {
   if (claimant == null) return const Verdict(false, 'claimant unknown');
-  if (!eligible(claimant)) return Verdict(false, '${_label(claimant)} is not leader-eligible');
-  if (leaderAlive && leader != null && leader.id != claimant.id && eligible(leader)) {
+  if (!canLead(claimant, candidates)) return Verdict(false, '${_label(claimant)} is not leader-eligible');
+  if (leaderAlive && leader != null && leader.id != claimant.id && canLead(leader, candidates)) {
     if (claimant.leaderScore < leader.leaderScore + preemptMargin - tolerance) {
       return Verdict(false, 'leader ${leader.name} is healthy (${leader.leaderScore} vs ${claimant.leaderScore})');
     }
