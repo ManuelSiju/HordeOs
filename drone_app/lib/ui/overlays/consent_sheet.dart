@@ -1,7 +1,8 @@
 // Consent sheet (CLAUDE.md section 9 overlay 1): what this phone lends.
 // Every toggle starts OFF on a new device. Turning one off stops the tools that
 // use it at once and hands their tasks back to the leader (Drone.setConsent).
-// Copy from prototype v1.2. Bluetooth and SMS join with the Beacon mission (M3).
+// Copy from prototype v1.2. Bluetooth and SMS are for the Beacon mission (rescuers,
+// Gateway); the SMS number is set here, on the phone whose SIM sends it.
 
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -11,29 +12,51 @@ import '../theme.dart';
 
 const consentRows = [
   ('camera', 'Camera', 'Lets the horde use this camera'),
-  ('mic', 'Microphone', 'Listens for words like "help"; audio never leaves the phone'),
+  (
+    'mic',
+    'Microphone',
+    'Listens for words like "help"; audio never leaves the phone',
+  ),
   ('compute', 'Processing', 'Runs AI work for other phones'),
   ('location', 'Location', 'Adds your location to findings during a mission'),
-  ('internet', 'Internet sharing', 'Sends messages out if this phone has signal'),
-  ('share_frames', 'Send camera frames', 'If this phone is too slow, a stronger phone may process its frames'),
+  (
+    'internet',
+    'Internet sharing',
+    'Sends messages out if this phone has signal',
+  ),
+  (
+    'share_frames',
+    'Send camera frames',
+    'If this phone is too slow, a stronger phone may process its frames',
+  ),
+  ('bluetooth', 'Bluetooth', 'Finds SOS phones nearby (Beacon mission)'),
+  ('sms', 'Send SMS', 'Sends SOS messages out from this SIM (Gateway)'),
 ];
 
-Future<void> showConsentSheet(BuildContext context, AppState app) => showShadSheet<void>(
-      context: context,
-      side: ShadSheetSide.bottom,
-      builder: (ctx) => ListenableBuilder(
-        listenable: app,
-        builder: (ctx, _) {
-          final consent = app.drone?.profile.consent ?? const <String, bool>{};
-          final on = consentRows.where((r) => consent[r.$1] == true).length;
-          return ShadSheet(
-            title: Text('What this phone lends', style: HordeType.heading),
-            description: Text(
-              'Nothing is shared until you turn it on. Turn anything off at any time to stop lending it.',
-              style: HordeType.bodyMuted,
+Future<void> showConsentSheet(
+  BuildContext context,
+  AppState app,
+) => showShadSheet<void>(
+  context: context,
+  side: ShadSheetSide.bottom,
+  builder: (ctx) => ListenableBuilder(
+    listenable: app,
+    builder: (ctx, _) {
+      final consent = app.drone?.profile.consent ?? const <String, bool>{};
+      final on = consentRows.where((r) => consent[r.$1] == true).length;
+      return ShadSheet(
+        title: Text('What this phone lends', style: HordeType.heading),
+        description: Text(
+          'Nothing is shared until you turn it on. Turn anything off at any time to stop lending it.',
+          style: HordeType.bodyMuted,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.62,
             ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
+            child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -46,27 +69,85 @@ Future<void> showConsentSheet(BuildContext context, AppState app) => showShadShe
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: HordeColors.border),
                       ),
-                      child: Row(children: [
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(label, style: HordeType.body.copyWith(fontWeight: FontWeight.w600)),
-                            Text(desc, style: HordeType.bodyMuted.copyWith(fontSize: 14)),
-                          ]),
-                        ),
-                        const SizedBox(width: 8),
-                        ShadSwitch(
-                          value: consent[key] == true,
-                          onChanged: (v) => app.setConsent(key, v),
-                        ),
-                      ]),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  label,
+                                  style: HordeType.body.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  desc,
+                                  style: HordeType.bodyMuted.copyWith(
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ShadSwitch(
+                            value: consent[key] == true,
+                            onChanged: (v) => app.setConsent(key, v),
+                          ),
+                        ],
+                      ),
                     ),
+                  if (consent['sms'] == true) _SmsNumber(app: app),
                   const SizedBox(height: 4),
-                  Text(on == 0 ? 'Lending nothing' : 'Lending $on of ${consentRows.length}',
-                      style: HordeType.meta.copyWith(color: on == 0 ? HordeColors.muted : HordeColors.ok)),
+                  Text(
+                    on == 0
+                        ? 'Lending nothing'
+                        : 'Lending $on of ${consentRows.length}',
+                    style: HordeType.meta.copyWith(
+                      color: on == 0 ? HordeColors.muted : HordeColors.ok,
+                    ),
+                  ),
                 ],
               ),
             ),
-          );
-        },
+          ),
+        ),
+      );
+    },
+  ),
+);
+
+/// Where the Gateway sends SOS by SMS. Kept on this phone only.
+class _SmsNumber extends StatefulWidget {
+  const _SmsNumber({required this.app});
+  final AppState app;
+
+  @override
+  State<_SmsNumber> createState() => _SmsNumberState();
+}
+
+class _SmsNumberState extends State<_SmsNumber> {
+  late final TextEditingController _c = TextEditingController(
+    text: widget.app.smsNumber,
+  );
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ShadInput(
+        controller: _c,
+        keyboardType: TextInputType.phone,
+        placeholder: const Text('Send SOS by SMS to (phone number)'),
+        onChanged: widget.app.setSmsNumber,
       ),
     );
+  }
+}

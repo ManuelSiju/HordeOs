@@ -1,12 +1,13 @@
 // Join screen (CLAUDE.md section 9): device check, name, join with a code, create.
-// Layout follows the UI/UX prototype v1.1 (docs/DESIGN.md). QR scanning arrives in
-// M2 and the SOS button with the Beacon mission (M3); until they work they are not shown.
+// Layout follows the UI/UX prototype v1.1 (docs/DESIGN.md). The SOS button (Beacon
+// mission) needs no horde: the phone becomes a BLE beacon (Android only).
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_state.dart';
+import '../../platform/ble.dart';
 import '../overlays/qr_scanner.dart';
 import '../theme.dart';
 import '../widgets/horde_mark.dart';
@@ -122,6 +123,10 @@ class _JoinScreenState extends State<JoinScreen> {
               const SizedBox(height: 16),
               const ShadProgress(),
             ],
+            if (!kIsWeb) ...[
+              const SizedBox(height: 20),
+              _SosButton(app: app),
+            ],
             const SizedBox(height: 24),
             const Divider(color: HordeColors.border, height: 1),
             const SizedBox(height: 14),
@@ -133,6 +138,53 @@ class _JoinScreenState extends State<JoinScreen> {
         ),
       ),
     );
+  }
+}
+
+/// SOS: works without joining anything. Confirm first (no accidental SOS).
+class _SosButton extends StatelessWidget {
+  const _SosButton({required this.app});
+  final AppState app;
+
+  @override
+  Widget build(BuildContext context) {
+    final orange = HordeRole.of('beacon').color;
+    final ble = app.check?.ble;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ShadButton.outline(
+        height: 56,
+        decoration: ShadDecoration(border: ShadBorder.all(color: orange, width: 2, radius: BorderRadius.circular(12))),
+        leading: Icon(LucideIcons.radio, color: orange),
+        onPressed: app.starting
+            ? null
+            : () async {
+                final ok = await showShadDialog<bool>(
+                  context: context,
+                  builder: (ctx) => ShadDialog.alert(
+                    title: const Text('Send SOS?'),
+                    description: const Text('This phone becomes a Bluetooth beacon. Rescuers with HordeOS nearby '
+                        'can find it and read your message, name and last location. No Wi-Fi or internet needed.'),
+                    actions: [
+                      ShadButton.outline(child: const Text('Cancel'), onPressed: () => Navigator.of(ctx).pop(false)),
+                      ShadButton(child: const Text('Start SOS'), onPressed: () => Navigator.of(ctx).pop(true)),
+                    ],
+                  ),
+                );
+                if (ok == true) {
+                  if (ble == 'off') await Ble.requestEnable();
+                  await app.startSos('Need help');
+                }
+              },
+        child: Text('SOS · I need help', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: orange)),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        ble == 'no'
+            ? "This phone can't broadcast by Bluetooth, so SOS can't work here."
+            : 'Works without joining a horde.${ble == 'off' ? ' Bluetooth will be turned on.' : ''}',
+        style: HordeType.meta,
+      ),
+    ]);
   }
 }
 

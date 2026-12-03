@@ -1,0 +1,116 @@
+// Beacon mission, leader side (CLAUDE.md section 7a): fuse the rescuers' BLE
+// readings into ONE Finding per SOS. Pure Dart, leader-local clock only.
+//
+// - Closest rescuer = highest smoothed RSSI heard in the last [staleS] seconds.
+// - Rough zone = an RSSI band per rescuer (near / close / far). We never claim
+//   metres: RSSI depends on walls, bodies and the phone model.
+// - Contact record (message, name, battery, last fix + its age) arrives once a
+//   rescuer reads the SOS phone over GATT. Merge by SOS id, keep the highest seq;
+//   the same (id, seq) arriving via several rescuers is counted once.
+// - Location age: the SOS phone measured the fix's age at contact time
+//   (elapsed-realtime, no wall clock); the leader adds the time since contact.
+
+const int nearDbm = -60;
+const int closeDbm = -75;
+const double staleS = 15;
+
+String band(int rssi) => rssi >= nearDbm ? 'near' : (rssi >= closeDbm ? 'close' : 'far');
+
+String ageText(int s) => s < 90 ? '$s s old' : (s < 5400 ? '${(s / 60).round()} min old' : '${(s / 3600).round()} h old');
+
+class SosTrack {
+  SosTrack(this.id, this.firstSeen);
+  final String id; // 8 hex, random per SOS
+  final double firstSeen;
+  final Map<String, (int, double)> heard = {}; // rescuer -> (smoothed rssi, when)
+  int battery = 0;
+  int seq = 0; // highest advert seq
+  Map<String, Object?>? record; // full SOS from a contact
+  int recordSeq = -1;
+  double contactAt = 0;
+  String contactBy = '';
+}
+
+class SosFusion {
+  final Map<String, SosTrack> tracks = {};
+
+  void clear() => tracks.clear();
+
+  /// One `ble.scan` task result from [rescuer]. Returns (changed ids, ids with a new contact record).
+  (Set<String>, Set<String>) apply(String rescuer, Map<String, Object?> r, double now) {
+    final changed = <String>{}, contacted = <String>{};
+    for (final b in (r['beacons'] as List? ?? const [])) {
+      if (b is! Map) continue;
+      final id = '${b['id']}';
+      if (id.length != 8) continue;
+      final t = tracks.putIfAbsent(id, () => SosTrack(id, now));
+      final ageMs = (b['age_ms'] as num?)?.toInt() ?? 0;
+      t.heard[rescuer] = ((b['rssi'] as num?)?.toInt() ?? -100, now - ageMs / 1000);
+      final seq = (b['seq'] as num?)?.toInt() ?? 0;
+      if (seq >= t.seq) {
+        t
+          ..seq = seq
+          ..battery = (b['battery'] as num?)?.toInt() ?? t.battery;
+      }
+      changed.add(id);
+    }
+    for (final c in (r['contacts'] as List? ?? const [])) {
+      if (c is! Map) continue;
+      final id = '${c['id']}';
+      final seq = (c['seq'] as num?)?.toInt() ?? 0;
+      if (id.length != 8) continue;
+      final t = tracks.putIfAbsent(id, () => SosTrack(id, now));
+      if (seq <= t.recordSeq) continue; // duplicate via another rescuer / resend
+      final heldS = (c['held_s'] as num?)?.toInt() ?? 0; // how long the rescuer kept it (store-and-forward)
+      t
+        ..record = c.cast<String, Object?>()
+        ..recordSeq = seq
+        ..contactAt = now - heldS
+        ..contactBy = '${c['by'] ?? rescuer}';
+      if (c['battery'] is int && seq >= t.seq) t.battery = c['battery'] as int;
+      changed.add(id);
+      contacted.add(id);
+    }
+    return (changed, contacted);
+  }
+
+  /// Finding fields (CLAUDE.md section 9 vocabulary) for one SOS, as display text.
+  Map<String, Object?> fields(SosTrack t, double now, String Function(String id) name) {
+    final live = [
+      for (final e in t.heard.entries)
+        if (now - e.value.$2 < staleS) (e.key, e.value.$1),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    final closest = live.isEmpty ? null : live.first;
+    final rec = t.record;
+    final fix = rec?['fix'];
+    String place = 'no location from the SOS phone';
+    String locAge = rec == null ? 'unknown until a rescuer reaches it' : 'no fix';
+    if (fix is Map && fix['lat_e6'] is int && fix['lon_e6'] is int) {
+      final lat = (fix['lat_e6'] as int) / 1e6, lon = (fix['lon_e6'] as int) / 1e6;
+      place = '${lat.toStringAsFixed(5)}, ${lon.toStringAsFixed(5)} ±${fix['accuracy_m'] ?? '?'} m';
+      final age = ((fix['age_s'] as num?)?.toInt() ?? 0) + (now - t.contactAt).round();
+      locAge = ageText(age);
+    }
+    final lastHeard = t.heard.values.fold<double>(0, (a, h) => h.$2 > a ? h.$2 : a);
+    return {
+      'key': 'sos:${t.id}',
+      'sos_id': t.id,
+      'seq': t.recordSeq > t.seq ? t.recordSeq : t.seq,
+      'contact': rec != null,
+      'record_seq': t.recordSeq,
+      'who': rec == null
+          ? 'Unknown phone (unverified until a rescuer reaches it)'
+          : '${(rec['name'] as String?)?.isNotEmpty == true ? rec['name'] : 'No name given'}',
+      'message': '${rec?['message'] ?? ''}',
+      'battery': '${t.battery} %',
+      'signal': closest == null
+          ? 'not heard for ${(now - lastHeard).round()} s'
+          : '${band(closest.$2)} · ${closest.$2} dBm at ${name(closest.$1)}',
+      'closest': closest?.$1 ?? '',
+      'heard_by': live.isEmpty ? 'nobody right now' : [for (final h in live) '${name(h.$1)} ${band(h.$2)}'].join(' · '),
+      'place': place,
+      'location_age': locAge,
+      'reached_by': rec == null ? '' : name(t.contactBy),
+    };
+  }
+}

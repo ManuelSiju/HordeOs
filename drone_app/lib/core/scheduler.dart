@@ -8,8 +8,10 @@
 // - Singular roles (brain, gateway): one task, given to the best qualified drone
 //   (brain: highest brain score). Sticky: it stays until its lease expires or the
 //   drone stops qualifying (no flapping).
-// - Multi roles (eyes, ears, sentinel): one task per qualified drone. A drone that
-//   holds a singular role is skipped while another qualified drone exists.
+// - Multi roles (eyes, ears, sentinel, default): one task per qualified drone. A
+//   drone that holds a singular role is skipped while another qualified drone
+//   exists, except for `default` ("every other drone", e.g. Beacon rescuers: the
+//   Gateway phone scans too).
 // - Required roles with no qualified drone keep a pending task with the reason.
 //   `optional: true` roles get tasks only when someone qualifies.
 
@@ -17,7 +19,7 @@ import 'missions.dart';
 import 'tasks.dart';
 
 const singularRoles = {'brain', 'gateway'};
-const multiRoles = {'eyes', 'ears', 'sentinel'};
+const multiRoles = {'eyes', 'ears', 'sentinel', 'default'};
 
 /// Consent key a tool needs (null = none).
 String? consentFor(String tool) {
@@ -97,7 +99,7 @@ class Scheduler {
       final role = entry.key;
       if (!singularRoles.contains(role) || entry.value.tools.isEmpty) continue;
       final tool = entry.value.tools.first;
-      final qualified = drones.where((d) => d.whyNot(tool) == null).toList();
+      final qualified = drones.where((d) => d.whyNot(tool) == null && !table.coolingDown(role, d.id, now)).toList();
       var task = mine.where((t) => t.role == role && t.status != 'failed').firstOrNull;
       if (task == null) {
         if (qualified.isEmpty && entry.value.optional) continue;
@@ -107,7 +109,7 @@ class Scheduler {
       }
       if (task.active) continue;
       if (qualified.isEmpty) {
-        var why = _nobody(tool, drones);
+        var why = _nobody(tool, drones, table, role, now);
         // Keep "why it left" visible (lease expired / moved off X), add what it waits for.
         final left = RegExp(r'^(lease expired|moved off|cancelled)[^;]*').stringMatch(task.reason);
         if (left != null) why = '$left; $why';
@@ -135,9 +137,9 @@ class Scheduler {
       final role = entry.key;
       if (!multiRoles.contains(role) || entry.value.tools.isEmpty) continue;
       final tool = entry.value.tools.first;
-      var qualified = drones.where((d) => d.whyNot(tool) == null).toList();
+      var qualified = drones.where((d) => d.whyNot(tool) == null && !table.coolingDown(role, d.id, now)).toList();
       final free = qualified.where((d) => !singularHolders.contains(d.id)).toList();
-      if (free.isNotEmpty) qualified = free;
+      if (free.isNotEmpty && role != 'default') qualified = free;
       final roleTasks = mine.where((t) => t.role == role && t.status != 'failed').toList();
       final holding = {for (final t in roleTasks.where((t) => t.active)) t.assigned};
       for (final d in qualified..sort((a, b) => a.id.compareTo(b.id))) {
@@ -162,11 +164,11 @@ class Scheduler {
       if (roleTasks.isEmpty && !entry.value.optional) {
         final task = table.create(mission: mission.id, role: role, tool: tool, needs: [?consentFor(tool)]);
         mine.add(task);
-        task.reason = _nobody(tool, drones);
+        task.reason = _nobody(tool, drones, table, role, now);
         out.add(TaskChange(task, '${task.id} $tool pending: ${task.reason}', level: 'warn'));
       }
       for (final t in roleTasks.where((t) => t.status == 'pending')) {
-        final why = qualified.isEmpty ? _nobody(tool, drones) : 'waiting for another drone with ${consentFor(tool) ?? tool} lent';
+        final why = qualified.isEmpty ? _nobody(tool, drones, table, role, now) : 'waiting for another drone with ${consentFor(tool) ?? tool} lent';
         if (t.reason.startsWith('lease expired') || t.reason.startsWith('cancelled') || t.reason.startsWith('moved off')) {
           // keep the "why it left" reason visible, add what it waits for
           if (!t.reason.contains('; ')) t.reason = '${t.reason}; $why';
@@ -190,11 +192,15 @@ class Scheduler {
     return out;
   }
 
-  static String _nobody(String tool, List<DroneInfo> drones) {
+  static String _nobody(String tool, List<DroneInfo> drones, TaskTable table, String role, double now) {
     final c = consentFor(tool);
+    final cooling = drones.where((d) => d.whyNot(tool) == null && table.coolingDown(role, d.id, now)).toList();
+    if (cooling.isNotEmpty) return '$tool failed on ${cooling.map((d) => d.name).join(', ')}; retrying in ${toolCooldownS.round()} s';
     final offering = drones.where((d) => d.tools.contains(tool)).toList();
     if (offering.isEmpty) return 'no drone offers $tool';
-    return '${offering.length} drone${offering.length == 1 ? '' : 's'} offer $tool, none lends ${c ?? 'it'}';
+    return offering.length == 1
+        ? '1 drone offers $tool but does not lend ${c ?? 'it'}'
+        : '${offering.length} drones offer $tool, none lends ${c ?? 'it'}';
   }
 
   static String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

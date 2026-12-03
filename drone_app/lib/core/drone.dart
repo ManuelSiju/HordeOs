@@ -29,6 +29,7 @@ import 'rekey.dart';
 import 'replay.dart';
 import 'runner.dart';
 import 'scheduler.dart';
+import 'sos.dart';
 import 'tasks.dart';
 
 String newUuid() {
@@ -145,6 +146,7 @@ class Drone {
   );
   int staleResults = 0; // results from an old attempt, discarded
   final FindingBook findings = FindingBook();
+  final SosFusion sos = SosFusion(); // leader: Beacon readings -> one Finding per SOS
 
   /// UI hook: a new Finding (or a new snapshot for one) arrived on this drone.
   void Function(Finding f, bool isNew)? onFinding;
@@ -781,12 +783,14 @@ class Drone {
           log('mission', '${activeMission?.title ?? mission!['id']} stopped by $who');
           mission = null;
           table.clear();
+          sos.clear();
         } else if (m == null) {
           log('mission', 'Unknown mission "${body['id']}" from $who', 'warn');
         } else {
           mission = {'id': m.id, 'inputs': body['inputs'] is Map ? body['inputs'] : {}, 'by': from};
           table.clear();
           findings.clear();
+          sos.clear();
           log('mission', '${m.title} started by $who: ${m.goal}');
         }
         _schedule(t);
@@ -812,10 +816,13 @@ class Drone {
         final m = activeMission;
         if (f == null) return;
         final action = '${body['action']}';
-        final label = m?.actions.where((a) => a.id == action).firstOrNull?.label ?? action;
-        f
-          ..status = action
-          ..actionBy = from;
+        final act = m?.actions.where((a) => a.id == action).firstOrNull;
+        final label = act?.label ?? action;
+        if (act?.isFinal ?? true) {
+          f
+            ..status = action
+            ..actionBy = from;
+        }
         log('finding', '$label by $who: ${f.label} (${f.id}, ${f.confidence} %, ${display(f.source)})');
       case 'task.fail':
         final task = table.current('${body['id']}', body['attempt'] as int? ?? -1, from);
@@ -825,7 +832,7 @@ class Drone {
         if (consent is Map && peer != null && peer.manifest.isNotEmpty) {
           peer.manifest = {...peer.manifest, 'consent': consent};
         }
-        table.fail(task, '${body['reason']} (on $who)', counts: consent is! Map);
+        table.fail(task, '${body['reason']} (on $who)', counts: consent is! Map, now: t);
         log('task', '${task.id} ${task.tool} ${task.status == 'failed' ? 'failed' : 'given back'}: ${task.reason}',
             task.status == 'failed' ? 'alert' : 'warn');
         _schedule(t);
@@ -911,6 +918,13 @@ class Drone {
     ];
   }
 
+  /// Mission renames for a task role (Beacon `default` -> Finder, beacon hue).
+  Map<String, Object?> _roleLook(String role) {
+    if (role == 'standby' || role == 'commander') return const {};
+    final r = activeMission?.role(role);
+    return r?.label == null ? const {} : {'role_label': r!.label, 'role_hue': r.hue ?? role};
+  }
+
   /// This drone's role in the active mission: (role, reason). Standby without a task.
   (String, String) roleOf(String droneId) {
     final m = mission;
@@ -956,6 +970,7 @@ class Drone {
   void _onResult(Task task, Map<String, Object?> r, String from, double t) {
     final m = activeMission;
     if (m == null) return;
+    if (task.tool == 'ble.scan') return _onSosResult(m, r, from, t);
     final inputs = (mission?['inputs'] as Map?)?.cast<String, Object?>() ?? const {};
     final res = findings.apply(
       mission: m,
@@ -979,6 +994,53 @@ class Drone {
     if (isNew || r['snap'] != null) {
       _sendAlert(f, sessions.values);
       onFinding?.call(f, isNew);
+    }
+  }
+
+  /// Leader, Beacon mission: fuse one rescuer's readings (lib/core/sos.dart).
+  void _onSosResult(Mission m, Map<String, Object?> r, String from, double t) {
+    final (changed, contacted) = sos.apply(from, r, t);
+    for (final id in changed) {
+      final track = sos.tracks[id]!;
+      final (f, isNew) = findings.upsertByKey(
+        'sos:$id',
+        (fid) => Finding(
+          id: fid,
+          mission: m.id,
+          label: m.findingLabel,
+          high: true,
+          confidence: 0,
+          source: from,
+          checkedBy: id,
+          clock: _clockText(),
+          seen: t,
+        ),
+      );
+      f
+        ..seen = t
+        ..fields = sos.fields(track, t, display);
+      if (isNew) {
+        log('finding', 'SOS ${track.id} heard by ${display(from)}: ${f.fields['signal']} (unverified until contact)', 'alert');
+      }
+      if (contacted.contains(id)) {
+        log('finding',
+            'SOS contact: ${f.fields['who']}, "${f.fields['message']}", battery ${f.fields['battery']}, '
+                'location ${f.fields['location_age']}, reached by ${f.fields['reached_by']}',
+            'alert');
+      }
+      if (isNew || contacted.contains(id)) {
+        _sendAlert(f, sessions.values);
+        onFinding?.call(f, isNew);
+      }
+    }
+  }
+
+  /// Leader, every second: SOS fields age (who still hears it, location age).
+  void _refreshSos(double t) {
+    if (sos.tracks.isEmpty) return;
+    for (final track in sos.tracks.values) {
+      final f = findings.items.where((x) => x.fields['key'] == 'sos:${track.id}').firstOrNull;
+      if (f != null) f.fields = sos.fields(track, t, display);
     }
   }
 
@@ -1147,7 +1209,7 @@ class Drone {
     final rows = <Map<String, Object?>>[
       {
         'id': id, 'name': name, 'platform': m.platform, 'ip': '', 'port': port, 'status': 'alive',
-        'role': isLeader ? 'leader' : 'drone', 'task_role': roleOf(id).$1, 'live': m.live, 'uptime_s': m.uptimeS,
+        'role': isLeader ? 'leader' : 'drone', 'task_role': roleOf(id).$1, ..._roleLook(roleOf(id).$1), 'live': m.live, 'uptime_s': m.uptimeS,
         'leader_score': m.leaderScore, 'brain_score': m.brainScore, 'eligible': eligible(m),
         'tools': runner.tools.keys.toList()..sort(),
         if (includeSelfFlag) 'self': true,
@@ -1157,7 +1219,7 @@ class Drone {
       final c = p.candidate();
       rows.add({
         'id': p.id, 'name': p.name, 'platform': c.platform, 'ip': p.ip, 'port': p.port, 'status': p.status(t),
-        'role': p.id == leader ? 'leader' : 'drone', 'task_role': roleOf(p.id).$1, 'live': c.live, 'uptime_s': p.uptimeS,
+        'role': p.id == leader ? 'leader' : 'drone', 'task_role': roleOf(p.id).$1, ..._roleLook(roleOf(p.id).$1), 'live': c.live, 'uptime_s': p.uptimeS,
         'leader_score': c.leaderScore, 'brain_score': c.brainScore, 'eligible': eligible(c),
         'tools': [for (final t in (p.manifest['tools'] as List? ?? const [])) '$t'],
         if (includeSelfFlag) 'self': false,
@@ -1167,7 +1229,9 @@ class Drone {
   }
 
   void _stateStep() {
-    if (!running || !isLeader || sessions.isEmpty) return;
+    if (!running || !isLeader) return;
+    _refreshSos(now());
+    if (sessions.isEmpty) return;
     stateVersion++;
     final raw = seal('state', {
       'version': stateVersion,

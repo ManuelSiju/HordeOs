@@ -41,6 +41,11 @@ class FindingCard extends StatelessWidget {
     final accent = f.mission == 'beacon' ? HordeRole.of('beacon').color : HordeColors.alert;
     final actions = mission?.actions ?? const <MissionAction>[];
     final acted = actions.where((a) => a.id == f.status).firstOrNull;
+    // Missions without a camera (Beacon) fill `fields` instead of a snapshot.
+    final hasFields = f.fields.length > 1;
+    final tag = hasFields
+        ? '${f.label.toUpperCase()} · ${f.fields['contact'] == true ? 'CONTACT MADE' : 'UNVERIFIED'}'
+        : '${f.label.toUpperCase()} · ${f.confidence}%';
     final detail = [
       '${nameOf(f.source)} camera',
       'checked by Brain (${nameOf(f.checkedBy)})',
@@ -66,7 +71,7 @@ class FindingCard extends StatelessWidget {
                   color: accent.withValues(alpha: fresh ? 0.2 : 0.1),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text('${f.label.toUpperCase()} · ${f.confidence}%',
+                child: Text(tag,
                     style: HordeType.label.copyWith(color: accent, fontWeight: FontWeight.w700)),
               ),
               const Spacer(),
@@ -81,7 +86,7 @@ class FindingCard extends StatelessWidget {
                   child: _Snapshot(b64: snapshot!, box: f.box),
                 ),
               )
-            else
+            else if (!hasFields)
               Container(
                 height: 56,
                 alignment: Alignment.center,
@@ -89,7 +94,10 @@ class FindingCard extends StatelessWidget {
                 child: Text('Snapshot not received on this device', style: HordeType.meta),
               ),
             const SizedBox(height: 10),
-            Text(detail, style: HordeType.bodyMuted.copyWith(fontSize: big ? 16 : 15)),
+            if (hasFields)
+              _Fields(finding: f, mission: mission, nameOf: nameOf, big: big)
+            else
+              Text(detail, style: HordeType.bodyMuted.copyWith(fontSize: big ? 16 : 15)),
             if (mission?.findingNote != null) ...[
               const SizedBox(height: 6),
               Text(mission!.findingNote!, style: HordeType.meta),
@@ -112,6 +120,61 @@ class FindingCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The mission's `finding.fields`, from the shared vocabulary (CLAUDE.md section 9).
+class _Fields extends StatelessWidget {
+  const _Fields({required this.finding, required this.mission, required this.nameOf, required this.big});
+  final Finding finding;
+  final Mission? mission;
+  final String Function(String droneId) nameOf;
+  final bool big;
+
+  static const _labels = {
+    'who': 'Who',
+    'battery': 'Battery',
+    'signal': 'Signal',
+    'heard_by': 'Heard by',
+    'place': 'Last location',
+    'location_age': 'Location age',
+    'time': 'First heard',
+    'confidence': 'Confidence',
+    'source': 'Source',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final f = finding;
+    final keys = mission?.findingFields ?? const ['who', 'battery', 'signal', 'heard_by', 'place', 'location_age', 'time'];
+    final msg = '${f.fields['message'] ?? ''}';
+    final reached = '${f.fields['reached_by'] ?? ''}';
+    final style = HordeType.body.copyWith(fontSize: big ? 17 : 16);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (msg.isNotEmpty) ...[
+        Text('"$msg"', style: HordeType.heading.copyWith(fontSize: big ? 22 : 18)),
+        const SizedBox(height: 8),
+      ],
+      for (final k in keys)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: big ? 130 : 112, child: Text(_labels[k] ?? k, style: HordeType.meta)),
+            Expanded(
+              child: Text(
+                switch (k) {
+                  'time' => f.clock,
+                  'confidence' => '${f.confidence} %',
+                  'source' => nameOf(f.source),
+                  _ => '${f.fields[k] ?? '—'}',
+                },
+                style: style,
+              ),
+            ),
+          ]),
+        ),
+      if (reached.isNotEmpty) Text('Reached by $reached', style: HordeType.meta.copyWith(color: HordeColors.ok)),
+    ]);
   }
 }
 

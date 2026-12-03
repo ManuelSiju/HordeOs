@@ -405,7 +405,9 @@ function updateGraph(v) {
     const dead = d.status !== "alive";
     // Colour = task role (Brain, Eyes...); leadership is the crown on top.
     const role = d.task_role || d.role;
-    const color = dead ? "var(--dead)" : ROLE_COLOR[role] || "var(--drone)";
+    // A mission may rename a role (Beacon: "default" shows as Finder in Beacon orange).
+    const hue = d.role_hue || role;
+    const color = dead ? "var(--dead)" : ROLE_COLOR[hue] || "var(--drone)";
     n.body.setAttribute("fill", color);
     n.body.setAttribute("opacity", dead ? 0.6 : role === "relay" ? 0.72 : 1);
     // Battery ring: full circle = 100 %. Green > 50, amber > 20, red below.
@@ -415,7 +417,8 @@ function updateGraph(v) {
     n.ring.setAttribute("stroke-dasharray", (circ * batt / 100) + " " + circ);
     n.crown.textContent = d.role === "leader" ? "👑" : "";
     n.label.textContent = d.name + (d.self ? " ·" : "");
-    const roleName = role && role !== "drone" && role !== "leader" ? role[0].toUpperCase() + role.slice(1) + " · " : "";
+    const shown = d.role_label || role;
+    const roleName = shown && shown !== "drone" && shown !== "leader" ? shown[0].toUpperCase() + shown.slice(1) + " · " : "";
     n.sub.textContent = dead ? d.status : roleName + batt + "%" + (d.live && d.live.charging ? " ⚡" : "");
   }
   for (const [id, n] of nodes) {

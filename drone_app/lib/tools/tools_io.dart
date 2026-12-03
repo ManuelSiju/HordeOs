@@ -4,6 +4,7 @@
 import 'dart:io' show Platform;
 
 import '../core/drone.dart';
+import 'ble_scan_tool.dart';
 import 'camera_tool.dart';
 import 'detector.dart';
 import 'vision_tool.dart';
@@ -13,6 +14,8 @@ Detector? _detector; // one model per process, kept across horde joins
 Future<void> registerTools(Drone drone) async {
   if (!Platform.isAndroid) return;
   drone.runner.tools['camera.stream'] = (ctx) => CameraStreamTool.start(ctx, drone);
+  // Beacon rescuer: every Android phone with Bluetooth LE can scan (needs consent `bluetooth`).
+  drone.runner.tools['ble.scan'] = (ctx) => BleScanTool.start(ctx, drone);
   try {
     final det = _detector ??= await Detector.load();
     final ms = await det.benchmark();

@@ -8,5 +8,6 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         SystemChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         FrameChannel(flutterEngine.dartExecutor.binaryMessenger)
+        BleChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
     }
 }

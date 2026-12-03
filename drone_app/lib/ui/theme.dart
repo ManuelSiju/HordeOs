@@ -66,6 +66,14 @@ class HordeRole {
   };
 
   static HordeRole of(String key) => all[key] ?? all['standby']!;
+
+  /// A mission may rename a role on the RoleCard (label) and colour it like
+  /// another role (hue), e.g. Beacon rescuers = "Finder" in Beacon orange.
+  static HordeRole display(String key, {String? label, String? hue}) {
+    if (label == null) return of(key);
+    final look = of(hue ?? key);
+    return HordeRole(key, label, look.color, look.icon, look.desc);
+  }
 }
 
 /// Text styles. Geist / Geist Mono ship inside shadcn_ui (offline, no font download).

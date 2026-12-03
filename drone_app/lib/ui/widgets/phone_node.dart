@@ -22,7 +22,8 @@ class PhoneNode extends StatelessWidget {
     final alive = row['status'] == 'alive';
     final isLeader = row['role'] == 'leader';
     // M1 has no task roles yet: everyone is on standby, leader is a badge.
-    final role = HordeRole.of((row['task_role'] as String?) ?? 'standby');
+    final role = HordeRole.display((row['task_role'] as String?) ?? 'standby',
+        label: row['role_label'] as String?, hue: row['role_hue'] as String?);
     final color = alive ? role.color : HordeColors.dead;
     final name = '${row['name'] ?? '?'}'.replaceFirst(RegExp(r'^(Samsung|OPPO|Galaxy) '), '');
     final self = row['self'] == true;

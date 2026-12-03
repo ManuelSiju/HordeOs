@@ -24,7 +24,7 @@ Set<String> hordeTools(Drone d) => {
 /// Required roles whose tool nobody offers; empty = startable.
 List<String> missingTools(Mission m, Set<String> tools) => [
       for (final e in m.roles.entries)
-        if (!e.value.optional && e.key != 'default' && e.value.tools.isNotEmpty && !tools.contains(e.value.tools.first))
+        if (!e.value.optional && e.value.tools.isNotEmpty && !tools.contains(e.value.tools.first))
           e.value.tools.first,
     ];
 

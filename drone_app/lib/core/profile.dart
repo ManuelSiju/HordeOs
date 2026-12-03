@@ -13,7 +13,7 @@ class Profile {
   Map<String, Object?> hw = {'ram_gb': 0, 'cores': 0, 'camera': false, 'mic': false, 'gps': false};
   // Consent defaults OFF for a new device (privacy rule).
   Map<String, bool> consent = {
-    for (final k in ['camera', 'mic', 'location', 'compute', 'internet', 'share_frames']) k: false,
+    for (final k in ['camera', 'mic', 'location', 'compute', 'internet', 'share_frames', 'bluetooth', 'sms']) k: false,
   };
   Map<String, Object?> live = {
     'battery': 100,

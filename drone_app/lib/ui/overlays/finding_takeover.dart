@@ -54,7 +54,7 @@ Future<void> showFindingTakeover(BuildContext context, AppState app, String find
                   snapshot: d.findings.snaps[f.id],
                   nameOf: (id) => d.display(id).replaceAll(' (me)', ''),
                   onAction: (a) {
-                    d.actOnFinding(f.id, a);
+                    app.actOnFinding(f.id, a);
                     Navigator.of(ctx).pop();
                   },
                 ),

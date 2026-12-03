@@ -292,7 +292,7 @@ class _Findings extends StatelessWidget {
                     mission: drone.missions[f.mission],
                     snapshot: drone.findings.snaps[f.id],
                     nameOf: (id) => drone.display(id).replaceAll(' (me)', ''),
-                    onAction: (a) => drone.actOnFinding(f.id, a),
+                    onAction: (a) => app.actOnFinding(f.id, a),
                     onOpen: () => showFindingTakeover(context, app, f.id),
                   ),
                 ),

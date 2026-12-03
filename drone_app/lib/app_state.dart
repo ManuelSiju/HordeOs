@@ -8,8 +8,10 @@ import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 import 'core/crypto.dart';
 import 'core/drone.dart';
 import 'core/missions.dart';
+import 'tools/ble_view.dart';
 import 'tools/tools.dart';
 import 'net/transport.dart';
+import 'platform/ble.dart';
 import 'platform/device_profile.dart';
 import 'platform/storage.dart';
 
@@ -40,6 +42,54 @@ class AppState extends ChangeNotifier {
   /// Latest new Finding (any priority), for a toast on the Drone screen.
   final ValueNotifier<String?> newFinding = ValueNotifier(null);
 
+  // ------------------------------------------------------------- Beacon SOS
+  /// SOS service status (SosService.kt): running, battery, mode, rescuers...
+  Map<String, Object?> sos = const {'running': false};
+  bool get sosOn => sos['running'] == true;
+  Timer? _sosPoll;
+
+  /// SOS button on the Join screen: no horde needed. The phone becomes a BLE
+  /// beacon (foreground service, keeps going if the app is swiped away).
+  Future<void> startSos(String message) async {
+    error = '';
+    final missing = await Ble.ensurePermissions(sos: true);
+    if (missing.isNotEmpty) {
+      error = 'SOS needs Bluetooth permission (${missing.join(', ')}). Allow it in the dialog and try again.';
+      notifyListeners();
+      return;
+    }
+    if (!await Ble.sosStart(deviceName, message)) {
+      error = "This phone can't run SOS (no Bluetooth service).";
+      notifyListeners();
+      return;
+    }
+    platformLog('alert', 'sos', 'SOS started from the Join screen');
+    await Ble.brightness(0.05); // dark, dim screen: save battery
+    _watchSos();
+  }
+
+  Future<void> stopSos() async {
+    await Ble.sosStop();
+    await Ble.brightness(-1);
+    _sosPoll?.cancel();
+    sos = const {'running': false};
+    notifyListeners();
+  }
+
+  void setSosMessage(String text) => Ble.sosMessage(text);
+
+  void _watchSos() {
+    _sosPoll?.cancel();
+    _sosPoll = Timer.periodic(const Duration(seconds: 2), (_) => _refreshSos());
+    _refreshSos();
+  }
+
+  Future<void> _refreshSos() async {
+    sos = await Ble.sosStatus();
+    if (!sosOn) _sosPoll?.cancel();
+    notifyListeners();
+  }
+
   /// Shown on the Join screen after another member removed this phone.
   String removedNotice = '';
 
@@ -51,6 +101,13 @@ class AppState extends ChangeNotifier {
     _storage = await Storage.open();
     deviceName = _storage!.name ?? await defaultDeviceName();
     await refreshCheck();
+    // SOS keeps running in its service when the app is closed: show it again.
+    sos = await Ble.sosStatus();
+    if (sosOn) {
+      _watchSos();
+      notifyListeners();
+      return;
+    }
     final saved = _storage!.horde;
     if (saved != null) {
       await _start(saved.key, saved.seeds); // rejoin automatically after a restart
@@ -167,6 +224,23 @@ class AppState extends ChangeNotifier {
     await registerTools(d);
     if (!d.runner.tools.containsKey('vision.detect')) profile.runBenchmark();
   }
+
+  /// A button on a Finding. "Guide me" (Beacon) also points this phone's Finder
+  /// at that SOS and shows the Drone screen; every action is logged by the leader.
+  void actOnFinding(String findingId, String action) {
+    final d = drone;
+    if (d == null) return;
+    if (action == 'guide') {
+      final sosId = d.findings[findingId]?.fields['sos_id'];
+      if (sosId is String) BleView.focus.value = sosId;
+      showConsole(false);
+    }
+    d.actOnFinding(findingId, action);
+  }
+
+  /// Gateway SMS destination (this phone only, never sent to the horde).
+  String get smsNumber => _storage?.smsNumber ?? '';
+  void setSmsNumber(String v) => _storage?.smsNumber = v;
 
   /// Consent sheet toggle: remembered on this phone, applied to the drone at once.
   void setConsent(String key, bool on) {

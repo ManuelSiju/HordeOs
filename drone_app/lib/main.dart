@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'app_state.dart';
 import 'ui/screens/console_screen.dart';
 import 'ui/screens/drone_screen.dart';
+import 'ui/screens/drone_sos.dart';
 import 'ui/screens/join_screen.dart';
 import 'ui/theme.dart';
 
@@ -31,7 +32,9 @@ class HordeApp extends StatelessWidget {
         builder: (context, child) => ShadAppBuilder(child: child!),
         home: ListenableBuilder(
           listenable: app,
-          builder: (context, _) => !app.inHorde
+          builder: (context, _) => app.sosOn
+              ? SosDroneView(app: app)
+              : !app.inHorde
               ? JoinScreen(app: app)
               : app.console
                   ? ConsoleScreen(app: app)

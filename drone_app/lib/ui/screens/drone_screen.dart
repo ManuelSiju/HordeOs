@@ -9,6 +9,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_state.dart';
+import '../../tools/ble_view.dart';
 import '../../core/drone.dart';
 import '../theme.dart';
 import '../overlays/consent_sheet.dart';
@@ -49,7 +50,8 @@ class _DroneScreenState extends State<DroneScreen> {
     final d = widget.app.drone;
     final f = d?.findings[widget.app.newFinding.value ?? ''];
     if (!mounted || f == null) return;
-    showReasonToast(context, 'New finding: ${f.label} (${f.confidence} %)', 'Open the Console to act on it.',
+    final what = f.fields.length > 1 ? f.label : '${f.label} (${f.confidence} %)';
+    showReasonToast(context, 'New finding: $what', 'Open the Console to act on it.',
         color: HordeColors.alert);
   }
 
@@ -92,8 +94,10 @@ class _DroneScreenState extends State<DroneScreen> {
     final online = rows.where((r) => r['status'] == 'alive').length;
     final electing = d.leader.isEmpty || d.electionSince != null;
     final (roleKey, roleReason) = d.roleOf(d.id);
-    final role = HordeRole.of(roleKey);
     final mission = d.activeMission;
+    // A mission may rename a task role (Beacon: `default` -> "Finder", orange).
+    final mRole = roleKey == 'standby' || roleKey == 'commander' ? null : mission?.role(roleKey);
+    final role = HordeRole.display(roleKey, label: mRole?.label, hue: mRole?.hue);
     final reason = d.leader.isEmpty
         ? 'Electing a leader…'
         : mission == null
@@ -193,6 +197,12 @@ class _DroneScreenState extends State<DroneScreen> {
         return [
           RoleMetric(fps(live['cam_fps10']), 'FPS SENT'),
           RoleMetric('${live['cam_skipped'] ?? 0}', 'STILL, SKIPPED'),
+        ];
+      case 'default' when d.activeMission?.id == 'beacon':
+        final heard = BleView.beacons.value;
+        return [
+          RoleMetric('${heard.length}', 'SOS HEARD'),
+          RoleMetric(heard.isEmpty ? '—' : '${heard.first.rssi.round()}', 'BEST DBM'),
         ];
       default:
         return [

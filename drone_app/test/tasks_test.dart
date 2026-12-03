@@ -160,7 +160,7 @@ void main() {
       Scheduler.step(mission: sweep, table: table, drones: [oppo], now: 0);
       final brain = table.all.firstWhere((t) => t.role == 'brain');
       expect(brain.status, 'pending');
-      expect(brain.reason, contains('none lends compute'));
+      expect(brain.reason, contains('does not lend compute'));
       expect(Scheduler.roles(table, 'sweep')['oppo']!.$1, 'eyes');
     });
 
@@ -185,6 +185,30 @@ void main() {
       Scheduler.step(mission: sweep, table: table, drones: [oppoCompute], now: 3.5);
       expect(brain.assigned, 'oppo');
       expect(brain.attempt, 2);
+    });
+  });
+
+  group('scheduler (Beacon)', () {
+    final beacon = lib['beacon']!;
+    final a73 = drone('a73', tools: {'ble.scan'}, consent: {'bluetooth': true});
+
+    test('a tool that keeps failing to start cools down instead of looping', () {
+      final table = TaskTable();
+      var now = 0.0;
+      for (var round = 0; round < 50; round++) {
+        Scheduler.step(mission: beacon, table: table, drones: [a73], now: now);
+        final t = table.all.where((t) => t.assigned == 'a73').firstOrNull;
+        if (t != null) table.fail(t, 'permission dialog open', now: now);
+        now += 0.1; // 50 fast ticks = 5 s
+      }
+      // Without the cooldown this made a new task every tick (seen on the A73).
+      expect(table.all.length, 1);
+      final t = table.all.single;
+      expect(t.status, 'pending');
+      expect(t.reason, contains('retrying in'));
+      // After the cooldown the drone gets the role again.
+      Scheduler.step(mission: beacon, table: table, drones: [a73], now: now + toolCooldownS);
+      expect(t.assigned, 'a73');
     });
   });
 

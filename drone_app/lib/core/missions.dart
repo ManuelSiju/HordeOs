@@ -35,10 +35,13 @@ class MissionRole {
 }
 
 class MissionAction {
-  MissionAction(this.id, this.label, this.style);
+  MissionAction(this.id, this.label, this.style, {this.isFinal = true});
   final String id;
   final String label;
   final String style; // primary | secondary
+
+  /// `final: false` in YAML: logged, but the Finding stays open (Beacon "Guide me").
+  final bool isFinal;
 }
 
 class MissionRule {
@@ -121,7 +124,9 @@ class Mission {
 
   List<MissionAction> get actions => [
         for (final a in (raw['actions'] as List? ?? const []))
-          if (a is Map) MissionAction('${a['id']}', '${a['label'] ?? a['id']}', '${a['style'] ?? 'secondary'}'),
+          if (a is Map)
+            MissionAction('${a['id']}', '${a['label'] ?? a['id']}', '${a['style'] ?? 'secondary'}',
+                isFinal: a['final'] != false),
       ];
 
   static Mission parse(String yamlText) {

@@ -45,6 +45,10 @@ class Finding {
   List<Object?>? box; // best box [label, conf, x, y, w, h] in permille
   int hits = 1;
 
+  /// Mission-specific display fields (section 9 vocabulary: who, battery, signal,
+  /// heard_by, place, location_age...). Strings, ints and bools only (signed JSON).
+  Map<String, Object?> fields = {};
+
   Map<String, Object?> toJson() => {
         'id': id,
         'mission': mission,
@@ -59,6 +63,7 @@ class Finding {
         'action_by': actionBy,
         'box': box,
         'hits': hits,
+        if (fields.isNotEmpty) 'fields': fields,
       };
 
   static Finding fromJson(Map<String, Object?> j) => Finding(
@@ -75,7 +80,9 @@ class Finding {
         status: '${j['status'] ?? 'new'}',
         actionBy: '${j['action_by'] ?? ''}',
         box: (j['box'] as List?)?.cast<Object?>(),
-      )..hits = (j['hits'] as num?)?.toInt() ?? 1;
+      )
+        ..hits = (j['hits'] as num?)?.toInt() ?? 1
+        ..fields = (j['fields'] as Map?)?.cast<String, Object?>() ?? {};
 }
 
 class FindingBook {
@@ -149,6 +156,18 @@ class FindingBook {
   }
 
   Finding? operator [](String id) => items.where((f) => f.id == id).firstOrNull;
+
+  /// One Finding per [key] (e.g. `sos:89033d59`): returns (finding, isNew).
+  (Finding, bool) upsertByKey(String key, Finding Function(String id) create) {
+    final f = items.where((x) => x.fields['key'] == key).firstOrNull;
+    if (f != null) return (f, false);
+    final n = create('f-${_next++}')..fields = {'key': key};
+    items.insert(0, n);
+    while (items.length > maxFindings) {
+      snaps.remove(items.removeLast().id);
+    }
+    return (n, true);
+  }
 
   List<Map<String, Object?>> toJson() => [for (final f in items) f.toJson()];
 

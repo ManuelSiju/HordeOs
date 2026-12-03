@@ -20,6 +20,9 @@ import io.flutter.plugin.common.MethodChannel
  * - log({level, text}): one event line under logcat tag "HordeOS" (`make logs`).
  * - bleAdvertise: "yes" | "no" | "off" | "none" | "unknown": can this phone send
  *   BLE advertisements (Beacon SOS)? Android only knows while Bluetooth is on.
+ * - sosStart({name, message}) / sosStop / sosMessage(text) / sosStatus: the SOS
+ *   foreground service (SosService.kt).
+ * - brightness(double): window brightness 0..1, -1 = system default.
  */
 class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) :
     MethodChannel.MethodCallHandler {
@@ -87,6 +90,41 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 result.success(true)
             }
             "bleAdvertise" -> result.success(bleAdvertise())
+            "bleEnable" -> {
+                try {
+                    activity.startActivity(android.content.Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                    result.success(true)
+                } catch (e: SecurityException) {
+                    result.success(false)
+                }
+            }
+            // Beacon SOS (SosService, a foreground service: survives the app being swiped away).
+            "sosStart" -> {
+                SosService.start(activity.applicationContext,
+                    call.argument<String>("name") ?: "", call.argument<String>("message") ?: "")
+                result.success(true)
+            }
+            "sosStop" -> {
+                SosService.stop(activity.applicationContext)
+                result.success(true)
+            }
+            "sosMessage" -> {
+                SosService.updateMessage(call.arguments as? String ?: "")
+                result.success(true)
+            }
+            "sosStatus" -> result.success(
+                if (SosService.running) SosService.status + mapOf("message" to SosService.message)
+                else mapOf("running" to false))
+            // SOS screen: low brightness saves battery (-1 = system default).
+            "brightness" -> {
+                val v = (call.arguments as? Double ?: -1.0).toFloat()
+                activity.runOnUiThread {
+                    val lp = activity.window.attributes
+                    lp.screenBrightness = v
+                    activity.window.attributes = lp
+                }
+                result.success(true)
+            }
             else -> result.notImplemented()
         }
     }

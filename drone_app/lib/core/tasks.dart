@@ -8,6 +8,7 @@
 
 const int defaultLeaseMs = 3000;
 const int maxAttempts = 3;
+const double toolCooldownS = 15; // a drone whose tool failed waits this long before getting that role again
 const double healthyResetS = 20; // running this long without trouble resets retries
 
 class Task {
@@ -96,6 +97,13 @@ class TaskChange {
 class TaskTable {
   final Map<String, Task> tasks = {};
   int _next = 1;
+
+  /// 'role|droneId' -> leader-local time until which that drone is not given
+  /// that role again: its tool just failed there (e.g. a permission dialog is
+  /// open, the camera is busy). Stops the fail -> new task -> fail loop.
+  final Map<String, double> cooldown = {};
+
+  bool coolingDown(String role, String drone, double now) => (cooldown['$role|$drone'] ?? 0) > now;
 
   Iterable<Task> get all => tasks.values;
   Task? operator [](String id) => tasks[id];
@@ -209,11 +217,12 @@ class TaskTable {
   /// A drone reported it cannot run the task. A tool error counts towards
   /// [maxAttempts]; an owner withdrawing consent ([counts] false) is not a
   /// failure: the task just goes back to pending for someone else.
-  void fail(Task t, String reason, {bool counts = true}) {
+  void fail(Task t, String reason, {bool counts = true, double? now}) {
     if (!counts) {
       unassign(t, reason);
       return;
     }
+    if (now != null && t.assigned.isNotEmpty) cooldown['${t.role}|${t.assigned}'] = now + toolCooldownS;
     t.retries += 1;
     if (t.retries >= maxAttempts) {
       t
@@ -225,7 +234,10 @@ class TaskTable {
     }
   }
 
-  void clear() => tasks.clear();
+  void clear() {
+    tasks.clear();
+    cooldown.clear();
+  }
 
   List<Map<String, Object?>> toJson() => [for (final t in tasks.values) t.toJson()];
 

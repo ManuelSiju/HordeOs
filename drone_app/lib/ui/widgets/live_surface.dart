@@ -1,13 +1,15 @@
 // LiveSurface: the role's live view on the Drone screen, picked by the mission's
 // `live_surface` value (CLAUDE.md section 9). Unknown values fall back to `none`.
-// Built: camera_boxes (Eyes), outbox (Gateway), `none` (idle / Relay "saving
-// power" / waiting for a task). face_boxes, sound_level, signal_finder and sos
-// arrive with their missions (M3) and fall back to `none` until then.
+// Built: camera_boxes (Eyes), signal_finder (Beacon rescuer), outbox (Gateway),
+// `none` (idle / Relay "saving power" / waiting for a task). `sos` is the SOS
+// phone's own screen (drone_sos.dart, no horde). face_boxes and sound_level fall
+// back to `none` (Seek / Ears not built).
 
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import 'camera_surface.dart';
+import 'signal_finder.dart';
 
 /// One line in the Gateway outbox: what, to where, and its state.
 typedef OutboxRow = ({String what, String to, String state});
@@ -46,6 +48,7 @@ class LiveSurface extends StatelessWidget {
     } else {
       child = switch (kind) {
         'camera_boxes' => CameraBoxesSurface(missionTitle: missionTitle ?? ''),
+        'signal_finder' => const SignalFinderSurface(),
         'outbox' => _Outbox(rows: outbox),
         _ => idle ?? _RoleIdle(role: role),
       };
