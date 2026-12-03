@@ -11,7 +11,7 @@ Status: ✅ pass · ❌ fail · ⏳ not tested yet · 🚧 not built yet.
 | M-1 | Leader app crashes / is force-stopped | Survivors elect a new leader within ~3 s of last contact, reason logged; old leader rejoins as follower on relaunch | `make failover-test RUNS=5` (A73 + Oppo) | ✅ 5/5, median 2738 ms (2 Dec) |
 | M-2 | Phone drops incoming UDP broadcast (Oppo A11k / ColorOS) | Still discovered: beacons are also unicast to seeds and known peers (D10) | Join the Oppo to a horde created on the A73; both list each other within ~2 s | ✅ (2 Dec) |
 | M-3 | Two phones start at once and both claim term 1 | Same-term conflict: lower-ranked leader steps down when it hears the better one | Seen before D10 fix; recheck by launching both within 1 s | ⏳ |
-| M-4 | Forged or replayed message | Dropped, counted as a security event, shown on the dashboard | `tools/rogue_sender.py` (M3) | ⏳ (Python cluster test passes) |
+| M-4 | Forged or replayed message from someone on the Wi-Fi without the key | Dropped, counted as a security event, shown on the dashboard ("Blocked msgs") and in the event log | `drone_py/.venv/bin/python tools/rogue_sender.py` (sniffs beacons, sends forged alert, captured beacon turned into an alert, exact replay; UDP + WebSocket) | ✅ A73 + Oppo: each +2 sig, +1 replay (3 Dec) |
 
 ## Tasks and migration (M2/M3)
 
