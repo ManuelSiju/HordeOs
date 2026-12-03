@@ -971,6 +971,7 @@ class Drone {
     final m = activeMission;
     if (m == null) return;
     if (task.tool == 'ble.scan') return _onSosResult(m, r, from, t);
+    if (task.tool == 'sms.send') return _onSmsResult(r, from, t);
     final inputs = (mission?['inputs'] as Map?)?.cast<String, Object?>() ?? const {};
     final res = findings.apply(
       mission: m,
@@ -1032,6 +1033,20 @@ class Drone {
         _sendAlert(f, sessions.values);
         onFinding?.call(f, isNew);
       }
+    }
+  }
+
+  /// Leader, Beacon mission: a Gateway sent (or opened) an SOS SMS.
+  void _onSmsResult(Map<String, Object?> r, String from, double t) {
+    for (final id in sos.applySms(from, r)) {
+      final f = findings.items.where((x) => x.fields['key'] == 'sos:$id').firstOrNull;
+      if (f == null) continue;
+      f.fields = sos.fields(sos.tracks[id]!, t, display);
+      final out = sos.tracks[id]!.smsSeq >= 0;
+      log('finding', 'SOS $id ${out ? 'is out of the horde' : 'still inside the horde'}: ${f.fields['delivered']}',
+          out ? 'alert' : 'warn');
+      _sendAlert(f, sessions.values);
+      onFinding?.call(f, false);
     }
   }
 

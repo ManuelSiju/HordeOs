@@ -76,7 +76,7 @@ class TaskRunner {
         log('Started ${t.tool} (${t.id} attempt ${t.attempt})', 'info');
         onAck(t);
       } catch (e) {
-        onFail(t, '${t.tool} failed to start: $e');
+        onFail(t, '${t.tool} failed to start: ${e is StateError ? e.message : e}');
       } finally {
         _starting.remove(key);
       }

@@ -1,0 +1,7 @@
+<!-- demo flavor only (sideloaded): the Gateway sends SOS SMS itself.
+     The store flavor never asks for SEND_SMS (Play policy); it opens a
+     pre-filled SMS for the owner to send instead. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.SEND_SMS"/>
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
+</manifest>

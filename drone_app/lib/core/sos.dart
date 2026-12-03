@@ -16,7 +16,8 @@ const double staleS = 15;
 
 String band(int rssi) => rssi >= nearDbm ? 'near' : (rssi >= closeDbm ? 'close' : 'far');
 
-String ageText(int s) => s < 90 ? '$s s old' : (s < 5400 ? '${(s / 60).round()} min old' : '${(s / 3600).round()} h old');
+String ageText(int s) =>
+    s < 90 ? '$s s old' : (s < 5400 ? '${(s / 60).round()} min old' : '${(s / 3600).round()} h old');
 
 class SosTrack {
   SosTrack(this.id, this.firstSeen);
@@ -29,6 +30,13 @@ class SosTrack {
   int recordSeq = -1;
   double contactAt = 0;
   String contactBy = '';
+  // Gateway delivery of the contact record (sms.send).
+  int smsSeq = -1;
+  String smsState = ''; // sent | opened
+  String smsBy = '';
+  String smsTo = ''; // masked number
+  String waitBy = ''; // Gateway that tried and could not send yet
+  String waitWhy = ''; // its reason (no SIM ready, no service...)
 }
 
 class SosFusion {
@@ -74,6 +82,34 @@ class SosFusion {
     return (changed, contacted);
   }
 
+  /// One `sms.send` result from a Gateway. Returns the SOS ids newly marked.
+  Set<String> applySms(String gateway, Map<String, Object?> r) {
+    final out = <String>{};
+    for (final e in (r['sms_wait'] as List? ?? const [])) {
+      if (e is! Map) continue;
+      final t = tracks['${e['id']}'];
+      final why = '${e['reason'] ?? ''}';
+      if (t == null || t.smsSeq >= 0 || (t.waitBy == gateway && t.waitWhy == why)) continue;
+      t
+        ..waitBy = gateway
+        ..waitWhy = why;
+      out.add(t.id);
+    }
+    for (final e in (r['sms'] as List? ?? const [])) {
+      if (e is! Map) continue;
+      final t = tracks['${e['id']}'];
+      final seq = (e['seq'] as num?)?.toInt() ?? -1;
+      if (t == null || seq <= t.smsSeq) continue; // unknown here (resent later) or already marked
+      t
+        ..smsSeq = seq
+        ..smsState = '${e['state']}'
+        ..smsBy = gateway
+        ..smsTo = '${e['to'] ?? ''}';
+      out.add(t.id);
+    }
+    return out;
+  }
+
   /// Finding fields (CLAUDE.md section 9 vocabulary) for one SOS, as display text.
   Map<String, Object?> fields(SosTrack t, double now, String Function(String id) name) {
     final live = [
@@ -84,10 +120,12 @@ class SosFusion {
     final rec = t.record;
     final fix = rec?['fix'];
     String place = 'no location from the SOS phone';
+    String map = '';
     String locAge = rec == null ? 'unknown until a rescuer reaches it' : 'no fix';
     if (fix is Map && fix['lat_e6'] is int && fix['lon_e6'] is int) {
       final lat = (fix['lat_e6'] as int) / 1e6, lon = (fix['lon_e6'] as int) / 1e6;
       place = '${lat.toStringAsFixed(5)}, ${lon.toStringAsFixed(5)} ±${fix['accuracy_m'] ?? '?'} m';
+      map = 'https://maps.google.com/?q=${lat.toStringAsFixed(5)},${lon.toStringAsFixed(5)}'; // for the SMS reader
       final age = ((fix['age_s'] as num?)?.toInt() ?? 0) + (now - t.contactAt).round();
       locAge = ageText(age);
     }
@@ -111,6 +149,17 @@ class SosFusion {
       'place': place,
       'location_age': locAge,
       'reached_by': rec == null ? '' : name(t.contactBy),
+      'map': map,
+      'sms_seq': t.smsSeq,
+      'delivered': t.smsSeq < 0
+          ? (rec == null
+                ? 'not yet: needs contact first'
+                : t.waitBy.isNotEmpty
+                ? 'not sent yet on ${name(t.waitBy)}: ${t.waitWhy}; retrying'
+                : 'waiting for a Gateway')
+          : t.smsState == 'opened'
+          ? 'SMS to ${t.smsTo} opened on ${name(t.smsBy)} (owner sends)'
+          : 'SMS sent to ${t.smsTo} by ${name(t.smsBy)}',
     };
   }
 }

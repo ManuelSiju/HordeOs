@@ -8,14 +8,15 @@ goal: Find phones sending SOS and relay it out
 keywords: [sos, trapped, signal, buried, stuck, beacon]
 priority: 2
 
-inputs:                         # optional: the mission works with none of them
-  - {key: sms_number, type: text, label: "Gateway sends SOS by SMS to (optional)"}
-  - {key: http_endpoint, type: text, label: "Also POST to URL when internet exists (optional)"}
+# No inputs: the Gateway's SMS number is set by that phone's owner (Consent
+# sheet, under Send SMS), because it is their SIM that sends.
+inputs: []
+privacy: "SOS phones are heard by Bluetooth. A rescuer reads the SOS only when close. The Gateway texts it out from its owner's SIM."
 
 roles:
   beacon:  {tools: [ble.advertise, sos.gatt], live_surface: sos, optional: true}  # the person in trouble: SOS button, not a horde task
   leader:  {tools: [ble.fuse], live_surface: none, optional: true}  # built into the leader: closest rescuer + rough zone
-  gateway: {tools: [sms.send, uplink.http], live_surface: outbox, optional: true}  # first tool = what the role needs; it also scans as a rescuer
+  gateway: {tools: [sms.send], live_surface: outbox, optional: true}  # phone with a SIM lending sms; it also scans as a rescuer (HTTP uplink: roadmap)
   default: {tools: [ble.scan], live_surface: signal_finder, label: Finder, hue: beacon}  # every drone lending Bluetooth = rescuer (relay is built in)
 
 rules:
@@ -26,7 +27,7 @@ finding:
   label: "SOS"
   evidence_image: false
   reference_image: false
-  fields: [who, battery, signal, heard_by, place, location_age, time]
+  fields: [who, battery, signal, heard_by, place, location_age, delivered, time]
 
 actions:
   - {id: guide, label: "Guide me", style: primary, final: false}  # opens the signal finder on this phone; card stays open

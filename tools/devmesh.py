@@ -200,14 +200,16 @@ def cmd_doctor(a):
 
 
 def pick_apk(d):
-    """The split APK matching the phone's preferred ABI, else the universal APK."""
-    for abi in d.abis():
-        apk = APK_DIR / f"app-{abi}-release.apk"
-        if apk.exists():
-            return apk, abi
-    fat = APK_DIR / "app-release.apk"
-    if fat.exists():
-        return fat, "universal"
+    """The split APK matching the phone's preferred ABI, else the universal APK.
+    Demo flavor first (what `make build` makes), then store, then unflavored."""
+    for flavor in ("-demo", "-store", ""):
+        for abi in d.abis():
+            apk = APK_DIR / f"app-{abi}{flavor}-release.apk"
+            if apk.exists():
+                return apk, abi
+        fat = APK_DIR / f"app{flavor}-release.apk"
+        if fat.exists():
+            return fat, "universal"
     raise Fail(f"No APK in {APK_DIR} for ABIs {d.abis()}. Run: make build")
 
 

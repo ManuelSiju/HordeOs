@@ -30,6 +30,17 @@ android {
         versionName = flutter.versionName
     }
 
+    // Two ways to ship (CLAUDE.md section 10):
+    // - demo: sideloaded for the hackathon; the Gateway sends SOS SMS directly
+    //   (SEND_SMS is declared only in src/demo/AndroidManifest.xml).
+    // - store: Play Store; no SEND_SMS, the Gateway opens a pre-filled SMS.
+    // pubspec.yaml sets demo as the default flavor for `flutter run/build`.
+    flavorDimensions += "dist"
+    productFlavors {
+        create("demo") { dimension = "dist" }
+        create("store") { dimension = "dist" }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

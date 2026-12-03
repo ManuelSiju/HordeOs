@@ -9,10 +9,10 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import 'camera_surface.dart';
+import '../../tools/sms_view.dart';
 import 'signal_finder.dart';
 
-/// One line in the Gateway outbox: what, to where, and its state.
-typedef OutboxRow = ({String what, String to, String state});
+export '../../tools/sms_view.dart' show OutboxRow;
 
 class LiveSurface extends StatelessWidget {
   const LiveSurface({
@@ -21,7 +21,6 @@ class LiveSurface extends StatelessWidget {
     required this.role,
     this.missionTitle,
     this.waiting = false,
-    this.outbox = const [],
     this.idle,
   });
 
@@ -31,9 +30,6 @@ class LiveSurface extends StatelessWidget {
 
   /// A mission runs but the leader has no task for this phone.
   final bool waiting;
-
-  /// Gateway messages (empty until a mission produces messages for outside).
-  final List<OutboxRow> outbox;
 
   /// What `none` shows on an idle phone: the horde, events...
   final Widget? idle;
@@ -49,7 +45,10 @@ class LiveSurface extends StatelessWidget {
       child = switch (kind) {
         'camera_boxes' => CameraBoxesSurface(missionTitle: missionTitle ?? ''),
         'signal_finder' => const SignalFinderSurface(),
-        'outbox' => _Outbox(rows: outbox),
+        'outbox' => ValueListenableBuilder<List<OutboxRow>>(
+            valueListenable: SmsView.outbox,
+            builder: (context, rows, _) => _Outbox(rows: rows),
+          ),
         _ => idle ?? _RoleIdle(role: role),
       };
     }
@@ -161,7 +160,7 @@ class _Outbox extends StatelessWidget {
                         Expanded(child: Text('${r.what} → ${r.to}', style: HordeType.body)),
                         Text(r.state,
                             style: HordeType.meta.copyWith(
-                                color: r.state == 'sent' ? HordeColors.ok : HordeColors.warn)),
+                                color: r.state == 'sent' || r.state == 'opened' ? HordeColors.ok : HordeColors.warn)),
                       ]),
                     ),
                 ]),

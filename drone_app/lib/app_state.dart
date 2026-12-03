@@ -9,9 +9,11 @@ import 'core/crypto.dart';
 import 'core/drone.dart';
 import 'core/missions.dart';
 import 'tools/ble_view.dart';
+import 'tools/sms_view.dart';
 import 'tools/tools.dart';
 import 'net/transport.dart';
 import 'platform/ble.dart';
+import 'platform/sms.dart';
 import 'platform/device_profile.dart';
 import 'platform/storage.dart';
 
@@ -99,6 +101,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> init() async {
     _storage = await Storage.open();
+    SmsView.number.value = _storage!.smsNumber;
     deviceName = _storage!.name ?? await defaultDeviceName();
     await refreshCheck();
     // SOS keeps running in its service when the app is closed: show it again.
@@ -240,12 +243,30 @@ class AppState extends ChangeNotifier {
 
   /// Gateway SMS destination (this phone only, never sent to the horde).
   String get smsNumber => _storage?.smsNumber ?? '';
-  void setSmsNumber(String v) => _storage?.smsNumber = v;
+  void setSmsNumber(String v) {
+    _storage?.smsNumber = v;
+    SmsView.number.value = v.trim(); // a running Gateway keeps its number; the next one uses this
+  }
 
   /// Consent sheet toggle: remembered on this phone, applied to the drone at once.
-  void setConsent(String key, bool on) {
+  /// Turning on Bluetooth or SMS asks Android's permission right here, where the
+  /// owner expects it (not later, while a task's 3 s lease is running). Denied =
+  /// the toggle stays off.
+  Future<void> setConsent(String key, bool on) async {
     final d = drone;
     if (d == null) return;
+    if (on && key == 'bluetooth') {
+      final missing = await Ble.ensurePermissions();
+      if (missing.isNotEmpty) {
+        d.log('consent', 'Bluetooth not lent: permission denied (${missing.join(', ')})', 'warn');
+        return;
+      }
+    }
+    if (on && key == 'sms' && !await Sms.ensurePermission()) {
+      d.log('consent', 'SMS not lent: permission denied', 'warn');
+      return;
+    }
+    if (drone != d) return; // left the horde while the dialog was open
     d.setConsent(key, on);
     _storage!.consent = Map.of(d.profile.consent);
     notifyListeners();

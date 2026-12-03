@@ -116,6 +116,15 @@ Future<void> keepScreenOn(bool on) async {
   } catch (_) {}
 }
 
+/// Android Back on the root screen: hide the app instead of closing it (closing
+/// the activity would stop this drone, and a leader would drop out of the horde).
+Future<void> moveToBack() async {
+  if (!isAndroid) return;
+  try {
+    await _system.invokeMethod('moveToBack');
+  } catch (_) {}
+}
+
 String b64(List<int> bytes) => base64Url.encode(bytes);
 List<int> unb64(String text) => base64Url.decode(text);
 

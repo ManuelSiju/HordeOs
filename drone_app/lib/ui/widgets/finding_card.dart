@@ -138,6 +138,7 @@ class _Fields extends StatelessWidget {
     'heard_by': 'Heard by',
     'place': 'Last location',
     'location_age': 'Location age',
+    'delivered': 'Sent out',
     'time': 'First heard',
     'confidence': 'Confidence',
     'source': 'Source',

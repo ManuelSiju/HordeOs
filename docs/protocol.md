@@ -79,13 +79,39 @@ so it is never assigned work; don't let it lead a mission horde).
 
 Later milestones add `frame`, `alert`, `consent`. `revoke`: see below.
 
+## Beacon mission: BLE and SOS (M3)
+
+Radio side (unauthenticated by design: anyone in trouble must be able to call for help):
+
+- **SOS advert** (SOS phone, foreground service): service UUID `6f8b0001-4a1c-4d6e-9c2a-7b3e5d1f0a11`;
+  scan response = manufacturer data `0xFFFF` with 8 bytes `[0x11, id×4, battery %, seq hi, seq lo]`.
+  `id` is random per SOS (not the drone id); `seq` bumps on every payload change. Advert mode by
+  battery: > 50 % low latency, 20–50 % balanced, < 20 % low power with 10 s on / 20 s off.
+- **GATT contact** (rescuer → SOS phone, when smoothed RSSI ≥ −80 dBm): read characteristic
+  `6f8b0002-…` = JSON `{"id","seq","message","name","battery","fix":{"lat_e6","lon_e6","accuracy_m","age_s"}}`
+  (ints only; `age_s` from elapsed-realtime, no wall clock); write characteristic `6f8b0003-…` =
+  the rescuer's name (the SOS phone shows "N rescuers reached you").
+
+Inside the horde everything is a normal signed `task.result`:
+
+| tool (role) | `result` |
+|---|---|
+| `ble.scan` (every drone lending `bluetooth`) | `{"beacons":[{"id","rssi","battery","seq","age_ms"}],"contacts":[{...GATT record,"by","rssi","held_s"}]}` ≤ 1 Hz; contact records are resent until the current leader's state shows `record_seq` ≥ theirs (store-and-forward; `held_s` = how long it waited) |
+| `sms.send` (Gateway: SIM + `sms` lent + a number in its Consent sheet) | `{"sms":[{"id","seq","state":"sent"\|"opened","to":"…210"}]}` resent until the leader's Finding shows `sms_seq` ≥ seq; `{"sms_wait":[{"id","reason"}]}` when it could not send yet (retries every 30 s) |
+
+The leader fuses them into one Finding per SOS (`fields.key = "sos:<id>"`, deduped by `(id, seq)`),
+with `who, battery, signal, heard_by, place, location_age, delivered, sms_seq, record_seq`.
+The phone number never leaves the Gateway phone; only its last 3 digits are shown.
+Build flavors: `demo` sends with SmsManager (SEND_SMS declared only there); `store` opens the SMS
+app pre-filled and reports `opened`.
+
 ## Manifest
 
 ```json
 {"id":"...","name":"Galaxy A73","platform":"android","tools":[],
  "hw":{"ram_gb":8,"cores":8,"camera":true,"mic":true,"gps":true},
  "live":{"battery":82,"charging":true,"thermal":"none","load_pct":20,"infer_ms":180,"link":80,"bench":"synthetic"},
- "consent":{"camera":false,"mic":false,"location":false,"compute":false,"internet":false,"share_frames":false},
+ "consent":{"camera":false,"mic":false,"location":false,"compute":false,"internet":false,"share_frames":false,"bluetooth":false,"sms":false},
  "leader_eligible":true}
 ```
 

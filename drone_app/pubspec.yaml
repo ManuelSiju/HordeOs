@@ -65,6 +65,7 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  default-flavor: demo   # Android: demo (sideload, direct SMS) | store (Play, pre-filled SMS)
   assets:
     - assets/dashboard/index.html
     - assets/models/     # efficientdet_lite0.tflite via `make models` (not committed) + labels.txt

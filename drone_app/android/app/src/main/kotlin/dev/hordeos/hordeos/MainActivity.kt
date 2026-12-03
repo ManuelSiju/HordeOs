@@ -9,5 +9,6 @@ class MainActivity : FlutterActivity() {
         SystemChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         FrameChannel(flutterEngine.dartExecutor.binaryMessenger)
         BleChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        SmsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 }

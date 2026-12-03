@@ -16,6 +16,7 @@ import io.flutter.plugin.common.MethodChannel
  * - acquireMulticastLock / releaseMulticastLock: without a MulticastLock many
  *   phones silently drop incoming UDP broadcast, so beacons never arrive.
  * - wifiRssi: signal strength in dBm (used for the link score), or null.
+ * - moveToBack: Back on the root screen hides the app (the drone keeps running).
  * - keepScreenOn(bool): some phones stop delivering broadcasts with the screen off.
  * - log({level, text}): one event line under logcat tag "HordeOS" (`make logs`).
  * - bleAdvertise: "yes" | "no" | "off" | "none" | "unknown": can this phone send
@@ -72,6 +73,7 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 // -127 means "not connected" on many devices.
                 result.success(if (rssi == null || rssi <= -127) null else rssi)
             }
+            "moveToBack" -> result.success(activity.moveTaskToBack(true))
             "keepScreenOn" -> {
                 val on = call.arguments as? Boolean ?: false
                 activity.runOnUiThread {

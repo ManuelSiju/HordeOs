@@ -7,6 +7,8 @@ import '../core/drone.dart';
 import 'ble_scan_tool.dart';
 import 'camera_tool.dart';
 import 'detector.dart';
+import '../platform/sms.dart';
+import 'sms_tool.dart';
 import 'vision_tool.dart';
 
 Detector? _detector; // one model per process, kept across horde joins
@@ -16,6 +18,11 @@ Future<void> registerTools(Drone drone) async {
   drone.runner.tools['camera.stream'] = (ctx) => CameraStreamTool.start(ctx, drone);
   // Beacon rescuer: every Android phone with Bluetooth LE can scan (needs consent `bluetooth`).
   drone.runner.tools['ble.scan'] = (ctx) => BleScanTool.start(ctx, drone);
+  // Beacon Gateway: only phones with a mobile radio offer SMS (needs consent `sms` + a number).
+  final sms = await Sms.info();
+  if (sms.telephony) drone.runner.tools['sms.send'] = (ctx) => SmsSendTool.start(ctx, drone);
+  drone.log('device', 'SMS: ${!sms.telephony ? 'no mobile radio' : '${sms.sim ? 'SIM ready' : 'no SIM ready'}, '
+      '${sms.direct ? 'sends directly (demo build)' : 'owner presses Send (store build)'}'}');
   try {
     final det = _detector ??= await Detector.load();
     final ms = await det.benchmark();

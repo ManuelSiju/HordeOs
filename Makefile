@@ -21,7 +21,7 @@ DEVMESH  := python3 tools/devmesh.py --pkg "$(PKG)" $(if $(DEV),--dev "$(DEV)")
 MODEL := $(APP_DIR)/assets/models/efficientdet_lite0.tflite
 MODEL_URL := https://storage.googleapis.com/download.tensorflow.org/models/tflite/task_library/object_detection/android/lite-model_efficientdet_lite0_detection_metadata_1.tflite
 
-.PHONY: help doctor models build install grant prep onboard launch stop logs wifi-adb ips dashboard \
+.PHONY: help doctor models build build-store install grant prep onboard launch stop logs wifi-adb ips dashboard \
         mirror record failover-test virtual test clean _pkg
 
 help: ## List every command (default)
@@ -43,8 +43,11 @@ $(MODEL):
 	@mkdir -p $(dir $(MODEL))
 	curl -fL --retry 3 -o $@ "$(MODEL_URL)"
 
-build: $(MODEL) ## Release APKs, one per ABI (drone_app/build/app/outputs/flutter-apk/)
-	cd $(APP_DIR) && flutter build apk --release --split-per-abi
+build: $(MODEL) ## Demo-flavor release APKs, one per ABI (direct SOS SMS; sideload)
+	cd $(APP_DIR) && flutter build apk --release --split-per-abi --flavor demo
+
+build-store: $(MODEL) ## Store-flavor release APKs (no SEND_SMS; Gateway opens a pre-filled SMS)
+	cd $(APP_DIR) && flutter build apk --release --split-per-abi --flavor store
 
 install: _pkg ## Install the APK matching each phone's ABI
 	@$(DEVMESH) install

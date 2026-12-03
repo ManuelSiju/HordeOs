@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'permissions.dart';
+
 const MethodChannel _system = MethodChannel('hordeos/system');
 const MethodChannel _ble = MethodChannel('hordeos/ble');
 const EventChannel _scan = EventChannel('hordeos/ble/scan');
@@ -34,17 +36,7 @@ BeaconSeen? parseAdvert(Map<Object?, Object?> e) {
 class Ble {
   /// Runtime permissions. Android 12+: the Bluetooth trio; older: location for
   /// scans. Location also gives the SOS its last fix. Returns what is missing.
-  // Android allows one permission request at a time ("A request for permissions
-  // is already running"): requests queue behind the one in flight.
-  static Future<void> _asking = Future.value();
-
-  static Future<List<String>> ensurePermissions({bool sos = false}) {
-    final f = _asking.then((_) => _ask(sos));
-    _asking = f.then((_) {}, onError: (_) {});
-    return f;
-  }
-
-  static Future<List<String>> _ask(bool sos) async {
+  static Future<List<String>> ensurePermissions({bool sos = false}) async {
     if (!bleAvailable) return ['bluetooth'];
     final wanted = <Permission>[
       Permission.bluetoothScan,
@@ -53,7 +45,7 @@ class Ble {
       Permission.locationWhenInUse,
       if (sos) Permission.notification,
     ];
-    final got = await wanted.request();
+    final got = await requestQueued(wanted);
     return [
       for (final e in got.entries)
         // Location / notification are nice to have; Bluetooth is required.
