@@ -47,6 +47,11 @@ def run(cmd, timeout=60, check=False):
     return p.returncode, out
 
 
+# Phones that must never be touched (CLAUDE.md section 3: the Galaxy M52 is a
+# personal phone). Matched as a prefix of ro.product.model.
+PERSONAL_MODELS = ("SM-M526",)
+
+
 class Device:
     def __init__(self, serial):
         self.serial = serial
@@ -138,7 +143,10 @@ def devices(dev=None):
     if dev:
         if dev not in ready:
             raise Fail(f"DEV={dev} is not a ready device. Ready: {', '.join(ready) or 'none'}")
-        return [Device(dev)]
+        d = Device(dev)
+        if d.model.startswith(PERSONAL_MODELS):
+            raise Fail(f"{d.tag} is the personal phone (Galaxy M52): never used")
+        return [d]
     if not ready:
         raise Fail("No Android device connected. Plug in a phone with USB debugging on "
                    "(Settings > Developer options), set USB mode to 'File transfer', accept the prompt, "
@@ -146,6 +154,9 @@ def devices(dev=None):
     by_hw = {}
     for serial in sorted(ready, key=lambda s: ":" in s):  # USB first
         d = Device(serial)
+        if d.model.startswith(PERSONAL_MODELS):
+            print(f"{d.tag}: personal phone (Galaxy M52): skipped, never used")
+            continue
         if d.hw_serial in by_hw:
             print(f"{d.tag}: same phone as {by_hw[d.hw_serial].serial}, using the USB connection")
             continue
@@ -479,6 +490,172 @@ def cmd_failover_test(a):
         sys.exit(1)
 
 
+# ----------------------------------------------------------------------------- demo reset
+# The demo cast (CLAUDE.md section 3), matched by ro.product.model prefix: name shown in
+# the horde and the consent preset (what the owner lends; everything else stays OFF).
+DEMO_CAST = [
+    ("SM-A736", "A73", {"compute": True}),                      # Leader + Brain (on a charger)
+    ("SM-G615", "J7 Max", {"compute": True, "camera": True}),   # Eyes, second Brain
+    ("CPH2083", "Oppo A11k", {"camera": True}),                 # Eyes
+    ("SM-G610", "J7 Prime", {"internet": True, "sms": True}),   # Gateway
+]
+PROVISION_PATH = "/sdcard/Android/data/{pkg}/files/provision.json"
+
+
+def cast_of(d):
+    for prefix, name, consent in DEMO_CAST:
+        if d.model.startswith(prefix):
+            return name, consent
+    return None, {}
+
+
+def join_string(key, peers):
+    """Same format as drone_py/hordeos_drone/crypto.py make_join_string (stdlib only here)."""
+    import base64
+    import hashlib
+    mesh = hashlib.sha256(key).hexdigest()[:8]
+    k = base64.urlsafe_b64encode(key).decode().rstrip("=")
+    return f"hordeos://join?m={mesh}&k={k}&p={','.join(peers)}"
+
+
+def push_provision(d, pkg, doc):
+    """Hand the app its setup through a file only adb (or the app) can write on modern
+    Android: the app's own external files folder. The app (demo flavor only) reads it
+    once at start and deletes it at once. The file holds the mesh key: it is written to
+    a private temp file here, pushed, and the temp file is deleted."""
+    import os
+    import tempfile
+    path = PROVISION_PATH.format(pkg=pkg)
+    d.shell(f"mkdir -p {path.rsplit('/', 1)[0]}")
+    fd, tmp = tempfile.mkstemp(prefix="hordeos-provision-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(doc, f)
+        code, out = d.adb("push", tmp, path)
+    finally:
+        os.unlink(tmp)
+    if code != 0:
+        raise Fail(f"{d.tag}: could not push the setup file: {out}")
+
+
+def api_state(port):
+    return http_json(f"http://127.0.0.1:{port}/api/state", timeout=1.0)
+
+
+def cmd_demo_reset(a):
+    import os
+    devs = devices(a.dev)
+    cast = {d.serial: cast_of(d) for d in devs}
+    lead = next((d for d in devs if cast[d.serial][0] == "A73"), None)
+    if lead is None:
+        lead = devs[0]
+        print(f"!! no Galaxy A73 connected: {lead.tag} creates the horde instead")
+    order = [lead] + [d for d in devs if d is not lead]
+    names = {d.serial: cast[d.serial][0] or d.model for d in devs}
+    for d in devs:
+        if cast[d.serial][0] is None:
+            print(f"!! {d.tag}: not in the demo cast: joins with nothing lent")
+
+    print("\n== 1/6 install the current build")
+    for d in order:
+        cmd_install(argparse.Namespace(pkg=a.pkg, dev=d.serial))
+    print("\n== 2/6 clear app state (horde, name, consent, ids)")
+    for d in order:
+        d.adb("shell", "am", "force-stop", a.pkg)
+        _, out = d.adb("shell", "pm", "clear", a.pkg)
+        print(f"{d.tag}: {out or 'cleared'}")
+    print("\n== 3/6 permissions + keep awake on USB")
+    for d in order:
+        cmd_grant(argparse.Namespace(pkg=a.pkg, dev=d.serial))
+        cmd_prep(argparse.Namespace(pkg=a.pkg, dev=d.serial))
+
+    print("\n== 4/6 one new horde, every phone seeded with every phone's IP")
+    ips = {}
+    for d in order:
+        iface, ip = d.wlan_ip()
+        if not ip:
+            raise Fail(f"{d.tag}: no Wi-Fi IP. Connect it to the horde Wi-Fi first.")
+        ips[d.serial] = ip
+    nets = {ip.rsplit(".", 1)[0] for ip in ips.values()}
+    if len(nets) > 1:
+        print(f"!! phones are on different subnets {sorted(nets)}: they may not see each other")
+    key = os.urandom(32)  # fresh mesh key; never printed (Invite sheet shows the code)
+    code = join_string(key, [f"{ips[d.serial]}:{CONTROL_PORT}" for d in order])
+    for d in order:
+        name, consent = cast[d.serial]
+        push_provision(d, a.pkg, {"v": 1, "join": code, "name": name or d.model, "consent": consent})
+        lent = ", ".join(k for k, v in consent.items() if v) or "nothing"
+        print(f"{d.tag}: setup pushed: name {names[d.serial]}, lends {lent}")
+    del key, code
+
+    print("\n== 5/6 start: the horde's first phone, then the others")
+    ports = {d.serial: forward(d) for d in order}
+    cmd_launch(argparse.Namespace(pkg=a.pkg, dev=lead.serial))
+    first = wait_for(lambda: (s := api_state(ports[lead.serial])) and s.get("leader") == s.get("me") and s, 25, 0.5)
+    if not first:
+        raise Fail(f"{lead.tag}: not leading 25 s after launch (is the app on the Join screen? "
+                   f"the setup file needs the demo build)")
+    print(f"{lead.tag}: leading {first.get('mesh_name', '')} (term {first.get('term')})")
+    for d in order[1:]:
+        cmd_launch(argparse.Namespace(pkg=a.pkg, dev=d.serial))
+    want = len(order)
+
+    def all_in():
+        states = {d.serial: api_state(ports[d.serial]) for d in order}
+        ok = all(s and s.get("leader") == first["me"] for s in states.values())
+        online = 1 + sum(1 for p in (states[lead.serial] or {}).get("peers", []) if p.get("status") == "alive")
+        return states if ok and online >= want else None
+
+    states = wait_for(all_in, 45, 1.0)
+
+    print("\n== 6/6 dashboard on the browser phone")
+    url = f"http://{ips[lead.serial]}:{CONTROL_PORT}"
+    browser = None
+    if a.browser:
+        browser = next((d for d in devs if a.browser in (d.serial, names[d.serial]) or d.model.startswith(a.browser)), None)
+        if browser is None:
+            print(f"!! BROWSER={a.browser} is not a connected phone (use a serial, a cast name or a model)")
+        else:
+            browser.adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", url)
+            print(f"{browser.tag}: opened {url}")
+    else:
+        print("(no BROWSER= given: open the URL below on the viewing phone)")
+
+    # ---- ready checklist
+    states = states or {d.serial: api_state(ports[d.serial]) for d in order}
+    print("\n================ READY CHECKLIST ================")
+    ready = True
+
+    def line(ok, text):
+        nonlocal ready
+        ready = ready and ok
+        print(f"[{'x' if ok else ' '}] {text}")
+
+    for d in order:
+        s = states.get(d.serial)
+        name, consent = cast[d.serial]
+        lent = sorted(k for k, v in consent.items() if v)
+        if s is None:
+            line(False, f"{names[d.serial]:<10} {d.model:<10} {ips[d.serial]:<15} app not answering")
+            continue
+        shown = sorted(k for k, v in (s.get("consent") or {}).items() if v)
+        in_horde = s.get("leader") == first["me"]
+        batt = f"{s.get('battery', '?')} %{' charging' if s.get('charging') else ''}"
+        line(in_horde and shown == lent,
+             f"{names[d.serial]:<10} {d.model:<10} {ips[d.serial]:<15} {'leader' if d is lead else 'in horde' if in_horde else 'NOT in horde':<12} "
+             f"lends {', '.join(shown) or 'nothing'}{'' if shown == lent else ' (expected ' + (', '.join(lent) or 'nothing') + ')'} · {batt}")
+    lead_state = states.get(lead.serial) or {}
+    if not lead_state.get("charging"):
+        print("[ ] A73 on a charger (charging + still = steadiest leader)")
+    line(bool(states and all(states.values())), f"{len(order)} phones online in one horde")
+    print(f"    Dashboard (any browser):   {url}")
+    print(f"    Console web app (iPhone):  {url}/app/")
+    print("    Manual: router internet OFF · iPhone on the same Wi-Fi · Bluetooth ON (Beacon) ·")
+    print("            Do Not Disturb ON · screen brightness up · recording: make record DEV=...")
+    print("=================================================")
+    if not ready:
+        sys.exit(1)
+
 # ----------------------------------------------------------------------------- main
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -493,6 +670,8 @@ def main():
     f.add_argument("--timeout", type=float, default=15.0, help="seconds to wait for a new leader")
     f.add_argument("--settle", type=float, default=5.0, help="seconds to wait between runs")
     f.add_argument("--watch", action="append", help="extra drone base URL to observe, e.g. http://127.0.0.1:7700")
+    r = sub.add_parser("demo-reset")
+    r.add_argument("--browser", default="", help="phone that opens the dashboard: serial, cast name (J7 Prime) or model")
     a = p.parse_args()
     if a.dev == "":
         a.dev = None

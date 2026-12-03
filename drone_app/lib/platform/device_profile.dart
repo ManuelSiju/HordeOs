@@ -190,3 +190,18 @@ Future<String> bleAdvertiseSupport() async {
     return 'unknown'; // web, Linux desktop
   }
 }
+
+/// `make demo-reset` setup pushed over adb (demo build only, read once and deleted
+/// by the native side): {"join": code, "name": ..., "consent": {key: bool}}. Null
+/// when there is none (always on web, desktop and the store build).
+Future<Map<String, Object?>?> takeProvision() async {
+  if (!isAndroid) return null;
+  try {
+    final text = await _system.invokeMethod<String>('takeProvision');
+    if (text == null) return null;
+    final doc = jsonDecode(text);
+    return doc is Map ? doc.cast<String, Object?>() : null;
+  } catch (_) {
+    return null;
+  }
+}

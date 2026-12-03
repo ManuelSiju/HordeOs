@@ -238,6 +238,21 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    final setup = await takeProvision();
+    if (setup != null && setup['join'] is String) {
+      // `make demo-reset` (USB, demo build): fresh state, this name, this consent preset.
+      final consent = setup['consent'];
+      _storage!.consent = {
+        if (consent is Map)
+          for (final e in consent.entries)
+            if (e.value == true) '${e.key}': true,
+      };
+      await join(setup['join'] as String, '${setup['name'] ?? deviceName}');
+      drone?.log('info', 'Set up by make demo-reset (USB): lends ${_storage!.consent.keys.join(', ')}');
+      await _applyFallCheck();
+      notifyListeners();
+      return;
+    }
     final saved = _storage!.horde;
     final fromLink = joinFromAddress();
     if (fromLink.isNotEmpty) {

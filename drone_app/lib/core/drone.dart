@@ -1733,6 +1733,13 @@ class Drone {
   Map<String, Object?> apiState() => {
         'me': id,
         'name': name,
+        'mesh_name': 'HORDE-${mesh.substring(0, 4).toUpperCase()}',
+        // For tools/devmesh.py (demo-reset checklist, soak): what this drone lends and its health.
+        'consent': profile.consent,
+        'battery': profile.live['battery'],
+        'charging': profile.live['charging'],
+        'tte_s': profile.live['tte_s'],
+        'role': roleOf(id).$1,
         'term': term,
         'leader': leader,
         'leader_name': leader.isEmpty ? '' : display(leader).replaceAll(' (me)', ''),

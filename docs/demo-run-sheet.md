@@ -19,15 +19,19 @@ it fails (fallback given).
 
 1. Wi-Fi: router with the WAN cable **unplugged** (film the unplugged cable once), or one
    phone's hotspot with mobile data off. All 5 devices on it.
-2. `make build && make onboard` with the 4 Android phones on USB, then `make wifi-adb` and
-   unplug (so `dumpsys` and logs still work while filming).
-3. Fresh horde just for the video: create it on the A73. The invite QR carries the key; don't
-   reuse this horde afterwards (or remove a drone to rotate the key).
+2. `make build`, then with the 4 Android phones on USB: `make demo-reset BROWSER="J7 Prime"`.
+   It installs the build, wipes app state, makes a fresh horde on the A73 (new key, never
+   printed), joins the others via their IPs, presets consent (A73: processing; J7 Max:
+   processing + camera; Oppo: camera; J7 Prime: internet + SMS; all else OFF), opens the
+   dashboard on the browser phone and prints a ready checklist (exit 1 if anything is off).
+   Then `make wifi-adb` and unplug (so `dumpsys` and logs still work while filming).
+3. The horde is fresh for the video. The invite QR carries the key; don't reuse this horde
+   afterwards (or remove a drone to rotate the key).
 4. Bluetooth ON on all four Androids; check each phone's log says `BLE advertising: yes`
    (`make logs DEV=…`).
-5. J7 Prime: Consent sheet → lend SMS, set the number to the **second phone you hold for filming
-   the received SMS** (not a stranger). A73 / J7 Max / Oppo: lend camera, processing,
-   Bluetooth, location as the cast table needs. Everything else stays OFF.
+5. J7 Prime (SMS already lent by demo-reset): set the number to the **second phone you hold for filming
+   the received SMS** (not a stranger). For Beacon, lend Bluetooth (and location) on the
+   rescuer phones in the Consent sheet; demo-reset does not preset them.
 6. iPhone: Safari open, Wi-Fi joined, Low Power Mode off, auto-lock "Never".
 7. Batteries > 60 % except where the beat sets them. A73 on its charger.
 8. Do not show: the M52 (personal phone, not used at all), the join code as text.

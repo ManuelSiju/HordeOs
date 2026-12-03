@@ -64,6 +64,27 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
     }
 
     /** What this phone has, for the manifest's `hw` (sensor list = what a mission can ask for). */
+    /**
+     * `make demo-reset` setup (tools/devmesh.py): a JSON file the laptop pushed over
+     * adb into this app's own external files folder (join code, name, consent preset).
+     * Read once and deleted at once. Demo flavor only (the sideloaded build that
+     * declares SEND_SMS): the Play Store build never takes a setup file, because it
+     * would preset consent without the owner touching the phone.
+     */
+    private fun takeProvision(): String? {
+        val demo = try {
+            val pi = activity.packageManager.getPackageInfo(activity.packageName, PackageManager.GET_PERMISSIONS)
+            pi.requestedPermissions?.contains(android.Manifest.permission.SEND_SMS) == true
+        } catch (_: Exception) {
+            false
+        }
+        val f = java.io.File(activity.getExternalFilesDir(null) ?: return null, "provision.json")
+        if (!f.exists()) return null
+        val text = try { f.readText() } catch (_: Exception) { null }
+        f.delete()
+        return if (demo && text != null && text.length < 4096) text else null
+    }
+
     private fun hardware(): Map<String, Any> {
         val pm = activity.packageManager
         val am = activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -114,6 +135,7 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
             }
             "moveToBack" -> result.success(activity.moveTaskToBack(true))
             "hardware" -> result.success(hardware())
+            "takeProvision" -> result.success(takeProvision())
             "webFile" -> {
                 // The Flutter web build (make webapp -> src/main/assets/webapp/), served at /app/.
                 val path = call.arguments as? String ?: ""

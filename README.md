@@ -84,6 +84,7 @@ Every target acts on all connected phones; add `DEV=<serial>` for one. Logic is 
 |---|---|
 | `make doctor` | flutter doctor, adb devices, model / Android / ABI / battery / Wi-Fi IP / app version per phone |
 | `make onboard` | build + install + grant + prep + launch (one command for a fresh phone) |
+| `make demo-reset BROWSER=…` | demo from scratch on every phone on USB: install, wipe app state, fresh horde on the A73, others join, consent preset per phone, dashboard opened on the browser phone, ready checklist (never prints the key; skips the personal M52) |
 | `make logs DEV=…` | logcat for tag `HordeOS` (every drone event) plus crashes |
 | `make ips` / `make dashboard` | each phone's Wi-Fi IP / its dashboard URL and whether the drone answers |
 | `make failover-test RUNS=5` | finds the leader phone, force-stops it, polls `GET /api/state` on the others every 100 ms, prints the failover ms, appends `metrics/failover.csv`, relaunches the old leader |
@@ -140,6 +141,10 @@ and `tests/gen_election_vectors.py`.
   which is why it asks "Are you OK?" for 30 s first.
 - The store flavor cannot send SMS itself (Play policy): the Gateway opens a pre-filled SMS for
   its owner to send. HTTP uplink for SOS is roadmap.
+- `make demo-reset` hands each phone a setup file over adb (join code, name, consent preset).
+  Only the sideloaded **demo** build reads it (once, then deletes it); the store build ignores
+  it, because it presets consent without the owner touching the phone. On Android ≤ 10 an app
+  with storage permission could plant such a file for the demo build.
 - Directed broadcast assumes /24 networks (Dart cannot read netmasks).
 - iPhone joins through the Flutter **web** build in Safari. A native iOS app is roadmap
   (needs a Mac to build).
