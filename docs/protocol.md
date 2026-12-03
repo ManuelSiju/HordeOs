@@ -77,7 +77,7 @@ Lease deadlines are leader-local monotonic times and never sent; a new leader gi
 adopted lease one fresh period. The Python drone ignores these types in M2 (it offers no tools,
 so it is never assigned work; don't let it lead a mission horde).
 
-Later milestones add `frame`, `alert`, `consent`, `revoke`.
+Later milestones add `frame`, `alert`, `consent`. `revoke`: see below.
 
 ## Manifest
 
@@ -92,6 +92,29 @@ Later milestones add `frame`, `alert`, `consent`, `revoke`.
 `platform` ∈ `android`, `linux`, `web`, `python`, `esp32`. `thermal` ∈ `none`, `light`, `moderate`,
 `severe`, `critical`, `emergency`, `shutdown`. `link` is a self-reported 0–100 link quality.
 `bench` says how `infer_ms` was measured (`synthetic` until a real model runs).
+`kx` (Flutter drones): the drone's X25519 public key, base64url without padding, for revoke
+key rotation. Made fresh at every start; signed like the rest of the manifest.
+
+## Revoke and key rotation (M3)
+
+1. Any member's Console asks the leader: `revoke` `{"drone": "<id>"}`.
+2. The leader makes a new 256-bit mesh key. For every non-dead peer with a `kx` it computes
+   `wrap = HKDF-SHA256(X25519(leader, peer), info="hordeos-rekey-v1|<old mesh id>|<peer id>")`
+   and seals the new key: `box = ChaCha20-Poly1305(wrap, new key)` →
+   `{"n": nonce, "c": ciphertext, "m": mac}` (base64url).
+3. The leader sends the removed drone `revoke` `{"drone", "by"}` (a well-behaved app leaves and
+   shows "removed by …"), then everyone else, signed with the OLD key:
+   `revoke` `{"drone", "by", "kx": "<leader X25519 public>", "keys": {"<peer id>": box, ...}}`.
+4. Each follower opens its own box and switches; the leader switches 300 ms later. For 2 s
+   after a switch, messages under the old key are still accepted (in flight), except from the
+   removed drone (`Drop(revoked)`); the leader also accepts the new key during its 300 ms wait.
+5. The mesh id changes with the key (HORDE-9043 → HORDE-09A5), old invites stop working, the
+   removed drone's messages fail the HMAC (`Drop(sig)`), its tasks move away ("removed from the
+   horde").
+
+Drones without `kx` (Python, ESP32) get no box and drop out on rotation (logged as "not
+re-keyed"). A member that could rewrite `kx` values in flight before the revoke (it knew the
+old key) could learn the new key: per-device keys from the start are roadmap.
 
 ## Election (M1)
 

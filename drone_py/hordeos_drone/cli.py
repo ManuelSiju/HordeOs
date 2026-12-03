@@ -47,6 +47,9 @@ def parse_args(argv):
     p.add_argument("--home", type=pathlib.Path, default=DEFAULT_HOME, help="config dir (identity + mesh key)")
     p.add_argument("--dashboard", type=pathlib.Path, default=None, help="dashboard index.html to serve")
     p.add_argument("--quiet", action="store_true", help="hide peer discovery lines")
+    p.add_argument("--leader", action="store_true",
+                   help="let this (single) drone lead. Off by default: the Python drone runs no "
+                        "missions, so phones lead; --virtual clusters are always eligible")
     return p.parse_args(argv)
 
 
@@ -71,6 +74,8 @@ def resolve_mesh(args) -> tuple[bytes, list[str]]:
 async def run_single(args, key, seeds):
     drone_id, boot = load_identity(args.home)
     profile = SystemProfile(args.name)
+    # Phones lead: a Python leader could not schedule missions or rotate keys.
+    profile.leader_eligible = args.leader or args.create
     hub = UdpHub(use_udp=not args.no_udp)
     await hub.start()
     drone = Drone(key=key, drone_id=drone_id, profile=profile, hub=hub, port=args.port, boot_count=boot,

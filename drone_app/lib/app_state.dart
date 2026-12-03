@@ -1,5 +1,7 @@
 // App state: owns the Drone while this device is in a horde. The UI listens to it.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
@@ -37,6 +39,9 @@ class AppState extends ChangeNotifier {
 
   /// Latest new Finding (any priority), for a toast on the Drone screen.
   final ValueNotifier<String?> newFinding = ValueNotifier(null);
+
+  /// Shown on the Join screen after another member removed this phone.
+  String removedNotice = '';
 
   /// Short display name for the horde, from the mesh id: "HORDE-9043".
   String get hordeName => drone == null ? '' : 'HORDE-${drone!.mesh.substring(0, 4).toUpperCase()}';
@@ -78,6 +83,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> join(String joinString, String name) async {
     _setName(name);
+    removedNotice = '';
     final JoinInfo info;
     try {
       info = parseJoinString(joinString);
@@ -128,6 +134,13 @@ class AppState extends ChangeNotifier {
       onNewId: _storage!.saveId,
     )
       ..onLog = platformLog
+      // Revoke rotated the key: remember the new one (old invites stop working).
+      ..onRekey = ((k) => _storage!.saveHorde(k, seeds))
+      // Removed from the horde by another member: leave and say why.
+      ..onRemoved = ((by) {
+        removedNotice = 'This phone was removed from the horde by $by.';
+        unawaited(leave());
+      })
       ..missions = await loadMissions()
       ..onFinding = (f, isNew) {
         if (!isNew) return;

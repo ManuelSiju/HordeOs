@@ -25,6 +25,7 @@ import 'findings.dart';
 import 'missions.dart';
 import 'peers.dart';
 import 'profile.dart';
+import 'rekey.dart';
 import 'replay.dart';
 import 'runner.dart';
 import 'scheduler.dart';
@@ -57,8 +58,26 @@ class Drone {
         seeds = List.of(seeds),
         events = EventLog(onEvent: onEvent);
 
-  final List<int> key;
-  final String mesh;
+  /// The shared mesh key and its public id. They change when a drone is
+  /// removed (revoke rotates the key, see rekey.dart).
+  List<int> key;
+  String mesh;
+
+  /// X25519 key pair for revoke key rotation; public half in the manifest (`kx`).
+  KeyExchange? kx;
+
+  /// Other keys accepted for a short time around a key change: the old key
+  /// (messages still in flight) and, on the leader, the new one before it
+  /// switches. (key, mesh id, until).
+  final List<(List<int>, String, double)> _altKeys = [];
+  final Set<String> revoked = {}; // drones removed from the horde (by id)
+  bool _rekeying = false;
+
+  /// Persist a new mesh key after a revoke.
+  void Function(List<int> newKey)? onRekey;
+
+  /// This drone was removed from the horde (by whom). The app leaves.
+  void Function(String by)? onRemoved;
   String id;
   final Profile profile;
   final Transport transport;
@@ -91,8 +110,9 @@ class Drone {
   int? lastMigrationMs;
   String lastMigration = '';
 
-  /// Drones that said goodbye (`leave`): when. Cleared when they are heard again.
-  final Map<String, double> _leftAt = {};
+  /// Drones that said goodbye (`leave`) or were removed: (when, why). Cleared
+  /// when they are heard again.
+  final Map<String, (double, String)> _leftAt = {};
   double? _leaderLeftAt;
 
   double? electionSince = 0; // starts "in election" at boot
@@ -148,7 +168,10 @@ class Drone {
 
   Map<String, Object?> manifest() {
     profile.tools = runner.tools.keys.toList()..sort();
-    return profile.manifest(id);
+    final m = profile.manifest(id);
+    final x = kx;
+    if (x != null) m['kx'] = x.publicB64;
+    return m;
   }
 
   /// Tools a drone offers (ours from the runner, peers from their manifests).
@@ -186,6 +209,7 @@ class Drone {
 
   // --------------------------------------------------------------- lifecycle
   Future<void> start() async {
+    kx ??= await KeyExchange.create(); // before the first beacon: it goes in the manifest
     running = true;
     if (transport.canServe) {
       await transport.startServer(
@@ -241,7 +265,7 @@ class Drone {
   /// Verify a message. Returns the envelope or null (and counts the drop).
   Map<String, dynamic>? open(String raw, String ip, String channel) {
     try {
-      final env = openEnvelope(key, mesh, raw);
+      final env = _openAnyKey(raw);
       if (env['from'] == id) {
         _onOwnId(env, ip);
         return null;
@@ -251,6 +275,28 @@ class Drone {
     } on Drop catch (d) {
       _reject(d, ip, channel);
       return null;
+    }
+  }
+
+  /// Verify with the current key; around a key change also with the old (or,
+  /// on the leader, the next) key for a short grace period.
+  Map<String, dynamic> _openAnyKey(String raw) {
+    try {
+      return openEnvelope(key, mesh, raw);
+    } on Drop catch (d) {
+      if (d.reason != 'sig') rethrow;
+      final t = now();
+      _altKeys.removeWhere((k) => t > k.$3);
+      for (final (k, m, _) in _altKeys) {
+        try {
+          final env = openEnvelope(k, m, raw);
+          if (revoked.contains(env['from'])) throw Drop('revoked', 'old key, removed drone');
+          return env;
+        } on Drop catch (e) {
+          if (e.reason == 'revoked') rethrow;
+        }
+      }
+      rethrow;
     }
   }
 
@@ -340,6 +386,13 @@ class Drone {
         if (env['from'] == leader) _onAlert(_body(env));
       case 'task.assign':
         _onAssign(_body(env), env['from'] as String);
+      case 'revoke':
+        // Leader: a Console asks to remove a drone. Follower: the leader did it.
+        if (isLeader) {
+          unawaited(_removeDrone('${_body(env)['drone']}', env['from'] as String));
+        } else if (env['from'] == leader) {
+          unawaited(_onRevoke(_body(env)));
+        }
     }
   }
 
@@ -375,7 +428,7 @@ class Drone {
     log('peer', '${display(sender)} left: ${_body(env)['reason'] ?? ''}');
     final t = now();
     peers.markGone(sender, t);
-    _leftAt[sender] = t;
+    if (!revoked.contains(sender)) _leftAt[sender] = (t, 'left the horde');
     sessions.remove(sender)?.close();
     if (sender == leader && !isLeader) {
       // Start the election now, not in 3 s. Failover is measured from the goodbye.
@@ -389,7 +442,7 @@ class Drone {
   (double, String)? _lost(String droneId, double t) {
     if (droneId == id || droneId.isEmpty) return null;
     final left = _leftAt[droneId];
-    if (left != null) return (left, 'left the horde');
+    if (left != null) return left;
     final p = peers[droneId];
     if (p == null) return (t, 'not in the peer table');
     if (p.status(t) == 'alive') return null;
@@ -403,6 +456,11 @@ class Drone {
     if (lostAt == null) return;
     final ms = ((t - lostAt) * 1000).round();
     final from = display(task.movedFrom);
+    if (ms > 30000 || task.assigned == task.movedFrom) {
+      // Waited for a drone (or the same one came back): not a migration time.
+      task.lostAt = null;
+      return;
+    }
     lastMigrationMs = ms;
     lastMigration = '${task.tool} $from → $who';
     if (first) {
@@ -590,6 +648,108 @@ class Drone {
     }
   }
 
+
+  // ------------------------------------------------------------- revoke
+  /// Console: remove a drone from the horde (the leader rotates the key).
+  void requestRemove(String droneId) {
+    if (isLeader) {
+      unawaited(_removeDrone(droneId, id));
+    } else if (link != null) {
+      link!.send(seal('revoke', {'drone': droneId}));
+    } else {
+      log('security', 'No leader link: remove not sent', 'warn');
+    }
+  }
+
+  /// Leader: new mesh key for everyone except [target], each copy sealed for
+  /// one drone (rekey.dart). Then switch, and move the target's tasks away.
+  Future<void> _removeDrone(String target, String by) async {
+    final x = kx;
+    if (target.isEmpty || x == null || _rekeying) return;
+    if (target == id) {
+      log('security', "The leader can't remove itself: leave on this phone instead", 'warn');
+      return;
+    }
+    _rekeying = true;
+    try {
+      final who = display(target), byName = display(by);
+      final t = now();
+      final newK = newKey();
+      final boxes = <String, Object?>{};
+      final notKeyed = <String>[];
+      for (final p in peers.peers.values) {
+        if (p.id == target || p.status(t) == 'dead') continue;
+        final their = p.manifest['kx'];
+        if (their is String && their.isNotEmpty) {
+          boxes[p.id] = await x.wrap(their, newK, '$mesh|${p.id}');
+        } else {
+          notKeyed.add(p.name);
+        }
+      }
+      // Accept the new key from drones that switch before we do.
+      _altKeys.add((newK, meshId(newK), now() + 5));
+      // A well-behaved app leaves when told; a rogue one is locked out by the new key anyway.
+      sessions[target]?.send(seal('revoke', {'drone': target, 'by': by}));
+      final raw = seal('revoke', {'drone': target, 'by': by, 'kx': x.publicB64, 'keys': boxes});
+      for (final e in sessions.entries) {
+        if (e.key != target) e.value.send(raw);
+      }
+      revoked.add(target);
+      _leftAt[target] = (t, 'removed from the horde');
+      await sessions.remove(target)?.close();
+      // Give the followers a moment to open their box, then switch ourselves.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      _switchKey(newK,
+          'removed $who (by $byName); ${boxes.length} drone${boxes.length == 1 ? '' : 's'} got the new key'
+          '${notKeyed.isEmpty ? '' : '; not re-keyed (no key exchange): ${notKeyed.join(', ')}'}');
+      peers.markGone(target, now());
+      _schedule(now());
+    } finally {
+      _rekeying = false;
+    }
+  }
+
+  /// Follower: the leader removed a drone. Open our box and switch keys.
+  Future<void> _onRevoke(Map<String, dynamic> body) async {
+    final target = '${body['drone']}';
+    final by = display('${body['by']}');
+    if (target == id) {
+      log('security', 'This phone was removed from the horde by $by', 'alert');
+      onRemoved?.call(by);
+      return;
+    }
+    final who = display(target);
+    revoked.add(target);
+    _leftAt[target] = (now(), 'removed from the horde');
+    peers.markGone(target, now());
+    final boxes = body['keys'];
+    final mine = boxes is Map ? boxes[id] : null;
+    final x = kx;
+    if (mine is! Map || x == null) {
+      log('security', '$who was removed, but this drone got no new key: rejoin with a new invite', 'alert');
+      return;
+    }
+    try {
+      final k = await x.unwrap('${body['kx']}', mine.cast<String, Object?>(), '$mesh|$id');
+      _switchKey(k, 'removed $who (by $by)');
+    } catch (e) {
+      log('security', 'Could not open the new key from the leader: $e', 'alert');
+    }
+  }
+
+  void _switchKey(List<int> newK, String why) {
+    final oldName = mesh;
+    _altKeys
+      ..removeWhere((k) => meshId(k.$1) == meshId(newK))
+      ..add((key, mesh, now() + 2)); // messages still in flight under the old key
+    key = newK;
+    mesh = meshId(newK);
+    log('security',
+        'New horde key: HORDE-${oldName.substring(0, 4).toUpperCase()} → HORDE-${mesh.substring(0, 4).toUpperCase()}: $why',
+        'warn');
+    onRekey?.call(newK);
+    onChange?.call();
+  }
 
   // ------------------------------------------------------ missions and tasks
   /// Commander: start a mission (from the Console / Mission launcher).

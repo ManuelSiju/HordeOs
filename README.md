@@ -103,8 +103,10 @@ and `tests/gen_election_vectors.py`.
 
 ## Limits (stated, not hidden)
 
-- Shared mesh key: a compromised member can sign messages until revoked (revoke + key
-  rotation is M3; per-device keys are roadmap).
+- Shared mesh key: a compromised member can sign messages until it is removed (Console →
+  tap a phone → Remove rotates the key, see docs/protocol.md). It could also have tampered
+  with key-exchange values before the removal; per-device keys are roadmap. Python/ESP32
+  drones can't be re-keyed and drop out on rotation.
 - The dashboard feed (`/view`) is read-only and unsigned: anyone on the same Wi-Fi can
   watch mesh state (no camera frames or snapshots are ever sent on it).
 - The benchmark is synthetic (hashing) until a real model runs in M2; it is labelled

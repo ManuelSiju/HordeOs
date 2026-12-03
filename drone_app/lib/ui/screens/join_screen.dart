@@ -58,6 +58,12 @@ class _JoinScreenState extends State<JoinScreen> {
             const SizedBox(height: 6),
             Text('Lend sensors or processing. Works with zero internet.', style: HordeType.bodyMuted),
             const SizedBox(height: 20),
+            if (app.removedNotice.isNotEmpty) ...[
+              Text(app.removedNotice, style: HordeType.body.copyWith(color: HordeColors.warn)),
+              const SizedBox(height: 4),
+              Text('The horde has a new key. Ask for a new invite to join again.', style: HordeType.bodyMuted),
+              const SizedBox(height: 16),
+            ],
             _DeviceCheckCard(check: app.check),
             const SizedBox(height: 20),
             ShadInput(controller: _name, placeholder: const Text("This phone's name")),

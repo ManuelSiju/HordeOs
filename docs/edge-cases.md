@@ -13,6 +13,15 @@ Status: ✅ pass · ❌ fail · ⏳ not tested yet · 🚧 not built yet.
 | M-3 | Two phones start at once and both claim term 1 | Same-term conflict: lower-ranked leader steps down when it hears the better one | Seen before D10 fix; recheck by launching both within 1 s | ⏳ |
 | M-4 | Forged or replayed message from someone on the Wi-Fi without the key | Dropped, counted as a security event, shown on the dashboard ("Blocked msgs") and in the event log | `drone_py/.venv/bin/python tools/rogue_sender.py` (sniffs beacons, sends forged alert, captured beacon turned into an alert, exact replay; UDP + WebSocket) | ✅ A73 + Oppo: each +2 sig, +1 replay (3 Dec) |
 
+## Security (M3)
+
+| # | Case | Expected behaviour | How to test | Status |
+|---|---|---|---|---|
+| S-1 | Member removed from the Console | New key for every other drone (sealed per drone, X25519 + ChaCha20-Poly1305), removed phone shows "removed by …" and leaves, its tasks move away | Console → tap phone → Remove | ✅ A73 removed Oppo; HORDE-9043 → HORDE-09A5 (3 Dec) |
+| S-2 | Removed drone keeps sending (ignores the notice) | Rejected: `revoked` during the 2 s grace, then `sig` | Remove the Python drone (it ignores `revoke`) | ✅ (3 Dec) |
+| S-3 | Remaining phones get the new key | Followers switch without leaving; horde keeps running | A73 + Oppo + laptop, remove laptop | ✅ Oppo re-keyed, 2 online (3 Dec) |
+| S-4 | Someone joins with an old invite | Every message rejected (`sig`), never joins | Join the Oppo with the pre-rotation code | ✅ 12 sig drops, not listed (3 Dec) |
+
 ## Tasks and migration (M2/M3)
 
 Times are leader-measured: from when the lost drone was last heard (or said goodbye) to the first detection result from the new Brain (`last_migration_ms`, "Task moved" tile). Sweep with the Oppo A11k as Eyes.

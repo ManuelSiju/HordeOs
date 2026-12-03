@@ -89,7 +89,13 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
         mainAxisSpacing: 6,
         crossAxisSpacing: 6,
         childAspectRatio: 1.05,
-        children: [for (final r in rows) PhoneNode(row: r, compact: true)],
+        children: [
+          for (final r in rows)
+            GestureDetector(
+              onTap: r['self'] == true ? null : () => _confirmRemove(context, d, r),
+              child: PhoneNode(row: r, compact: true),
+            ),
+        ],
       ),
     );
     final metrics = _metrics(d);
@@ -111,6 +117,28 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
         ]),
       ),
     );
+  }
+
+  /// Tap a phone -> confirm -> the leader removes it and rotates the horde key.
+  Future<void> _confirmRemove(BuildContext context, Drone d, Map<String, Object?> r) async {
+    final name = '${r['name']}';
+    final isLeader = r['role'] == 'leader';
+    final ok = await showShadDialog<bool>(
+      context: context,
+      builder: (ctx) => ShadDialog.alert(
+        title: Text('Remove $name?'),
+        description: Text(isLeader
+            ? "$name is leading the horde and can't be removed. Leave on that phone instead."
+            : 'Every other phone gets a new horde key; $name keeps only the old one, '
+                'so everything it sends is rejected. Old invites stop working.'),
+        actions: [
+          ShadButton.outline(child: const Text('Cancel'), onPressed: () => Navigator.of(ctx).pop(false)),
+          if (!isLeader)
+            ShadButton.destructive(child: const Text('Remove'), onPressed: () => Navigator.of(ctx).pop(true)),
+        ],
+      ),
+    );
+    if (ok == true) d.requestRemove('${r['id']}');
   }
 
   Widget _metrics(Drone d) {
