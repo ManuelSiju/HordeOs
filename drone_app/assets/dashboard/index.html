@@ -223,7 +223,10 @@ function render(v) {
   const mi = v.mission_info;
   $("mission").textContent = mi ? mi.title.toUpperCase() : "NO MISSION";
   $("mission").classList.toggle("on", !!mi);
-  $("sub").textContent = m.online + " device" + (m.online === 1 ? "" : "s") + " · self-healing · via " + v.name;
+  // Other hordes on the same Wi-Fi are not attacks: shown here, not in "Blocked" (D14).
+  const oh = m.other_hordes || 0;
+  $("sub").textContent = m.online + " device" + (m.online === 1 ? "" : "s") + " · self-healing · via " + v.name +
+    (oh > 0 ? " · " + oh + " other horde" + (oh === 1 ? "" : "s") + " nearby" : "");
   $("term").textContent = "term " + m.term;
 
   $("tOnline").textContent = m.online;

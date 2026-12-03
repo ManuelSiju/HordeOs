@@ -298,7 +298,11 @@ class Drone {
       checkFresh(env, replay: replay, currentTerm: term);
       return env;
     } on Drop catch (d) {
-      _reject(d, ip, channel);
+      if (d.reason == 'mesh') {
+        _otherHorde(raw, ip); // not ours, not an attack: no Blocked count
+      } else {
+        _reject(d, ip, channel);
+      }
       return null;
     }
   }
@@ -309,7 +313,7 @@ class Drone {
     try {
       return openEnvelope(key, mesh, raw);
     } on Drop catch (d) {
-      if (d.reason != 'sig') rethrow;
+      if (d.reason != 'sig' && d.reason != 'mesh') rethrow;
       final t = now();
       _altKeys.removeWhere((k) => t > k.$3);
       for (final (k, m, _) in _altKeys) {
@@ -321,7 +325,34 @@ class Drone {
           if (e.reason == 'revoked') rethrow;
         }
       }
+      // Our own horde's key before a rotation: a removed drone or an old invite.
+      if (d.reason == 'mesh' && retiredMeshes.contains(wireMesh(raw))) throw Drop('oldkey', d.detail);
       rethrow;
+    }
+  }
+
+  /// Mesh ids of our own horde before key rotations: still a security drop.
+  final Set<String> retiredMeshes = {};
+
+  /// Other hordes on the same Wi-Fi (mesh id -> last heard, monotonic s). Not an
+  /// attack: their messages are dropped silently, before any HMAC (CLAUDE.md D14).
+  final Map<String, double> _otherHordes = {};
+
+  /// How many other hordes were heard in the last 30 s.
+  int get otherHordes {
+    final t = now();
+    _otherHordes.removeWhere((_, at) => t - at > 30);
+    return _otherHordes.length;
+  }
+
+  void _otherHorde(String raw, String ip) {
+    final m = wireMesh(raw) ?? '?';
+    final isNew = !_otherHordes.containsKey(m);
+    _otherHordes[m] = now();
+    if (isNew) {
+      log('peer', 'Another horde nearby (HORDE-${m.length >= 4 ? m.substring(0, 4).toUpperCase() : m}, $ip): '
+          'ignoring its messages');
+      onChange?.call();
     }
   }
 
@@ -770,6 +801,7 @@ class Drone {
       ..removeWhere((k) => meshId(k.$1) == meshId(newK))
       ..add((key, mesh, now() + 2)); // messages still in flight under the old key
     key = newK;
+    retiredMeshes.add(oldName);
     mesh = meshId(newK);
     log('security',
         'New horde key: HORDE-${oldName.substring(0, 4).toUpperCase()} → HORDE-${mesh.substring(0, 4).toUpperCase()}: $why',
@@ -1503,6 +1535,7 @@ class Drone {
         'online': online,
         'rejected': rejected.values.fold<int>(0, (a, b) => a + b),
         'rejected_by': rejected,
+        'other_hordes': otherHordes, // same Wi-Fi, different horde: ignored, not counted as attacks
         'last_failover_ms': lastFailoverMs,
         'last_migration_ms': lastMigrationMs,
         'last_migration': lastMigration,

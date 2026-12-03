@@ -52,7 +52,14 @@ def make_app(drone) -> web.Application:
         try:
             while not ws.closed:
                 await ws.send_str(json.dumps(drone.view()))
-                await asyncio.sleep(1)
+                # Wait 1 s by reading, not sleeping: reading is how aiohttp
+                # answers the browser's close frame (else closing hangs 10 s).
+                try:
+                    msg = await ws.receive(timeout=1)
+                    if msg.type in (web.WSMsgType.CLOSE, web.WSMsgType.CLOSING, web.WSMsgType.CLOSED):
+                        break
+                except asyncio.TimeoutError:
+                    pass
         except (ConnectionError, RuntimeError):
             pass
         return ws

@@ -41,12 +41,18 @@ Receiver, in this order (first failure = drop + security event with that reason)
 
 1. `size` — wire ≤ 65 536 bytes
 2. `format` — ends with `,"sig":"<64 hex>"}`
-3. `sig` — HMAC over `wire[:-74] + "}"` matches (constant-time compare)
-4. `json` — parses to an object with the 7 envelope fields of the right types
-5. `version` — `v == 1`
-6. `mesh` — matches our mesh id
-7. `replay` — `seq` inside the sender's 64-wide window and not seen before
-8. `term` — `term >= our term` (skipped for `beacon` and `hello`)
+3. `mesh` — the wire's last `"mesh":"…"` matches our mesh id. Keys are sorted, so only
+   `body` and `from` come before the top-level `mesh`, and nothing after it (`seq`, `sig`,
+   `term`, `type`, `v`) can contain that text: a plain text search, no JSON parse. **Not a security event:** another horde on the same Wi-Fi is
+   ignored silently and counted only as "N other hordes nearby" (heard in the last
+   30 s, D14). Exception: a mesh id our horde used before a key rotation is a
+   security drop `oldkey` (a removed drone or an old invite).
+4. `sig` — HMAC over `wire[:-74] + "}"` matches (constant-time compare)
+5. `json` — parses to an object with the 7 envelope fields of the right types
+6. `version` — `v == 1`
+7. `mesh` (again, on the parsed envelope) — matches our mesh id
+8. `replay` — `seq` inside the sender's 64-wide window and not seen before
+9. `term` — `term >= our term` (skipped for `beacon` and `hello`)
 
 Messages from our own UUID are ignored silently (we hear our own broadcasts).
 
@@ -251,3 +257,13 @@ can join, see the security limits in the README).
 
 The browser drone is a normal signed member (`platform: web`): WebSocket client only, never leader,
 never Relay, no tools; it can launch missions and press Finding actions (`finding.action`).
+
+## Several hordes on one Wi-Fi (D14)
+
+Two hordes on the same network hear each other's UDP beacons. The mesh id is checked
+before the HMAC (step 3 above), so the other horde's messages cost no HMAC and do not
+show up as "Blocked msgs". The dashboard and Console instead say "N other hordes nearby";
+the event log has one line per new horde ("Another horde nearby (HORDE-1A8D, ip): ignoring
+its messages"). Limit: an outsider who writes a made-up mesh id into a forged message is
+therefore ignored silently instead of counted; it is still never accepted. Forgeries that
+use our mesh id (`tools/rogue_sender.py` learns it from our beacons) are counted as before.

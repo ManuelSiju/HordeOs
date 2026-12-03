@@ -22,7 +22,7 @@ from .crypto import mesh_id
 from .election import (CLAIM_ROUND_S, LEADER_TIMEOUT_S, PREEMPT_HOLD_S, PREEMPT_MARGIN,
                        STARTUP_WAIT_S, Candidate, better, eligible, can_lead, expected_winner, judge_claim,
                        leader_reason)
-from .envelope import Drop, check_fresh, open_envelope, seal
+from .envelope import Drop, check_fresh, open_envelope, seal, wire_mesh
 from .events import EventLog
 from .peers import PeerTable
 from .replay import ReplayGuard
@@ -58,6 +58,7 @@ class Drone:
         self.events = EventLog(on_event)
         self.rejected: Counter = Counter()
         self._last_reject_log: dict[str, float] = {}
+        self._other_hordes: dict[str, float] = {}  # mesh id -> last heard (other hordes, D14)
         self.last_failover_ms: int | None = None
 
         self.started = mono()
@@ -166,8 +167,24 @@ class Drone:
             check_fresh(env, self.replay, self.term)
             return env
         except Drop as drop:
-            self._reject(drop, ip, channel)
+            if drop.reason == "mesh":
+                self._other_horde(raw, ip)  # another horde on the Wi-Fi: not an attack (D14)
+            else:
+                self._reject(drop, ip, channel)
             return None
+
+    def _other_horde(self, raw: bytes, ip: str) -> None:
+        mesh = wire_mesh(raw) or "?"
+        if mesh not in self._other_hordes:
+            self.log("peer", f"Another horde nearby (HORDE-{mesh[:4].upper()}, {ip}): ignoring its messages")
+        self._other_hordes[mesh] = mono()
+
+    def other_hordes(self) -> int:
+        """Other hordes heard in the last 30 s."""
+        now = mono()
+        for m in [m for m, at in self._other_hordes.items() if now - at > 30]:
+            del self._other_hordes[m]
+        return len(self._other_hordes)
 
     def _reject(self, drop: Drop, ip: str, channel: str) -> None:
         self.rejected[drop.reason] += 1
@@ -587,7 +604,7 @@ class Drone:
         online = sum(1 for d in drones if d["status"] == "alive")
         return {"me": self.id, "name": self.name, "mesh": self.mesh, "term": self.term, "leader": self.leader,
                 "drones": drones,
-                "metrics": {"online": online, "rejected": sum(self.rejected.values()),
+                "metrics": {"online": online, "rejected": sum(self.rejected.values()), "other_hordes": self.other_hordes(),
                             "rejected_by": dict(self.rejected), "last_failover_ms": self.last_failover_ms,
                             "term": self.term},
                 "events": self.events.recent(60)}

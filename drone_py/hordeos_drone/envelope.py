@@ -48,6 +48,24 @@ def sign_bytes(key: bytes, canon: bytes) -> bytes:
     return canon[:-1] + b',"sig":"' + sig.encode("ascii") + b'"}'
 
 
+def wire_mesh(raw: bytes) -> str | None:
+    """Top-level mesh id of a canonical wire message, without parsing it.
+
+    Keys are sorted, so "body" comes before "mesh" and only "seq", "sig", "term",
+    "type", "v" follow it: the LAST '"mesh":"' is the envelope's own.
+    """
+    i = raw.rfind(b'"mesh":"')
+    if i < 0:
+        return None
+    j = raw.find(b'"', i + 8)
+    if j < 0 or j - (i + 8) > 64:
+        return None
+    try:
+        return raw[i + 8:j].decode("ascii")
+    except UnicodeDecodeError:
+        return None
+
+
 def open_envelope(key: bytes, mesh: str, raw: bytes, replay=None, current_term: int | None = None) -> dict:
     """Verify and parse. Returns the envelope dict (with "sig"), or raises Drop."""
     if len(raw) > MAX_JSON_BYTES:
@@ -55,6 +73,11 @@ def open_envelope(key: bytes, mesh: str, raw: bytes, replay=None, current_term: 
     match = _SUFFIX_RE.search(raw)
     if match is None or len(raw) < SIG_SUFFIX_LEN + 2:
         raise Drop("format", "missing or malformed sig")
+    # Another horde on the same Wi-Fi is not an attack (CLAUDE.md D14): read the
+    # top-level mesh id before the HMAC so the caller can drop it silently.
+    other = wire_mesh(raw)
+    if other is not None and other != mesh:
+        raise Drop("mesh", f"mesh={other}")
     signed = raw[:-SIG_SUFFIX_LEN] + b"}"
     if not hmac_equal(hmac_hex(key, signed), match.group(1).decode("ascii")):
         raise Drop("sig", "HMAC mismatch")

@@ -28,7 +28,7 @@ are optional extras ("open protocol: any device can join").
 | Device failure handling | Election by terms; tasks moved as soon as a drone is silent 3 s | ✅ leader failover 5/5, median 2738 ms (M-1) |
 | Workload migration | Crash, graceful leave, consent withdrawn, low battery → task moves with a new attempt id | ✅ Brain crash → first result 4233 ms; leave → 661 ms (T-1..T-6). ⏳ J7 Max as second Brain (T-9) |
 | Result aggregation | Leader rules → Findings; one SOS card fused from every rescuer | ✅ single rescuer; ⏳ several rescuers on phones (B-6, unit tests pass) |
-| Security controls | HMAC on every message, replay window, expected-winner check, remove + key rotation | ✅ rogue_sender rejected and counted (M-4); removal re-keys (S-1..S-4) |
+| Security controls | HMAC on every message, replay window, expected-winner check, remove + key rotation | ✅ rogue_sender rejected and counted (M-4); other hordes on the same Wi-Fi ignored, not counted (M-5); removal re-keys (S-1..S-4) |
 | Latency handling | Newest frame only (drop, never queue), motion skip, measured infer ms in the Brain score | 🟡 works; live infer ms on the A73 is well above its 45 ms benchmark (open issue) |
 | Intermittent connectivity | State every 1 s on every drone; SOS store-and-forward until the leader confirms; Gateway retries | ✅ SOS held while no Gateway (B-5) |
 | Privacy | Consent OFF by default, frames in memory only, SOS id random per SOS | ✅ |

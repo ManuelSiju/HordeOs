@@ -47,6 +47,17 @@ String signCanonical(List<int> key, String canon) {
   return '${canon.substring(0, canon.length - 1)},"sig":"$sig"}';
 }
 
+/// Top-level mesh id of a canonical wire message, without parsing it. Keys are
+/// sorted, so "body" comes before "mesh" and only seq, sig, term, type, v follow:
+/// the LAST "mesh":" is the envelope's own.
+String? wireMesh(String raw) {
+  final i = raw.lastIndexOf('"mesh":"');
+  if (i < 0) return null;
+  final j = raw.indexOf('"', i + 8);
+  if (j < 0 || j - (i + 8) > 64) return null;
+  return raw.substring(i + 8, j);
+}
+
 /// Verify and parse. Returns the envelope map (including "sig") or throws [Drop].
 Map<String, dynamic> openEnvelope(List<int> key, String mesh, String raw,
     {ReplayGuard? replay, int? currentTerm}) {
@@ -55,6 +66,10 @@ Map<String, dynamic> openEnvelope(List<int> key, String mesh, String raw,
   }
   final match = _suffix.firstMatch(raw);
   if (match == null || raw.length < sigSuffixLen + 2) throw Drop('format', 'missing or malformed sig');
+  // Another horde on the same Wi-Fi is not an attack (CLAUDE.md D14): read the
+  // top-level mesh id before the HMAC so the caller can drop it silently.
+  final other = wireMesh(raw);
+  if (other != null && other != mesh) throw Drop('mesh', 'mesh=$other');
   final signed = '${raw.substring(0, raw.length - sigSuffixLen)}}';
   if (!hmacEqual(hmacHex(key, utf8.encode(signed)), match.group(1)!)) {
     throw Drop('sig', 'HMAC mismatch');

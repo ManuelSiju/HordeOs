@@ -295,6 +295,13 @@
    "expect": "mesh"
   },
   {
+   "name": "other horde (own key, own mesh)",
+   "wire": "{\"body\":{\"x\":1},\"from\":\"0f1e2d3c-4b5a-4968-8778-695a4b3c2d1e\",\"mesh\":\"ae216c2e\",\"seq\":10,\"term\":5,\"type\":\"heartbeat\",\"v\":1,\"sig\":\"b23958993bea9f8e4366b9cfe9d060cc655be8681937e555c993c1f5a5e09c2a\"}",
+   "current_term": 5,
+   "prior_seqs": [],
+   "expect": "mesh"
+  },
+  {
    "name": "replay same seq",
    "wire": "{\"body\":{\"x\":1},\"from\":\"0f1e2d3c-4b5a-4968-8778-695a4b3c2d1e\",\"mesh\":\"630dcd29\",\"seq\":10,\"term\":5,\"type\":\"heartbeat\",\"v\":1,\"sig\":\"d4c47e66bcdc374a6dc7d44cf242bbaa74343dd617d1c66e765982f24a3d6d43\"}",
    "current_term": 5,

@@ -13,8 +13,11 @@ What an outsider can do on the LAN, and what we send:
                signature kept                              -> Drop(sig)
   4. replay  - a captured real beacon from another drone, re-sent byte for
                byte                                        -> Drop(replay)
-(The HMAC is checked before the mesh id, so without the key every content
-change ends as Drop(sig); a drone ignores copies of its own messages.)
+(The mesh id is checked first: a message for another horde is ignored
+silently, as "another horde nearby", never counted. So every attack uses the
+target's OWN mesh id, learnt from its beacons; then without the key every
+content change ends as Drop(sig). A drone ignores copies of its own messages,
+so the replay needs a beacon from another drone of the same horde.)
 Each goes out over UDP 7701 and over WebSocket /ws on 7700 of every drone.
 
 Usage (laptop on the horde Wi-Fi):
@@ -67,11 +70,12 @@ def parse(raw: bytes) -> dict | None:
         return None
 
 
-async def view_metrics(session: aiohttp.ClientSession, ip: str) -> dict:
+async def view(session: aiohttp.ClientSession, ip: str) -> dict:
+    """One snapshot of the drone's public dashboard feed (unsigned, read-only)."""
     try:
         async with session.ws_connect(f"http://{ip}:{WS_PORT}/view", timeout=3) as ws:
             msg = await ws.receive(timeout=3)
-            return json.loads(msg.data).get("metrics", {})
+            return json.loads(msg.data)
     except Exception as e:  # noqa: BLE001 - demo tool, report and go on
         return {"error": str(e)}
 
@@ -116,36 +120,49 @@ async def main() -> None:
     captured = [(raw, ip, env) for raw, ip in sniff(args.sniff) if (env := parse(raw))]
     if not captured:
         sys.exit("    no beacons heard: is this laptop on the horde Wi-Fi?")
-    mesh = captured[-1][2]["mesh"]
-    term = max(env["term"] for _, _, env in captured)
-    drones = {env["from"]: ip for _, ip, env in captured}
-    leader = next((env["body"].get("leader") for _, _, env in reversed(captured) if env["body"].get("leader")), None)
-    print(f"    mesh {mesh}, term {term}, {len(drones)} drones: " + ", ".join(f"{d[:8]}@{ip}" for d, ip in drones.items()))
-    targets = args.target or sorted(set(drones.values()))
-
-    victim = leader or next(iter(drones))
+    # Several hordes may share the Wi-Fi: group what we heard by mesh id.
+    hordes: dict[str, list] = {}
+    for c in captured:
+        hordes.setdefault(c[2]["mesh"], []).append(c)
+    for mesh, cs in hordes.items():
+        drones = {env["from"]: ip for _, ip, env in cs}
+        term = max(env["term"] for _, _, env in cs)
+        print(f"    mesh {mesh}, term {term}, {len(drones)} drones: " + ", ".join(f"{d[:8]}@{ip}" for d, ip in drones.items()))
+    mesh_of_ip = {ip: env["mesh"] for _, ip, env in captured}
+    targets = args.target or sorted(mesh_of_ip)
     fake_key = secrets.token_bytes(32)
     seq = 2**52  # far ahead of any real counter
-    forged = seal(fake_key, mesh, victim, seq, "alert", term, {"level": "alert", "text": "Evacuate now (rogue)"})
 
-    def capture_not_from(ip: str) -> bytes:
-        # A drone ignores its own messages, so replay someone else's to it.
-        for raw, src, _ in captured:
-            if src != ip:
-                return raw
-        return captured[0][0]
+    def attacks_for(ip: str, v: dict) -> list[tuple[str, bytes, str]]:
+        # The target's own horde: its public feed names it (else what its beacons said).
+        mesh = v.get("mesh") if v.get("mesh") in hordes else mesh_of_ip.get(ip)
+        if mesh is None:
+            print(f"    no beacons heard from {ip}'s horde: skipping")
+            return []
+        cs = hordes[mesh]
+        me = v.get("me")
+        term = max(env["term"] for _, _, env in cs)
+        leader = next((env["body"].get("leader") for _, _, env in reversed(cs) if env["body"].get("leader")), None)
+        victim = leader or cs[0][2]["from"]
+        forged = seal(fake_key, mesh, victim, seq, "alert", term, {"level": "alert", "text": "Evacuate now (rogue)"})
+        out = [("forged alert, guessed key", forged, "sig")]
+        # A drone ignores its own messages, so tamper/replay someone else's.
+        other = next((raw for raw, src, env in cs if env["from"] != me and (me or src != ip)), None)
+        if other is None:
+            print(f"    ({ip} is alone in its horde: no other drone's beacon to tamper with or replay)")
+        else:
+            out += [
+                ("captured beacon turned into alert", tamper_to_alert(other), "sig"),
+                ("exact replay of a captured beacon", other, "replay"),
+            ]
+        return out
 
     async with aiohttp.ClientSession() as session:
-        before = {ip: await view_metrics(session, ip) for ip in targets}
+        before = {ip: await view(session, ip) for ip in targets}
         print("[2] waiting 2.5 s so the replay is not mistaken for a duplicate copy...")
         await asyncio.sleep(2.5)
         for ip in targets:
-            real = capture_not_from(ip)
-            attacks = [
-                ("forged alert, guessed key", forged, "sig"),
-                ("captured beacon turned into alert", tamper_to_alert(real), "sig"),
-                ("exact replay of a captured beacon", real, "replay"),
-            ]
+            attacks = attacks_for(ip, before[ip])
             print(f"[3] attacking {ip}")
             for name, payload, expect in attacks:
                 send_udp(ip, [payload])
@@ -154,12 +171,14 @@ async def main() -> None:
         await asyncio.sleep(1.5)
         print("[4] what the drones counted (from their /view feed):")
         for ip in targets:
-            after = await view_metrics(session, ip)
-            if "error" in after:
-                print(f"    {ip}: {after['error']}")
+            v = await view(session, ip)
+            if "error" in v:
+                print(f"    {ip}: {v['error']}")
                 continue
-            b = before[ip].get("rejected", 0) if "error" not in before[ip] else 0
-            print(f"    {ip}: rejected {b} -> {after.get('rejected')}  by reason {after.get('rejected_by')}")
+            after = v.get("metrics", {})
+            b = before[ip].get("metrics", {}).get("rejected", 0)
+            print(f"    {ip}: rejected {b} -> {after.get('rejected')}  by reason {after.get('rejected_by')}"
+                  f"  (other hordes nearby: {after.get('other_hordes', 0)}, not counted)")
 
 
 if __name__ == "__main__":

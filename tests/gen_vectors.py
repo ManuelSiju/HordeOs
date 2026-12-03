@@ -99,6 +99,7 @@ def open_cases():
         ("bool seq", seal_raw(KEY, env(seq=True)), 5, [], "json"),
         ("wrong version", seal_raw(KEY, env(v=2)), 5, [], "version"),
         ("wrong mesh", seal_raw(KEY, env(mesh="deadbeef")), 5, [], "mesh"),
+        ("other horde (own key, own mesh)", seal_raw(OTHER_KEY, env(mesh=mesh_id(OTHER_KEY))), 5, [], "mesh"),
         ("replay same seq", good, 5, [10], "replay"),
         ("replay older than window", seal_raw(KEY, env(seq=10)), 5, [100], "replay"),
         ("stale term", seal_raw(KEY, env(term=4)), 5, [], "term"),

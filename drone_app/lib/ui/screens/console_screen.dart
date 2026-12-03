@@ -217,7 +217,10 @@ class _CommandBar extends StatelessWidget {
                 ),
               ),
             ]),
-            Text('$online online · no internet needed', style: HordeType.meta),
+            Text(
+                '$online online · no internet needed'
+                '${drone.otherHordes > 0 ? ' · ${drone.otherHordes} other horde${drone.otherHordes == 1 ? '' : 's'} nearby' : ''}',
+                style: HordeType.meta),
           ]),
         ),
         ShadButton(

@@ -11,16 +11,17 @@ Status: ✅ pass · ❌ fail · ⏳ not tested yet · 🚧 not built yet.
 | M-1 | Leader app crashes / is force-stopped | Survivors elect a new leader within ~3 s of last contact, reason logged; old leader rejoins as follower on relaunch | `make failover-test RUNS=5` (A73 + Oppo) | ✅ 5/5, median 2738 ms (2 Dec) |
 | M-2 | Phone drops incoming UDP broadcast (Oppo A11k / ColorOS) | Still discovered: beacons are also unicast to seeds and known peers (D10) | Join the Oppo to a horde created on the A73; both list each other within ~2 s | ✅ (2 Dec) |
 | M-3 | Two phones start at once and both claim term 1 | Same-term conflict: lower-ranked leader steps down when it hears the better one | Seen before D10 fix; recheck by launching both within 1 s | ⏳ |
-| M-4 | Forged or replayed message from someone on the Wi-Fi without the key | Dropped, counted as a security event, shown on the dashboard ("Blocked msgs") and in the event log | `drone_py/.venv/bin/python tools/rogue_sender.py` (sniffs beacons, sends forged alert, captured beacon turned into an alert, exact replay; UDP + WebSocket) | ✅ A73 + Oppo: each +2 sig, +1 replay (3 Dec) |
+| M-4 | Forged or replayed message from someone on the Wi-Fi without the key | Dropped, counted as a security event, shown on the dashboard ("Blocked msgs") and in the event log | `drone_py/.venv/bin/python tools/rogue_sender.py` (sniffs beacons, sends forged alert, captured beacon turned into an alert, exact replay; UDP + WebSocket) | ✅ A73 + Oppo: each +2 sig, +1 replay (3 Dec). Since D14 the tool attacks each drone with its own horde's mesh id: laptop drone +2 sig +1 replay, lone Oppo +1 sig, other hordes not counted (3 Dec) |
+| M-5 | Two hordes on the same Wi-Fi | Each ignores the other silently (mesh id checked before the HMAC), "N other hordes nearby" on the Console and dashboard, nothing counted as blocked | Laptop horde (`--virtual 2`) + Oppo in its own horde + A73 in a third | ✅ laptop: other_hordes 2, rejected 0; Oppo: "1 other horde nearby", rejected 0 (3 Dec) |
 
 ## Security (M3)
 
 | # | Case | Expected behaviour | How to test | Status |
 |---|---|---|---|---|
 | S-1 | Member removed from the Console | New key for every other drone (sealed per drone, X25519 + ChaCha20-Poly1305), removed phone shows "removed by …" and leaves, its tasks move away | Console → tap phone → Remove | ✅ A73 removed Oppo; HORDE-9043 → HORDE-09A5 (3 Dec) |
-| S-2 | Removed drone keeps sending (ignores the notice) | Rejected: `revoked` during the 2 s grace, then `sig` | Remove the Python drone (it ignores `revoke`) | ✅ (3 Dec) |
+| S-2 | Removed drone keeps sending (ignores the notice) | Rejected: `revoked` during the 2 s grace, then `oldkey` (its mesh id is the retired one, D14) | Remove the Python drone (it ignores `revoke`) | ✅ (3 Dec) |
 | S-3 | Remaining phones get the new key | Followers switch without leaving; horde keeps running | A73 + Oppo + laptop, remove laptop | ✅ Oppo re-keyed, 2 online (3 Dec) |
-| S-4 | Someone joins with an old invite | Every message rejected (`sig`), never joins | Join the Oppo with the pre-rotation code | ✅ 12 sig drops, not listed (3 Dec) |
+| S-4 | Someone joins with an old invite | Every message rejected (`oldkey` since D14, was `sig`), never joins | Join the Oppo with the pre-rotation code | ✅ 12 sig drops, not listed (3 Dec) |
 
 ## Tasks and migration (M2/M3)
 
