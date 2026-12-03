@@ -86,6 +86,15 @@ class Drone {
   final Map<String, double> _lastRejectLog = {};
   int? lastFailoverMs;
 
+  /// Leader-measured: last time a task moved off a lost drone, from when that
+  /// drone was last heard to the first result (or ack) from the new holder.
+  int? lastMigrationMs;
+  String lastMigration = '';
+
+  /// Drones that said goodbye (`leave`): when. Cleared when they are heard again.
+  final Map<String, double> _leftAt = {};
+  double? _leaderLeftAt;
+
   double? electionSince = 0; // starts "in election" at boot
   bool _booting = true;
   final Set<String> skipped = {};
@@ -345,6 +354,7 @@ class Drone {
     if (uptime is int) peer.uptimeS = uptime;
     peer.term = env['term'] as int;
     peer.heardDirect = t;
+    _leftAt.remove(peer.id);
     if (env['from'] == leader) leaderHeard = t;
     if (created) {
       log('peer', 'Discovered ${peer.name} (${peer.manifest['platform'] ?? '?'}) at $ip:${peer.port}');
@@ -363,9 +373,44 @@ class Drone {
   void _onLeave(Map<String, dynamic> env, String ip) {
     final sender = env['from'] as String;
     log('peer', '${display(sender)} left: ${_body(env)['reason'] ?? ''}');
+    final t = now();
     peers.markGone(sender);
+    _leftAt[sender] = t;
     sessions.remove(sender)?.close();
-    if (sender == leader) leaderHeard = -1e9; // start the election now, not in 3 s
+    if (sender == leader && !isLeader) {
+      // Start the election now, not in 3 s. Failover is measured from the goodbye.
+      leaderHeard = t - leaderTimeoutS;
+      _leaderLeftAt = t;
+    }
+    if (isLeader) _schedule(t); // hand its tasks to someone else right away
+  }
+
+  /// Leader: (last heard, why) for a drone that holds tasks but is gone; null if alive.
+  (double, String)? _lost(String droneId, double t) {
+    if (droneId == id || droneId.isEmpty) return null;
+    final left = _leftAt[droneId];
+    if (left != null) return (left, 'left the horde');
+    final p = peers[droneId];
+    if (p == null) return (t, 'not in the peer table');
+    if (p.status(t) == 'alive') return null;
+    return (p.heard(), 'silent ${(t - p.heard()).toStringAsFixed(1)} s');
+  }
+
+  /// Leader: the new holder of a moved task acked ([first] false) or sent its
+  /// first result ([first] true). Logs the measured migration time.
+  void _resumed(Task task, String who, double t, {required bool first}) {
+    final lostAt = task.lostAt;
+    if (lostAt == null) return;
+    final ms = ((t - lostAt) * 1000).round();
+    final from = display(task.movedFrom);
+    lastMigrationMs = ms;
+    lastMigration = '${task.tool} $from → $who';
+    if (first) {
+      task.lostAt = null;
+      log('task', '${task.id} ${task.tool} resumed on $who: first result $ms ms after $from was last heard');
+    } else {
+      log('task', '${task.id} ${task.tool} restarted on $who $ms ms after $from was last heard');
+    }
   }
 
   // ------------------------------------------------------------- leadership
@@ -517,7 +562,8 @@ class Drone {
         final why = current != null && !eligible(current)
             ? 'not leader-eligible any more'
             : 'silent for ${(t - leaderHeard).toStringAsFixed(1)} s';
-        lostLeader = (leader, leaderHeard);
+        lostLeader = (leader, _leaderLeftAt ?? leaderHeard);
+        _leaderLeftAt = null;
         log('election', 'Leader ${display(leader)} lost: $why', 'warn');
       }
     }
@@ -585,6 +631,7 @@ class Drone {
         final task = table.current('${body['id']}', body['attempt'] as int? ?? -1, from);
         if (task != null && table.renew(task.id, task.attempt, from, t)) {
           log('task', '${task.id} ${task.tool} running on $who (attempt ${task.attempt})');
+          _resumed(task, who, t, first: false);
         }
       case 'task.result':
         final task = table.current('${body['id']}', body['attempt'] as int? ?? -1, from);
@@ -594,6 +641,7 @@ class Drone {
           return;
         }
         table.renew(task.id, task.attempt, from, t);
+        _resumed(task, who, t, first: true);
         final r = body['result'];
         _onResult(task, r is Map ? r.cast<String, Object?>() : {}, from, t);
       case 'finding.action':
@@ -628,6 +676,9 @@ class Drone {
       if (runner.running.isNotEmpty) runner.reconcile(const []);
       return;
     }
+    for (final c in table.migrateLost(t, (d) => _lost(d, t), display)) {
+      log('task', c.text, c.level);
+    }
     for (final c in table.expire(t, display)) {
       log('task', c.text, c.level);
     }
@@ -661,6 +712,11 @@ class Drone {
     table.adopt(rows is List ? rows : const [], t);
     final fs = body['findings'];
     findings.adopt(fs is List ? fs : const []);
+    final mig = body['migration'];
+    if (mig is Map && mig['ms'] is int) {
+      lastMigrationMs = mig['ms'] as int;
+      lastMigration = '${mig['what'] ?? ''}';
+    }
     runner.reconcile(_myTasks());
   }
 
@@ -952,6 +1008,7 @@ class Drone {
       'mission': mission,
       'tasks': table.toJson(),
       'findings': findings.toJson(),
+      if (lastMigrationMs != null) 'migration': {'ms': lastMigrationMs, 'what': lastMigration},
     });
     for (final s in sessions.values.toList()) {
       s.send(raw);
@@ -1090,6 +1147,8 @@ class Drone {
         'rejected': rejected.values.fold<int>(0, (a, b) => a + b),
         'rejected_by': rejected,
         'last_failover_ms': lastFailoverMs,
+        'last_migration_ms': lastMigrationMs,
+        'last_migration': lastMigration,
         'term': term,
         'stale_results': staleResults,
         ...missionMetrics(),
@@ -1134,6 +1193,8 @@ class Drone {
         'leader': leader,
         'leader_name': leader.isEmpty ? '' : display(leader).replaceAll(' (me)', ''),
         'last_failover_ms': lastFailoverMs,
+        'last_migration_ms': lastMigrationMs,
+        'last_migration': lastMigration,
         'peers': [
           for (final d in droneViews(includeSelfFlag: false))
             if (d['id'] != id) {'id': d['id'], 'name': d['name'], 'role': d['role'], 'status': d['status'], 'ip': d['ip']},

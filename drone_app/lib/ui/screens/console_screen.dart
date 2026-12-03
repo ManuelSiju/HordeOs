@@ -78,7 +78,9 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
 
     final nodes = _Panel(
       title: 'Horde nodes',
-      trailing: Text('Failover: ${d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms'}',
+      trailing: Text(
+          'Failover ${d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms'}'
+          '${d.lastMigrationMs == null ? '' : ' · task moved ${d.lastMigrationMs} ms'}',
           style: HordeType.meta.copyWith(color: HordeColors.ok)),
       child: GridView.count(
         crossAxisCount: 3,

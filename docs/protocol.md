@@ -139,7 +139,7 @@ origins have no `crypto.subtle`). It never carries the mesh key, the join code o
 | `mission_info` | display text from the mission file: `{title, goal, actions: [{id, label}]}` (absent when no mission) |
 | `tasks` | the task table (id, role, tool, assigned, attempt, retries, status, reason, input) |
 | `findings` | Findings without snapshots (label, confidence, source, checked_by, clock, status, action_by) |
-| `metrics` | online, rejected, last_failover_ms, term, stale_results, det_fps10, cam_fps10, frames_in, cam_images, frames_dropped, brain_infer_ms, findings |
+| `metrics` | online, rejected, last_failover_ms, last_migration_ms (leader-measured: lost drone last heard → first result from the new holder; followers get it in `state.migration`), last_migration (text), term, stale_results, det_fps10, cam_fps10, frames_in, cam_images, frames_dropped, brain_infer_ms, findings |
 | `events` | last 60 events of the serving drone |
 
 The Python drone sends the same shape without the mission fields; the dashboard shows "–" for them.

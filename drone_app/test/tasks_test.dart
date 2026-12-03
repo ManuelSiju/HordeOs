@@ -41,6 +41,49 @@ void main() {
   });
 
   group('task table', () {
+    test('lost drone: brain migrates to the next best, measured, retries reset when healthy', () {
+      final table = TaskTable();
+      const lend = {'compute': true};
+      final a73 = drone('a73', tools: {'vision.detect'}, consent: lend, brain: 900);
+      final j7 = drone('j7max', tools: {'vision.detect'}, consent: lend, brain: 500);
+      final oppo = drone('oppo', tools: {'vision.detect', 'camera.stream'}, consent: {'camera': true});
+      Scheduler.step(mission: sweep, table: table, drones: [a73, j7, oppo], now: 0);
+      final brain = table.all.firstWhere((t) => t.role == 'brain');
+      expect(brain.assigned, 'a73');
+
+      // a73 alive: nothing moves.
+      expect(table.migrateLost(1, (d) => null, (d) => d), isEmpty);
+      // a73 goes silent: moved at once (the lease would still be valid until t=3).
+      final ch = table.migrateLost(2, (d) => d == 'a73' ? (0.5, 'silent 1.5 s') : null, (d) => d);
+      expect(ch.single.previous, 'a73');
+      expect(brain.status, 'pending');
+      expect(brain.lostAt, 0.5);
+      expect(brain.retries, 1);
+      Scheduler.step(mission: sweep, table: table, drones: [j7, oppo], now: 2);
+      expect(brain.assigned, 'j7max');
+      expect(brain.attempt, 2);
+      expect(brain.reason, startsWith('moved from a73: silent 1.5 s; best brain score 500'));
+      // The Eyes task's input still points at the Brain task id, so frames follow it.
+      expect(table.all.firstWhere((t) => t.role == 'eyes').input['to'], brain.id);
+
+      // Running fine for 20 s gives the retry budget back.
+      expect(table.renew(brain.id, 2, 'j7max', 10), isTrue);
+      expect(brain.retries, 1);
+      expect(table.renew(brain.id, 2, 'j7max', 22.5), isTrue);
+      expect(brain.retries, 0);
+    });
+
+    test('lost drone with no replacement: pending with the reason', () {
+      final table = TaskTable();
+      final a73 = drone('a73', tools: {'vision.detect'}, consent: {'compute': true}, brain: 900);
+      Scheduler.step(mission: sweep, table: table, drones: [a73], now: 0);
+      final brain = table.all.firstWhere((t) => t.role == 'brain');
+      table.migrateLost(1, (d) => (1, 'left the horde'), (d) => d);
+      Scheduler.step(mission: sweep, table: table, drones: const [], now: 1);
+      expect(brain.status, 'pending');
+      expect(brain.reason, contains('left the horde'));
+    });
+
     test('lease renew, expiry, new attempt, stale result, fail after 3', () {
       final table = TaskTable();
       final t = table.create(mission: 'sweep', role: 'brain', tool: 'vision.detect');

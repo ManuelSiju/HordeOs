@@ -107,7 +107,10 @@ class Scheduler {
       }
       if (task.active) continue;
       if (qualified.isEmpty) {
-        final why = _nobody(tool, drones);
+        var why = _nobody(tool, drones);
+        // Keep "why it left" visible (lease expired / moved off X), add what it waits for.
+        final left = RegExp(r'^(lease expired|moved off|cancelled)[^;]*').stringMatch(task.reason);
+        if (left != null) why = '$left; $why';
         if (task.reason != why) {
           task.reason = why;
           out.add(TaskChange(task, '${task.id} $tool pending: $why', level: 'warn'));
@@ -116,9 +119,11 @@ class Scheduler {
       }
       qualified.sort((a, b) => b.brainScore != a.brainScore ? b.brainScore - a.brainScore : a.id.compareTo(b.id));
       final pick = qualified.first;
-      final reason = role == 'brain'
+      var reason = role == 'brain'
           ? 'best brain score ${pick.brainScore} of ${qualified.length} lending compute, ${pick.power}'
           : '$tool offered and ${consentFor(tool) ?? 'nothing'} lent';
+      // Migration: say where it came from ("moved from A73: silent 3.1 s; best ...").
+      if (task.reason.startsWith('moved off ')) reason = 'moved from ${task.reason.substring(10)}; $reason';
       table.assign(task, pick.id, now, reason);
       singularHolders.add(pick.id);
       out.add(TaskChange(task, '${task.id} $tool → ${pick.name} (${_cap(role)}): $reason'));
@@ -162,7 +167,7 @@ class Scheduler {
       }
       for (final t in roleTasks.where((t) => t.status == 'pending')) {
         final why = qualified.isEmpty ? _nobody(tool, drones) : 'waiting for another drone with ${consentFor(tool) ?? tool} lent';
-        if (t.reason.startsWith('lease expired') || t.reason.startsWith('cancelled')) {
+        if (t.reason.startsWith('lease expired') || t.reason.startsWith('cancelled') || t.reason.startsWith('moved off')) {
           // keep the "why it left" reason visible, add what it waits for
           if (!t.reason.contains('; ')) t.reason = '${t.reason}; $why';
         } else if (t.reason != why) {

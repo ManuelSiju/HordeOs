@@ -114,6 +114,7 @@
       <div class="tile"><div class="v" id="tOnline">–</div><div class="l">Devices online</div></div>
       <div class="tile"><div class="v" id="tFps">–</div><div class="l">AI frames/s</div></div>
       <div class="tile"><div class="v" id="tFailover">–</div><div class="l">Last failover</div></div>
+      <div class="tile" id="tileMove"><div class="v" id="tMoved">–</div><div class="l">Task moved</div></div>
       <div class="tile" id="tileFind"><div class="v" id="tFindings">–</div><div class="l">Findings</div></div>
       <div class="tile" id="tileBlock"><div class="v" id="tRejected">–</div><div class="l">Blocked msgs</div></div>
     </div>
@@ -228,6 +229,9 @@ function render(v) {
   $("tOnline").textContent = m.online;
   $("tFps").textContent = m.det_fps10 > 0 ? (m.det_fps10 / 10).toFixed(1) : "–";
   $("tFailover").textContent = m.last_failover_ms == null ? "–" : m.last_failover_ms + " ms";
+  // Leader-measured: lost drone last heard -> first result from the new holder.
+  $("tMoved").textContent = m.last_migration_ms == null ? "–" : m.last_migration_ms + " ms";
+  $("tileMove").title = m.last_migration || "";
   $("tFindings").textContent = m.findings == null ? "–" : m.findings;
   $("tRejected").textContent = m.rejected;
   $("tileFind").classList.toggle("alert", m.findings > 0);

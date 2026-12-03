@@ -8,6 +8,7 @@
 
 const int defaultLeaseMs = 3000;
 const int maxAttempts = 3;
+const double healthyResetS = 20; // running this long without trouble resets retries
 
 class Task {
   Task({
@@ -40,6 +41,15 @@ class Task {
 
   /// Leader-local lease deadline (seconds on the leader's monotonic clock). Not sent.
   double deadline = 0;
+
+  /// Leader-local: when the current attempt was assigned (healthy-run check). Not sent.
+  double since = 0;
+
+  /// Leader-local, set when the task was moved off a lost drone: when that drone
+  /// was last heard, and who it was. Cleared once the new holder reports results,
+  /// which gives the measured migration time. Not sent.
+  double? lostAt;
+  String movedFrom = '';
 
   bool get active => status == 'assigned' || status == 'running';
 
@@ -110,7 +120,8 @@ class TaskTable {
       ..attempt += 1
       ..status = 'assigned'
       ..reason = reason
-      ..deadline = now + task.leaseMs / 1000;
+      ..deadline = now + task.leaseMs / 1000
+      ..since = now;
   }
 
   /// Back to pending (consent withdrawn, drone left...). The next assign bumps the attempt.
@@ -128,7 +139,39 @@ class TaskTable {
     if (t == null || !t.active || t.assigned != from || t.attempt != attempt) return false;
     t.deadline = now + t.leaseMs / 1000;
     if (running) t.status = 'running';
+    // A task that has run fine for a while gets its retry budget back, so a long
+    // mission survives more than three drone losses over its lifetime.
+    if (t.retries > 0 && now - t.since >= healthyResetS) t.retries = 0;
     return true;
+  }
+
+  /// Move active tasks off drones that are gone, without waiting for the lease.
+  /// [lost] returns (last heard, why) for a drone that is gone, or null if it is
+  /// alive. Counts as a retry, like a lease expiry.
+  List<TaskChange> migrateLost(double now, (double, String)? Function(String drone) lost,
+      String Function(String id) name) {
+    final out = <TaskChange>[];
+    for (final t in tasks.values) {
+      if (!t.active) continue;
+      final gone = lost(t.assigned);
+      if (gone == null) continue;
+      final who = t.assigned;
+      t
+        ..retries += 1
+        ..lostAt = gone.$1
+        ..movedFrom = who;
+      if (t.retries >= maxAttempts) {
+        t
+          ..assigned = ''
+          ..status = 'failed'
+          ..reason = 'failed after $maxAttempts attempts (last: ${name(who)} ${gone.$2})';
+        out.add(TaskChange(t, '${t.id} ${t.tool} failed: ${t.reason}', level: 'alert', previous: who));
+      } else {
+        unassign(t, 'moved off ${name(who)}: ${gone.$2}');
+        out.add(TaskChange(t, '${t.id} ${t.tool}: moving off ${name(who)} (${gone.$2})', level: 'warn', previous: who));
+      }
+    }
+    return out;
   }
 
   /// The task for a result, or null when the result is stale (old attempt, other drone).
@@ -193,7 +236,9 @@ class TaskTable {
     for (final r in rows) {
       if (r is! Map) continue;
       final t = Task.fromJson(r.cast<String, Object?>());
-      t.deadline = now + t.leaseMs / 1000;
+      t
+        ..deadline = now + t.leaseMs / 1000
+        ..since = now;
       tasks[t.id] = t;
       final n = int.tryParse(t.id.replaceFirst('t-', '')) ?? 0;
       if (n >= _next) _next = n + 1;
