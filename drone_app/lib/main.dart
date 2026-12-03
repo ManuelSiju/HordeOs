@@ -1,8 +1,10 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_state.dart';
-import 'platform/device_profile.dart' show moveToBack;
+import 'platform/device_profile.dart' show moveToBack, reportCrash;
 import 'ui/screens/console_screen.dart';
 import 'ui/screens/drone_screen.dart';
 import 'ui/screens/drone_sos.dart';
@@ -12,6 +14,15 @@ import 'ui/widgets/ok_prompt.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Every uncaught error goes to the per-device crash.log (make soak reads it).
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    reportCrash('flutter error', details.exception, details.stack);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    reportCrash('uncaught dart error', error, stack);
+    return true; // handled: keep the drone running
+  };
   final app = AppState();
   runApp(HordeApp(app: app));
   app.init();

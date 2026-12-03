@@ -112,3 +112,11 @@ Phone-only, Oppo A11k as leader + Brain + Eyes, 3 Dec, enrolment from a public-d
 | K-6 | Threshold | Similarity = cosine × 100, rule `min_confidence: 60`. Laptop check of the same model + alignment on public-domain portraits: same person 91–94 % (possibly one sitting), different people −11…39 %. Not an accuracy claim | Read the % on the Eyes preview with real faces and tune `missions/seek.yaml` | ⏳ live faces |
 | K-7 | Mission expires (120 min) | Leader stops Seek, wipes photo/code everywhere; deadline survives a leader change (`expires_in_s`) | `expires_after_min: 1` in a test copy of seek.yaml | ⏳ built, `expires_in_s` seen counting down in `/view` |
 | K-8 | Leader fails during Seek | Running Eyes keep matching with their code; new Eyes wait "no face code here (lost with the old leader): start Seek again" | Kill the leader mid-Seek with 3 phones | stated limit; unit test |
+
+## Long run (stability pass)
+
+| # | Case | Expected behaviour | How to test | Status |
+|---|---|---|---|---|
+| L-1 | 30 min Sweep on all phones | No restarts, no crash.log entries, memory flat (< +30 %), no phone above 42 °C, one leader throughout | `make soak MINUTES=30` during a running mission | ⏳ tool verified on the Oppo (1.5 min, injected `am crash`: restart + new crash entry reported) |
+| L-2 | Crash logging | Native uncaught exceptions and Dart/Flutter errors land in the phone's crash.log | `adb shell am crash dev.hordeos.hordeos` | ✅ Oppo: "native crash (thread main) … shell-induced crash" with stack |
+

@@ -136,6 +136,10 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
             "moveToBack" -> result.success(activity.moveTaskToBack(true))
             "hardware" -> result.success(hardware())
             "takeProvision" -> result.success(takeProvision())
+            "crash" -> {
+                CrashLog.append(activity, call.argument<String>("kind") ?: "error", call.argument<String>("text") ?: "")
+                result.success(true)
+            }
             "webFile" -> {
                 // The Flutter web build (make webapp -> src/main/assets/webapp/), served at /app/.
                 val path = call.arguments as? String ?: ""

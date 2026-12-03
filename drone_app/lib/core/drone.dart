@@ -1740,6 +1740,7 @@ class Drone {
         'charging': profile.live['charging'],
         'tte_s': profile.live['tte_s'],
         'role': roleOf(id).$1,
+        'live': profile.live, // fps, dropped frames, temperature... (make soak)
         'term': term,
         'leader': leader,
         'leader_name': leader.isEmpty ? '' : display(leader).replaceAll(' (me)', ''),

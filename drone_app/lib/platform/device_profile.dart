@@ -205,3 +205,12 @@ Future<Map<String, Object?>?> takeProvision() async {
     return null;
   }
 }
+
+/// Write a Dart/Flutter error to this device's crash.log (CrashLog.kt; read by
+/// `make soak`) and to logcat. Android only; elsewhere logcat/console only.
+void reportCrash(String kind, Object error, StackTrace? stack) {
+  final lines = '$error\n${stack ?? ''}'.split('\n').take(30).join('\n');
+  platformLog('alert', 'crash', '$kind: $error');
+  if (!isAndroid) return;
+  _system.invokeMethod('crash', {'kind': kind, 'text': lines}).catchError((Object _) => null);
+}

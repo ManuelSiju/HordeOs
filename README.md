@@ -85,6 +85,7 @@ Every target acts on all connected phones; add `DEV=<serial>` for one. Logic is 
 | `make doctor` | flutter doctor, adb devices, model / Android / ABI / battery / Wi-Fi IP / app version per phone |
 | `make onboard` | build + install + grant + prep + launch (one command for a fresh phone) |
 | `make demo-reset BROWSER=…` | demo from scratch on every phone on USB: install, wipe app state, fresh horde on the A73, others join, consent preset per phone, dashboard opened on the browser phone, ready checklist (never prints the key; skips the personal M52) |
+| `make soak MINUTES=30` | every 30 s per phone: memory (TOTAL PSS), battery, temperature, app alive (pid), camera/detection fps, dropped frames, crash.log entries → `metrics/soak.csv`; then a summary of anything abnormal (restarts, memory growth, heat, fast drain, new crashes, leader changes) in `metrics/soak-summary.txt`. Each phone keeps its own crash log (native uncaught exceptions + Dart/Flutter errors) at `/sdcard/Android/data/dev.hordeos.hordeos/files/crash.log` |
 | `make logs DEV=…` | logcat for tag `HordeOS` (every drone event) plus crashes |
 | `make ips` / `make dashboard` | each phone's Wi-Fi IP / its dashboard URL and whether the drone answers |
 | `make failover-test RUNS=5` | finds the leader phone, force-stops it, polls `GET /api/state` on the others every 100 ms, prints the failover ms, appends `metrics/failover.csv`, relaunches the old leader |

@@ -656,6 +656,148 @@ def cmd_demo_reset(a):
     if not ready:
         sys.exit(1)
 
+# ----------------------------------------------------------------------------- soak test
+SOAK_CSV = ROOT / "metrics" / "soak.csv"
+SOAK_FIELDS = ["t_s", "phone", "model", "alive", "pid", "pss_mb", "battery", "charging", "temp_c",
+               "role", "leader", "online", "cam_fps", "det_fps", "frames_dropped", "tte_s", "errors"]
+CRASH_PATH = "/sdcard/Android/data/{pkg}/files/crash.log"
+
+
+def pss_mb(d, pkg):
+    """TOTAL PSS of the app from dumpsys meminfo (MB), or None when it is not running."""
+    out = d.shell(f"dumpsys meminfo {pkg}", timeout=30)
+    m = re.search(r"TOTAL(?: PSS)?:?\s+(\d+)", out)
+    return round(int(m.group(1)) / 1024, 1) if m else None
+
+
+def crash_entries(d, pkg):
+    """Entries in the phone's crash.log (CrashLog.kt): list of first lines."""
+    out = d.shell(f"cat {CRASH_PATH.format(pkg=pkg)} 2>/dev/null")
+    return [line for line in out.splitlines() if line.startswith("=== ")]
+
+
+def soak_sample(d, pkg, port, t):
+    pid = d.shell(f"pidof {pkg}").strip()
+    bat = d.shell("dumpsys battery")
+    lvl = re.search(r"level:\s*(\d+)", bat)
+    temp = re.search(r"temperature:\s*(\d+)", bat)
+    charging = any(re.search(rf"{k} powered:\s*true", bat) for k in ("AC", "USB", "Wireless"))
+    s = api_state(port) or {}
+    live = s.get("live") or {}
+    online = 1 + sum(1 for p in s.get("peers", []) if p.get("status") == "alive") if s else 0
+    return {
+        "t_s": round(t), "phone": d.serial, "model": d.model,
+        "alive": int(bool(pid) and bool(s)), "pid": pid.split()[0] if pid else "",
+        "pss_mb": pss_mb(d, pkg) if pid else "",
+        "battery": lvl.group(1) if lvl else "", "charging": int(charging),
+        "temp_c": int(temp.group(1)) / 10 if temp else "",
+        "role": s.get("role", ""), "leader": s.get("leader_name", ""), "online": online,
+        "cam_fps": live.get("cam_fps10", 0) / 10 if live else "",
+        "det_fps": live.get("det_fps10", 0) / 10 if live else "",
+        "frames_dropped": live.get("frames_dropped", "") if live else "",
+        "tte_s": s.get("tte_s") if s.get("tte_s") is not None else "",
+        "errors": len(crash_entries(d, pkg)),
+    }
+
+
+def soak_summary(rows, minutes, crashes_before):
+    """Plain findings from the samples: what a human should look at."""
+    out = []
+    by_phone = {}
+    for r in rows:
+        by_phone.setdefault(r["phone"], []).append(r)
+    for phone, rs in by_phone.items():
+        name = f"{phone} {rs[0]['model']}"
+        dead = [r for r in rs if not r["alive"]]
+        if dead:
+            out.append(f"{name}: app not answering in {len(dead)}/{len(rs)} samples (first at {dead[0]['t_s']} s)")
+        pids = [r["pid"] for r in rs if r["pid"]]
+        restarts = sum(1 for a, b in zip(pids, pids[1:]) if a != b)
+        if restarts:
+            out.append(f"{name}: app process restarted {restarts}x (pid changed): crash or kill")
+        mem = [r["pss_mb"] for r in rs if r["pss_mb"] != ""]
+        if len(mem) >= 3:
+            first, last, peak = mem[0], mem[-1], max(mem)
+            if last - first > 50 or (first and last / first > 1.3):
+                out.append(f"{name}: memory grew {first} -> {last} MB (peak {peak}): possible leak")
+        temps = [r["temp_c"] for r in rs if r["temp_c"] != ""]
+        if temps and max(temps) >= 42:
+            out.append(f"{name}: battery temperature reached {max(temps)} °C")
+        bats = [(r["t_s"], int(r["battery"])) for r in rs if r["battery"] != "" and not r["charging"]]
+        if len(bats) >= 2 and bats[-1][0] > bats[0][0]:
+            per_h = (bats[0][1] - bats[-1][1]) * 3600 / (bats[-1][0] - bats[0][0])
+            if per_h >= 20:
+                out.append(f"{name}: battery drained {per_h:.0f} %/h on battery")
+        new_err = rs[-1]["errors"] - crashes_before.get(phone, 0)
+        if new_err > 0:
+            out.append(f"{name}: {new_err} new crash.log entries (see metrics/soak-crash-*.log)")
+        lead = {r["leader"] for r in rs if r["alive"]}
+        if len(lead) > 1:
+            out.append(f"{name}: saw {len(lead)} different leaders: {', '.join(sorted(lead))}")
+        if any(r["cam_fps"] not in ("", 0, 0.0) for r in rs):
+            zero = [r for r in rs if r["role"] == "eyes" and r["cam_fps"] in (0, 0.0)]
+            if zero:
+                out.append(f"{name}: Eyes at 0 fps in {len(zero)} samples")
+        drops = [r["frames_dropped"] for r in rs if r["frames_dropped"] != ""]
+        if len(drops) >= 2 and drops[-1] > drops[0]:
+            out.append(f"{name}: {drops[-1] - drops[0]} frames dropped (newest-frame-only Brain; "
+                       f"expected under load, worrying if it grows every sample)")
+    return out
+
+
+def cmd_soak(a):
+    devs = devices(a.dev)
+    ports = {d.serial: forward(d) for d in devs}
+    for d in devs:
+        require_installed(d, a.pkg)
+        if api_state(ports[d.serial]) is None:
+            print(f"{d.tag}: app not answering, launching")
+            cmd_launch(argparse.Namespace(pkg=a.pkg, dev=d.serial))
+    crashes_before = {d.serial: len(crash_entries(d, a.pkg)) for d in devs}
+    SOAK_CSV.parent.mkdir(exist_ok=True)
+    new = not SOAK_CSV.exists()
+    rows = []
+    start = time.monotonic()
+    end = start + a.minutes * 60
+    print(f"Soak {a.minutes} min, sample every {a.every:.0f} s, {len(devs)} phones -> {SOAK_CSV.relative_to(ROOT)}"
+          " (Ctrl-C stops early and still summarises)")
+    try:
+        with SOAK_CSV.open("a", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=SOAK_FIELDS)
+            if new:
+                w.writeheader()
+            while True:
+                t = time.monotonic() - start
+                for d in devs:
+                    try:
+                        r = soak_sample(d, a.pkg, ports[d.serial], t)
+                    except Exception as e:  # noqa: BLE001 - a phone dropping off USB must not end the soak
+                        r = {k: "" for k in SOAK_FIELDS} | {"t_s": round(t), "phone": d.serial, "model": d.model,
+                                                            "alive": 0, "errors": crashes_before[d.serial]}
+                        print(f"{d.tag}: sample failed ({e})")
+                    rows.append(r)
+                    w.writerow(r)
+                    print(f"{r['t_s']:>5}s {d.model:<10} {'up ' if r['alive'] else 'DOWN'} {r['pss_mb'] or '-':>6} MB "
+                          f"{r['battery']:>3}% {r['temp_c']}°C {r['role'] or '-':<9} cam {r['cam_fps']} det {r['det_fps']} "
+                          f"drop {r['frames_dropped']} err {r['errors']}")
+                f.flush()
+                if time.monotonic() + a.every > end:
+                    break
+                time.sleep(max(0.0, a.every - (time.monotonic() - start - t)))
+    except KeyboardInterrupt:
+        print("\n(stopped early)")
+    # Keep each phone's new crash entries next to the CSV.
+    for d in devs:
+        entries = crash_entries(d, a.pkg)
+        if len(entries) > crashes_before[d.serial]:
+            out = SOAK_CSV.parent / f"soak-crash-{d.model}.log"
+            out.write_text(d.shell(f"cat {CRASH_PATH.format(pkg=a.pkg)}"))
+    findings = soak_summary(rows, a.minutes, crashes_before)
+    print(f"\n== Soak summary ({len(rows)} samples, {(time.monotonic() - start) / 60:.1f} min)")
+    for line in findings or ["nothing abnormal"]:
+        print(f"  - {line}")
+    (SOAK_CSV.parent / "soak-summary.txt").write_text("\n".join(findings or ["nothing abnormal"]) + "\n")
+
 # ----------------------------------------------------------------------------- main
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -670,6 +812,9 @@ def main():
     f.add_argument("--timeout", type=float, default=15.0, help="seconds to wait for a new leader")
     f.add_argument("--settle", type=float, default=5.0, help="seconds to wait between runs")
     f.add_argument("--watch", action="append", help="extra drone base URL to observe, e.g. http://127.0.0.1:7700")
+    k = sub.add_parser("soak")
+    k.add_argument("--minutes", type=float, default=30)
+    k.add_argument("--every", type=float, default=30, help="seconds between samples")
     r = sub.add_parser("demo-reset")
     r.add_argument("--browser", default="", help="phone that opens the dashboard: serial, cast name (J7 Prime) or model")
     a = p.parse_args()
