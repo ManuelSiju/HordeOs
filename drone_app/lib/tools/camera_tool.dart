@@ -8,6 +8,8 @@
 //   never goes through the leader. Frames live in memory only.
 
 
+import 'dart:async';
+
 import 'package:camera/camera.dart';
 import 'package:crypto/crypto.dart' show md5;
 import 'package:flutter/foundation.dart';
@@ -15,16 +17,10 @@ import 'package:flutter/foundation.dart';
 import '../core/drone.dart';
 import '../core/runner.dart';
 import '../platform/device_profile.dart' show keepScreenOn;
+import 'eyes_view.dart';
 import 'frame_ops.dart';
 
-/// Live state for the Eyes LiveSurface (camera_boxes).
-class EyesView {
-  static final ValueNotifier<CameraController?> controller = ValueNotifier(null);
-
-  /// Latest boxes from the Brain: [[label, conf, x, y, w, h], ...] in permille.
-  static final ValueNotifier<List<List<Object?>>> boxes = ValueNotifier(const []);
-  static final ValueNotifier<String> status = ValueNotifier('');
-}
+export 'eyes_view.dart';
 
 class CameraStreamTool implements ToolInstance {
   CameraStreamTool._(this.ctx, this.drone, this.cam, this.rotation);
@@ -73,9 +69,16 @@ class CameraStreamTool implements ToolInstance {
     return tool;
   }
 
+  Timer? _boxesTimer;
+
+  /// Boxes from the Brain for one of our frames. They vanish 1.5 s after the
+  /// last update so a stale box never sits on a scene that has changed.
   void _onFeedback(Map<String, dynamic> body) {
     final b = body['boxes'];
-    if (b is List) EyesView.boxes.value = [for (final x in b) if (x is List) x.cast<Object?>()];
+    if (b is! List) return;
+    EyesView.boxes.value = [for (final x in b) if (x is List) x.cast<Object?>()];
+    _boxesTimer?.cancel();
+    _boxesTimer = Timer(const Duration(milliseconds: 1500), () => EyesView.boxes.value = const []);
   }
 
   bool _motion(CameraImage img) {
@@ -185,6 +188,7 @@ class CameraStreamTool implements ToolInstance {
   @override
   Future<void> stop() async {
     _stopped = true;
+    _boxesTimer?.cancel();
     drone.feedbackSinks.remove(ctx.task.id);
     drone.profile.live
       ..remove('cam_fps10')

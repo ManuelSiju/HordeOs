@@ -100,6 +100,9 @@ class _DroneScreenState extends State<DroneScreen> {
             ? (d.isLeader ? 'Leading the horde. Waiting for a mission.' : 'Waiting for a mission. Leader: ${d.display(d.leader)}')
             : '${mission.title}: $roleReason';
     final metrics = _roleMetrics(d, roleKey, online);
+    // Mission running but no task here: say so (banner + Ready surface).
+    final waiting = mission != null && !electing && roleKey == 'standby';
+    final surface = mission == null ? 'none' : (mission.role(roleKey)?.liveSurface ?? 'none');
 
     return Scaffold(
       body: SafeArea(
@@ -120,7 +123,9 @@ class _DroneScreenState extends State<DroneScreen> {
                 text: d.lostLeader != null
                     ? 'Reconnecting to the horde… ${d.display(d.lostLeader!.$1)} lost, electing a new leader'
                     : 'Looking for the horde…',
-              ),
+              )
+            else if (waiting)
+              const _StateBanner(text: 'Waiting for a task from the leader', color: HordeColors.muted),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
               child: RoleCard(
@@ -133,8 +138,10 @@ class _DroneScreenState extends State<DroneScreen> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: LiveSurface(
-                  kind: 'none',
+                  kind: surface,
                   role: role,
+                  missionTitle: mission?.title,
+                  waiting: waiting,
                   idle: _HordeSurface(
                     drone: d,
                     rows: rows,
@@ -273,8 +280,9 @@ class _DroneScreenState extends State<DroneScreen> {
 
 /// Amber banner under the StatusBar for transient drone states (reconnecting).
 class _StateBanner extends StatelessWidget {
-  const _StateBanner({required this.text});
+  const _StateBanner({required this.text, this.color = HordeColors.warn});
   final String text;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -283,11 +291,11 @@ class _StateBanner extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: HordeColors.warn.withValues(alpha: 0.15),
-        border: Border.all(color: HordeColors.warn.withValues(alpha: 0.4)),
+        color: color.withValues(alpha: 0.15),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(text, style: HordeType.body.copyWith(color: HordeColors.warn, fontWeight: FontWeight.w500)),
+      child: Text(text, style: HordeType.body.copyWith(color: color, fontWeight: FontWeight.w500)),
     );
   }
 }
