@@ -3,6 +3,12 @@
 
 import 'package:flutter/foundation.dart';
 
+import '../core/direction.dart';
+import '../platform/compass.dart';
+
+export '../core/direction.dart' show DirectionGuess, DirectionSweep;
+export '../platform/compass.dart' show Heading;
+
 /// Smoothed RSSI at which a rescuer reads the full SOS over GATT.
 const int contactDbm = -80;
 
@@ -18,6 +24,8 @@ class BeaconTrack {
   int contactSeq = -1; // seq of the record we hold
   bool contacting = false;
   int lastTryMs = -100000;
+  final DirectionSweep sweep = DirectionSweep(); // raw readings by compass heading (arrow)
+  DirectionGuess direction = const DirectionGuess(covered: 0);
 }
 
 /// What the Finder surface shows (this phone only).
@@ -27,4 +35,7 @@ class BleView {
 
   /// SOS id the user asked to be guided to ("Guide me"); null = strongest.
   static final ValueNotifier<String?> focus = ValueNotifier(null);
+
+  /// This phone's compass heading while the Finder runs (null = no reading yet).
+  static final ValueNotifier<Heading?> heading = ValueNotifier(null);
 }

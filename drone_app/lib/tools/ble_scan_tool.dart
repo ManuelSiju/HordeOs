@@ -17,6 +17,7 @@ import 'dart:async';
 import '../core/drone.dart';
 import '../core/runner.dart';
 import '../platform/ble.dart';
+import '../platform/compass.dart';
 import 'ble_view.dart';
 
 export 'ble_view.dart';
@@ -33,6 +34,7 @@ class BleScanTool implements ToolInstance {
   // SOS id -> (record, when we got it ms, leader that confirmed it or '')
   final Map<String, (Map<String, Object?>, int, String)> _held = {};
   StreamSubscription<Map<Object?, Object?>>? _sub;
+  StreamSubscription<Heading>? _compass; // arrow: each reading is filed under the heading it was taken at
   Timer? _timer;
   bool _stopped = false;
   bool _scanning = false;
@@ -45,6 +47,7 @@ class BleScanTool implements ToolInstance {
     }
     final tool = BleScanTool._(ctx, drone);
     tool._sub = Ble.scans.listen(tool._onEvent);
+    tool._compass = Compass.headings().listen((h) => BleView.heading.value = h);
     await tool._startScan();
     tool._timer = Timer.periodic(const Duration(seconds: 1), (_) => tool._tick());
     return tool;
@@ -78,6 +81,8 @@ class BleScanTool implements ToolInstance {
       ..battery = b.battery
       ..seq = b.seq
       ..lastSeenMs = now;
+    final h = BleView.heading.value;
+    if (h != null && !h.none) t.sweep.add(h.deg, b.rssi, now);
   }
 
   void _tick() {
@@ -87,6 +92,9 @@ class BleScanTool implements ToolInstance {
     _tracks.removeWhere((_, t) => now - t.lastSeenMs > 60000);
     _confirmDelivered();
     final heard = [for (final t in _tracks.values) if (now - t.lastSeenMs < 10000) t];
+    for (final t in heard) {
+      t.direction = t.sweep.guess(now);
+    }
     BleView.beacons.value = [...heard]..sort((a, b) => b.rssi.compareTo(a.rssi));
     for (final t in heard) {
       if (!t.contacting && t.rssi >= contactDbm && t.contactSeq < t.seq && now - t.lastTryMs > 8000) {
@@ -154,6 +162,8 @@ class BleScanTool implements ToolInstance {
     _stopped = true;
     _timer?.cancel();
     await _sub?.cancel();
+    await _compass?.cancel();
+    BleView.heading.value = null;
     await Ble.stopScan(this);
     BleView.beacons.value = const [];
     BleView.status.value = '';

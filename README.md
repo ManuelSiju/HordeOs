@@ -43,7 +43,8 @@ are optional extras ("open protocol: any device can join").
 | Fall check: "Are you OK?" 30 s → auto-SOS | ✅ stillness (5 min) on the Oppo; ⏳ drop test |
 | Battery roles: Relay < 25 %, heartbeat-only < 10 %, stability in the leader score | ✅ Relay in/out (R-1), low-battery fallback leader (R-2) |
 | Web app served by every phone; iPhone opens the Console from the invite QR | ✅ headless Chrome with no internet; ⏳ iPhone 8 Safari |
-| Seek (find a face), compass arrow in the Finder | ❌ stretch, not built |
+| Finder compass arrow (turn a full circle; strongest side, body-shadow method) | 🟡 built, compass verified on the Oppo; ⏳ a real turn test |
+| Seek (find a face) | ❌ stretch, in progress |
 | Watch, Pi drone, ESP32 lite drone, LLM planner, MCP bridge | ❌ extras, after the phone features (Python laptop drone exists) |
 | Metrics CSV export, store kit | ❌ M4 |
 

@@ -57,8 +57,15 @@ it fails (fallback given).
 Fall check on the Oppo, drop it onto a cushion from ~1 m → "Are you OK?" with a 30 s countdown →
 tap **Send SOS now** (don't wait 30 s on camera). Replaces the manual SOS tap at 2:35. **REHEARSE** (F-2).
 
+## Optional beat: compass arrow (only if the turn test passes)
+
+At 2:35, before walking: the rescuer holds the J7 Max flat at the chest and turns once, slowly
+(~10 s). Finder shows "n/12 directions", then an arrow "Strongest this way". Voice-over: "Your own
+body blocks the signal behind you, so one slow turn shows which way to walk." **REHEARSE** (B-8).
+If the J7 has no compass, the Finder shows only the meter: skip the beat.
+
 ## Not in the video (not built)
 
-Seek (find a face), compass arrow in the Finder, Watch, Pi / ESP32 drones, LLM planner,
+Seek (find a face, unless finished and rehearsed), Watch, Pi / ESP32 drones, LLM planner,
 MCP bridge, SOS fallback for phones that cannot advertise (B-1). Say nothing about them except
 "roadmap" in the slides.

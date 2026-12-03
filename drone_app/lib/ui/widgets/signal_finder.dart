@@ -1,9 +1,14 @@
 // LiveSurface `signal_finder` (Beacon rescuer, "Finder"): cold -> hot meter from
 // THIS phone's smoothed RSSI to one SOS phone. Walk; if the number rises you are
 // getting closer. Bands, not metres (RSSI depends on walls, bodies, phone model).
-// Updates once a second, no continuous animation.
+// Updates once a second, no continuous animation. With a compass, an arrow points
+// to the strongest side after the rescuer turns a full circle (lib/core/direction.dart);
+// the arrow turns with the phone, which is the only thing that moves.
+
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons;
 
 import '../../core/sos.dart' show closeDbm, nearDbm;
 import '../../core/sos.dart' show band;
@@ -93,8 +98,13 @@ class _Meter extends StatelessWidget {
             Text(word, style: HordeType.roleName.copyWith(color: color)),
             Text('$rssi dBm · ${band(rssi)}', style: HordeType.keyNumber.copyWith(fontSize: 26)),
             const SizedBox(height: 10),
-            Text('Walk slowly. If the number rises, you are getting closer.', style: HordeType.bodyMuted),
-            const Spacer(),
+            ValueListenableBuilder<Heading?>(
+              valueListenable: BleView.heading,
+              builder: (context, h, _) => h == null || h.none
+                  ? Text('Walk slowly. If the number rises, you are getting closer.', style: HordeType.bodyMuted)
+                  : _Direction(g: t.direction, h: h, color: color),
+            ),
+            const SizedBox(height: 10),
             Text('SOS phone battery ${t.battery} %', style: HordeType.meta),
             Text(
               t.contacting
@@ -108,5 +118,50 @@ class _Meter extends StatelessWidget {
         ),
       ]),
     );
+  }
+}
+
+/// Arrow to the strongest side (body-shadow sweep), or how to get one.
+class _Direction extends StatelessWidget {
+  const _Direction({required this.g, required this.h, required this.color});
+  final DirectionGuess g;
+  final Heading h;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final bearing = g.bearing;
+    final String title, note;
+    if (bearing != null) {
+      title = 'Strongest this way';
+      note = '+${g.spreadDb} dB vs other sides · turn again to recheck';
+    } else if (g.covered < DirectionSweep.needCovered) {
+      title = 'Turn slowly in a full circle';
+      note = 'Phone flat in front of you · ${g.covered}/${DirectionSweep.sectors} directions';
+    } else {
+      title = 'No side is clearly stronger';
+      note = 'Walk and watch the number';
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(color: HordeColors.elevated, shape: BoxShape.circle),
+          child: bearing == null
+              ? const Icon(LucideIcons.rotateCw, size: 26, color: HordeColors.muted)
+              : Transform.rotate(
+                  angle: (bearing - h.deg) * math.pi / 180, // clockwise from the top of the phone
+                  child: Icon(LucideIcons.arrowUp, size: 34, color: color),
+                ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Text(title, style: HordeType.body)),
+      ]),
+      const SizedBox(height: 4),
+      Text(note, style: HordeType.meta),
+      if (h.calibrate)
+        Text('Compass unsure: move it in a figure 8', style: HordeType.meta.copyWith(color: HordeColors.warn)),
+    ]);
   }
 }
