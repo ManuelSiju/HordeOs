@@ -558,7 +558,16 @@ def cmd_demo_reset(a):
 
     print("\n== 1/6 install the current build")
     for d in order:
-        cmd_install(argparse.Namespace(pkg=a.pkg, dev=d.serial))
+        try:
+            cmd_install(argparse.Namespace(pkg=a.pkg, dev=d.serial))
+        except Fail as e:
+            if "Different signing key" not in str(e):
+                raise
+            # Old build signed with another key (e.g. debug before `make keystore`).
+            # Its data is wiped in step 2 anyway, so uninstall and install fresh.
+            print(f"{d.tag}: installed build has another signing key: uninstalling it first")
+            d.adb("uninstall", a.pkg)
+            cmd_install(argparse.Namespace(pkg=a.pkg, dev=d.serial))
     print("\n== 2/6 clear app state (horde, name, consent, ids)")
     for d in order:
         d.adb("shell", "am", "force-stop", a.pkg)

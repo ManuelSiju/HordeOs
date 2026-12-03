@@ -62,6 +62,24 @@ killed. Laptop virtual drones on localhost: 3.1–3.6 s, graceful leave < 1.5 s.
 Found on the way: the Oppo drops all incoming UDP broadcast (ColorOS) even with a
 MulticastLock, so beacons are also unicast to known peers (CLAUDE.md D10).
 
+## Release APKs
+
+`make keystore` once (release key in `~/.config/hordeos/release/`, password in the
+gitignored `drone_app/android/key.properties`; back both up, never commit them), then
+`make release`: signed, split per ABI, copied to `release/` with `SHA256SUMS`. It refuses
+APKs signed with the debug key. Each phone needs only the file for its ABI (`make doctor`
+prints it; `make install` picks it automatically). Demo flavor, 1.0.0, 3 Dec:
+
+| File | Size | Which phone |
+|---|---|---|
+| `hordeos-1.0.0-demo-arm64-v8a.apk` | 64.2 MB | 64-bit Android: Oppo A11k (installed and run with this file), Galaxy A73 |
+| `hordeos-1.0.0-demo-armeabi-v7a.apk` | 54.6 MB | phones running a 32-bit Android; check the J7 Max and J7 Prime with `make doctor` |
+| `hordeos-1.0.0-demo-x86_64.apk` | 69.7 MB | emulators only (no demo phone) |
+
+Most of each file is the two bundled models and the web app (served to the iPhone at `/app/`).
+Phones that had a debug-signed build must uninstall it once (`make demo-reset` does this).
+The store flavor (`make build-store`, no SEND_SMS) is packed with `python3 tools/release.py pack --flavor store`.
+
 ## Quick start (phones only)
 
 1. Plug in the phones (USB debugging on) and run `make onboard`. It builds per-ABI release

@@ -27,7 +27,7 @@ FACE_MODEL := $(APP_DIR)/assets/models/mobilefacenet.tflite
 FACE_MODEL_URL := https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/mobile_facenet/releases/v0.68.0/mobile_facenet-tflite-float.zip
 
 .PHONY: help doctor models webapp build build-store install grant prep onboard launch stop logs wifi-adb ips dashboard \
-        mirror record failover-test demo-reset soak virtual test clean _pkg
+        mirror record failover-test demo-reset soak keystore release virtual test clean _pkg
 
 help: ## List every command (default)
 	@echo "HordeOS make targets  (package: $(or $(PKG),NOT FOUND))"
@@ -62,6 +62,12 @@ build: $(MODEL) $(FACE_MODEL) webapp ## Demo-flavor release APKs, one per ABI (d
 
 build-store: $(MODEL) $(FACE_MODEL) webapp ## Store-flavor release APKs (no SEND_SMS; Gateway opens a pre-filled SMS)
 	cd $(APP_DIR) && flutter build apk --release --split-per-abi --flavor store
+
+keystore: ## One time: release signing key outside the repo + gitignored android/key.properties (back both up)
+	@python3 tools/release.py keystore
+
+release: build ## Signed per-ABI release APKs -> release/ with SHA256SUMS + SIZES.md (refuses debug-signed APKs)
+	@python3 tools/release.py pack
 
 install: _pkg ## Install the APK matching each phone's ABI
 	@$(DEVMESH) install

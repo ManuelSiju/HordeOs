@@ -21,6 +21,9 @@ drone_app/android/key.properties
 *.jks
 *.keystore
 
+# Release APKs (make release): big binaries, ship them outside git
+release/
+
 # Models (document download in README; too big for git)
 *.tflite
 
