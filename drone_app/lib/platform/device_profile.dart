@@ -86,10 +86,19 @@ int _syntheticBenchmark(int millis) {
   return units == 0 ? millis : (sw.elapsedMilliseconds / units).ceil();
 }
 
+/// Name for a browser drone from its user agent: "iPhone", "iPad", "Android browser", … or "Browser".
+String webName(String ua) {
+  if (ua.contains('iPhone')) return 'iPhone';
+  if (ua.contains('iPad')) return 'iPad';
+  if (ua.contains('Android')) return 'Android browser';
+  if (ua.contains('Macintosh')) return 'Mac browser';
+  return 'Browser';
+}
+
 Future<String> defaultDeviceName() async {
   try {
     final info = DeviceInfoPlugin();
-    if (kIsWeb) return 'Browser';
+    if (kIsWeb) return webName((await info.webBrowserInfo).userAgent ?? '');
     if (isAndroid) {
       final a = await info.androidInfo;
       final brand = a.manufacturer.isEmpty ? '' : '${a.manufacturer[0].toUpperCase()}${a.manufacturer.substring(1)} ';

@@ -13,18 +13,39 @@ SpectoV National Hackathon 2026 · App Development · SNH-AD-04 *DeviceMesh*.
 **Phone-first:** every core feature runs on phones alone. Laptop, Raspberry Pi and ESP32
 are optional extras ("open protocol: any device can join").
 
-## Status (honest)
+## Status (honest, 3 Dec 2026, end of M3 core)
 
-| Milestone | What | State |
+✅ = seen working on real phones (phones only, no laptop drone) · 🟡 = built, partly verified ·
+⏳ = built, not yet run on the device it needs · ❌ = not built. Edge cases with measured results:
+[docs/edge-cases.md](docs/edge-cases.md).
+
+| Challenge goal | How HordeOS does it | State |
 |---|---|---|
-| M1 | Signed protocol (Dart + Python, shared test vectors) | ✅ 38/38 vectors pass in both |
-| M1 | UDP discovery, peer table, leader election with terms, failover | ✅ automated tests (Python cluster, Dart parity 40/40) |
-| M1 | Flutter app: create/join, status, peers, events, leave | ✅ builds (APK + web) |
-| M1 | Dashboard served by every drone, phone layout, failover reconnect | ✅ checked in a headless browser against virtual drones |
-| M1 | **Phones-only acceptance** (A73 + Oppo, kill leader → new leader) | ✅ discovery, one leader, failover 5/5 (`make failover-test RUNS=5`); ⏳ dashboard opened in a phone browser |
-| M2 | Tasks, roles, consent, QR join, Sweep: camera → person detection → Finding | not started |
-| M3 | Migration, rogue sender demo, revoke, Beacon (BLE SOS), Seek (find a face) | not started |
-| M4 | Metrics export, polish, store kit | not started |
+| Multi-device discovery | Signed UDP beacon (broadcast + unicast to known peers) | ✅ A73 + Oppo, incl. a phone that drops all broadcast (M-2) |
+| Capability exchange | Manifest: tools, hardware + sensor list, battery, thermal, consent, measured model latency | ✅ |
+| Workload distribution | Leader turns a mission file into tasks, leases each to the best consenting drone | ✅ Sweep: Eyes → Brain on A73 + Oppo |
+| Distributed execution | Eyes streams frames straight to the Brain (EfficientDet-Lite0); rescuers scan BLE | ✅ |
+| Device failure handling | Election by terms; tasks moved as soon as a drone is silent 3 s | ✅ leader failover 5/5, median 2738 ms (M-1) |
+| Workload migration | Crash, graceful leave, consent withdrawn, low battery → task moves with a new attempt id | ✅ Brain crash → first result 4233 ms; leave → 661 ms (T-1..T-6). ⏳ J7 Max as second Brain (T-9) |
+| Result aggregation | Leader rules → Findings; one SOS card fused from every rescuer | ✅ single rescuer; ⏳ several rescuers on phones (B-6, unit tests pass) |
+| Security controls | HMAC on every message, replay window, expected-winner check, remove + key rotation | ✅ rogue_sender rejected and counted (M-4); removal re-keys (S-1..S-4) |
+| Latency handling | Newest frame only (drop, never queue), motion skip, measured infer ms in the Brain score | 🟡 works; live infer ms on the A73 is well above its 45 ms benchmark (open issue) |
+| Intermittent connectivity | State every 1 s on every drone; SOS store-and-forward until the leader confirms; Gateway retries | ✅ SOS held while no Gateway (B-5) |
+| Privacy | Consent OFF by default, frames in memory only, SOS id random per SOS | ✅ |
+
+| Feature (brief) | State |
+|---|---|
+| Sweep: person in front of a camera → Finding with snapshot | ✅ on phones; ⏳ "< 2 s on the iPhone" not measured yet |
+| Console, Mission launcher, Finding (full-screen takeover, actions), Consent sheet, QR join | ✅ |
+| Beacon: SOS button, foreground-service BLE advert, rescuer Finder (hot/cold), contact over GATT, last location + age | ✅ Oppo SOS → A73 rescuer: heard < 1 s after mission start, contact 2 s later |
+| Beacon: Gateway sends the SOS by SMS (demo flavor) | 🟡 no-SIM path ✅; ⏳ real SMS from the J7 Prime |
+| Beacon: SOS phone that cannot advertise scans and posts to `/sos` (B-1) | ❌ capability logged only (roadmap) |
+| Fall check: "Are you OK?" 30 s → auto-SOS | ✅ stillness (5 min) on the Oppo; ⏳ drop test |
+| Battery roles: Relay < 25 %, heartbeat-only < 10 %, stability in the leader score | ✅ Relay in/out (R-1), low-battery fallback leader (R-2) |
+| Web app served by every phone; iPhone opens the Console from the invite QR | ✅ headless Chrome with no internet; ⏳ iPhone 8 Safari |
+| Seek (find a face), compass arrow in the Finder | ❌ stretch, not built |
+| Watch, Pi drone, ESP32 lite drone, LLM planner, MCP bridge | ❌ extras, after the phone features (Python laptop drone exists) |
+| Metrics CSV export, store kit | ❌ M4 |
 
 Measured on phones only (Galaxy A73, Android 16 + Oppo A11k, Android 9; home Wi-Fi, no
 laptop drone), 5 force-stops of the leader alternating between the two phones, 2 Dec 2026:
@@ -45,12 +66,10 @@ MulticastLock, so beacons are also unicast to known peers (CLAUDE.md D10).
    APKs, installs the right one on each phone, grants the permissions, keeps the screen on
    while on USB, exempts the app from battery optimisation and launches it.
 2. Put all phones on the same Wi-Fi (a router or one phone's hotspot; internet not needed).
-3. Phone A: **Create a new horde**. Tap the QR icon (top right) to see the join code and
-   the dashboard URL.
-4. Phone B: paste the join code and tap **Join horde**. For development you can type it over
-   USB: `adb shell "input text 'hordeos://join?m=...&k=...&p=...'"`.
-5. Open the dashboard URL (for example `http://192.168.43.1:7700/`) in any phone browser on
-   the same Wi-Fi.
+3. Phone A: **Create a new horde**. Tap the QR icon (top right) for the invite QR.
+4. Other phones: **Scan QR to join**. An iPhone points its Camera app at the same QR: Safari
+   opens the Console, served by the phone (`make build` bundles the web app into the APK).
+5. The read-only dashboard is at `http://<any phone>:7700/` in any browser on the Wi-Fi.
 6. Force-stop the leader app: another phone becomes leader within about 3 s, and the
    event log says why.
 
@@ -109,8 +128,16 @@ and `tests/gen_election_vectors.py`.
   drones can't be re-keyed and drop out on rotation.
 - The dashboard feed (`/view`) is read-only and unsigned: anyone on the same Wi-Fi can
   watch mesh state (no camera frames or snapshots are ever sent on it).
-- The benchmark is synthetic (hashing) until a real model runs in M2; it is labelled
-  "synthetic" wherever it appears.
+- Anyone who sees the invite QR can join the horde (it carries the key). Don't film it for a
+  horde you keep using; remove a drone to rotate the key.
+- Beacon: BLE adverts and `/sos` are unauthenticated by design (anyone in trouble must be
+  able to call); spoofed SOS adverts are possible and shown as "unverified" until a rescuer
+  makes contact. Signal zones are RSSI bands (near / close / far), never metres.
+- Fall check is a heuristic, not a medical device, and works only while the app is open
+  (Android stops sensor events for background apps). Dropping the phone also counts as a fall,
+  which is why it asks "Are you OK?" for 30 s first.
+- The store flavor cannot send SMS itself (Play policy): the Gateway opens a pre-filled SMS for
+  its owner to send. HTTP uplink for SOS is roadmap.
 - Directed broadcast assumes /24 networks (Dart cannot read netmasks).
 - iPhone joins through the Flutter **web** build in Safari. A native iOS app is roadmap
   (needs a Mac to build).
