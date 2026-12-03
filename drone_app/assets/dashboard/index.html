@@ -5,8 +5,13 @@
   /view WebSocket (one JSON snapshot per second, see docs/protocol.md).
   If that drone dies, it reconnects to another drone it knew about within ~2 s.
 
-  Layout: phone portrait first (graph on top, panels below); wide screens get
-  graph left 60 % / panels right 40 %.
+  Layout (docs/DESIGN.md, prototype v1.2): phone portrait first, everything
+  stacked; wide screens (>= 900 px) get 8/12 left (tiles, mesh map, timeline)
+  and 4/12 right (findings, mission plan, events).
+
+  Read-only by design: the /view feed is unauthenticated (Decision D8), so this
+  page never shows the join code, never shows snapshots, and has no action
+  buttons. Findings are acted on in the app's Console.
 -->
 <html lang="en">
 <head>
@@ -14,75 +19,125 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HordeOS dashboard</title>
 <style>
-  /* Tokens: docs/DESIGN.md (UI/UX prototype v1.1). Zinc base + one hue per role. */
+  /* Tokens: docs/DESIGN.md. Zinc base + one hue per role; red only for alerts. */
   :root {
     --bg: #09090b; --panel: #111114; --panel2: #18181b; --border: #27272a; --text: #fafafa; --muted: #a1a1aa;
     --leader: #facc15; --drone: #fafafa; --brain: #a78bfa; --eyes: #22d3ee; --ears: #f472b6;
     --gateway: #34d399; --relay: #94a3b8; --sentinel: #60a5fa; --commander: #fafafa; --beacon: #fb923c;
     --ok: #34d399; --warn: #f59e0b; --alert: #ef4444; --dead: #52525b;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--panel); }
-  header h1 { font-size: 20px; margin: 0; letter-spacing: 1px; }
-  header .sub { color: var(--muted); font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel);
+    border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  header h1 { font: 800 18px var(--mono); margin: 0; letter-spacing: 1px; }
+  header .sub { color: var(--muted); font-size: 14px; }
+  .badge { font: 700 14px var(--mono); padding: 2px 8px; border-radius: 6px; background: var(--panel2); color: var(--muted); }
+  .badge.on { background: var(--text); color: var(--bg); }
+  .pill { font: 600 14px var(--mono); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
   #dot { width: 12px; height: 12px; border-radius: 50%; background: var(--warn); flex: none; }
   #dot.on { background: var(--ok); }
-  main { display: flex; flex-direction: column; }
-  #graphBox { position: relative; height: 52vh; min-height: 280px; }
-  #graph { width: 100%; height: 100%; display: block; }
-  #panels { padding: 10px 12px 24px; display: flex; flex-direction: column; gap: 12px; }
-  @media (min-width: 900px) and (orientation: landscape) {
-    main { flex-direction: row; height: calc(100vh - 52px); }
-    #graphBox { width: 60%; height: 100%; }
-    #panels { width: 40%; overflow-y: auto; }
+
+  #reconnect { display: none; background: rgba(245, 158, 11, .15); color: var(--warn); border-bottom: 1px solid rgba(245, 158, 11, .4);
+    padding: 8px 14px; font-weight: 600; }
+  #critical { display: none; background: rgba(239, 68, 68, .15); border: 1.5px solid var(--alert); color: var(--text);
+    margin: 10px 12px 0; padding: 10px 12px; border-radius: 12px; }
+  #critical b { color: var(--alert); }
+
+  main { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  @media (min-width: 900px) {
+    main { flex-direction: row; align-items: flex-start; }
+    #left { flex: 8; } #right { flex: 4; }
   }
-  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .tile { background: var(--panel); border-radius: 12px; padding: 10px; }
-  .tile .v { font-size: 26px; font-weight: 800; }
-  .tile .l { font-size: 16px; color: var(--muted); }
-  .tile.na .v { color: var(--muted); }
-  section { background: var(--panel); border-radius: 12px; padding: 12px; }
-  section h2 { font-size: 18px; margin: 0 0 8px; }
-  #events { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow-y: auto; }
-  #events li { padding: 6px 0; border-bottom: 1px solid var(--panel2); font-size: 16px; }
-  #events .t { color: var(--muted); margin-right: 6px; }
-  .election { color: var(--leader); } .security { color: var(--alert); } .warn { color: var(--warn); }
-  .muted { color: var(--muted); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+  .tile { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+  .tile .v { font: 800 22px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @media (min-width: 600px) { .tile .v { font-size: 26px; } }
+  .tile .l { font: 14px var(--mono); color: var(--muted); text-transform: uppercase; }
+  .tile.alert .v { color: var(--alert); } .tile.warn .v { color: var(--warn); }
+
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  section h2 { font: 600 14px var(--mono); color: var(--muted); text-transform: uppercase; margin: 0 0 8px;
+    display: flex; justify-content: space-between; gap: 8px; }
+
+  #graphBox { position: relative; height: 42vh; min-height: 260px; padding: 0; overflow: hidden; }
+  @media (min-width: 900px) { #graphBox { height: 52vh; } }
+  #graph { width: 100%; height: 100%; display: block; }
+  #empty { position: absolute; left: 12px; right: 12px; bottom: 12px; color: var(--muted); font-size: 15px; display: none; }
   svg text { fill: var(--text); font-size: 15px; text-anchor: middle; pointer-events: none; }
-  svg .edge { stroke: #5b6b8c; stroke-width: 3; stroke-dasharray: 6 6; animation: flow 1s linear infinite; }
-  @keyframes flow { to { stroke-dashoffset: -12; } }
-  #banner { position: absolute; left: 0; right: 0; top: 8px; text-align: center; color: var(--warn);
-    font-weight: 700; display: none; }
+  svg .edge { stroke: #52525b; stroke-width: 2; stroke-dasharray: 6 6; }
+  svg .data { stroke: var(--eyes); stroke-width: 3; opacity: .8; }
+  /* Continuous motion only on the wide layout, never with reduced motion (DESIGN.md). */
+  @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+    svg .edge { animation: flow 1s linear infinite; }
+    svg .data { stroke-dasharray: 10 6; animation: flow .6s linear infinite; }
+  }
+  @keyframes flow { to { stroke-dashoffset: -16; } }
+
+  #timeline { width: 100%; height: 90px; display: block; }
+  #tlNote { color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+  .card.new { border-color: rgba(239, 68, 68, .6); }
+  .card .tag { font: 700 14px var(--mono); color: var(--alert); }
+  .card .meta { color: var(--muted); font-size: 14px; }
+  .card .done { color: var(--ok); font-size: 15px; }
+  .row { padding: 6px 0; border-bottom: 1px solid var(--panel2); }
+  .row .why { color: var(--muted); font-size: 14px; }
+  .st-running { color: var(--ok); } .st-pending { color: var(--warn); } .st-failed { color: var(--alert); }
+
+  #events { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow-y: auto; }
+  #events li { padding: 6px 0; border-bottom: 1px solid var(--panel2); font-size: 15px; }
+  #events .t { color: var(--muted); margin-right: 6px; font-family: var(--mono); font-size: 14px; }
+  .election { color: var(--leader); } .security { color: var(--alert); } .warn { color: var(--warn); } .alertc { color: var(--alert); }
+  .muted { color: var(--muted); }
 </style>
 </head>
 <body>
 <header>
   <div id="dot"></div>
-  <h1>HordeOS</h1>
-  <div class="sub" id="sub">connecting…</div>
+  <h1 id="horde">HORDEOS</h1>
+  <span class="badge" id="mission">NO MISSION</span>
+  <span class="sub" id="sub">connecting…</span>
+  <span class="pill">NO INTERNET NEEDED</span>
 </header>
+<div id="reconnect">Switching to another phone…</div>
+<div id="critical"></div>
 <main>
-  <div id="graphBox">
-    <svg id="graph"></svg>
-    <div id="banner">Drone lost, reconnecting…</div>
-  </div>
-  <div id="panels">
+  <div class="col" id="left">
     <div class="tiles">
-      <div class="tile"><div class="v" id="tOnline">–</div><div class="l">drones online</div></div>
-      <div class="tile"><div class="v" id="tTerm">–</div><div class="l">term</div></div>
-      <div class="tile"><div class="v" id="tFailover">–</div><div class="l">last failover</div></div>
-      <div class="tile"><div class="v" id="tRejected">–</div><div class="l">rejected msgs</div></div>
-      <div class="tile na"><div class="v">–</div><div class="l">detection fps (M2)</div></div>
-      <div class="tile na"><div class="v">–</div><div class="l">alerts (M2)</div></div>
+      <div class="tile"><div class="v" id="tOnline">–</div><div class="l">Devices online</div></div>
+      <div class="tile"><div class="v" id="tFps">–</div><div class="l">AI frames/s</div></div>
+      <div class="tile"><div class="v" id="tFailover">–</div><div class="l">Last failover</div></div>
+      <div class="tile" id="tileFind"><div class="v" id="tFindings">–</div><div class="l">Findings</div></div>
+      <div class="tile" id="tileBlock"><div class="v" id="tRejected">–</div><div class="l">Blocked msgs</div></div>
     </div>
-    <section>
-      <h2>Mission plan</h2>
-      <div class="muted">No mission yet. Task planning arrives in M2; this page shows discovery and leader election.</div>
+    <section id="graphBox">
+      <svg id="graph"></svg>
+      <div id="empty">Waiting for others to join. Open Invite on a horde phone to get the join code.</div>
     </section>
     <section>
-      <h2>Events <span class="muted" id="evSource"></span></h2>
+      <h2><span>AI frames/s · last 2 minutes</span><span id="tlNow"></span></h2>
+      <svg id="timeline" preserveAspectRatio="none"></svg>
+      <div id="tlNote">Measured on the Brain phones, one sample per second.</div>
+    </section>
+  </div>
+  <div class="col" id="right">
+    <section>
+      <h2><span>Findings</span><span id="fCount"></span></h2>
+      <div id="findings" class="muted">None yet.</div>
+    </section>
+    <section>
+      <h2><span>Mission plan</span><span id="term"></span></h2>
+      <div id="plan" class="muted">No mission running. Start one from the Console on a horde phone.</div>
+    </section>
+    <section>
+      <h2><span>Live event log</span><span id="evSource"></span></h2>
       <ul id="events"></ul>
     </section>
   </div>
@@ -90,8 +145,9 @@
 <script>
 "use strict";
 // ---------------------------------------------------------------- connection
-// candidates: list of "host:port" we can try. Starts with the drone that served this page.
-let candidates = [location.host || "127.0.0.1:7700"];
+// candidates: list of "host:port" we can try. Starts with the drone that served this page
+// (or ?drone=ip:port, handy when the page is opened from a laptop for testing).
+let candidates = [new URLSearchParams(location.search).get("drone") || location.host || "127.0.0.1:7700"];
 let current = 0;          // index into candidates
 let ws = null;
 let lastMsg = 0;          // performance.now() of the last snapshot
@@ -115,8 +171,8 @@ function connect() {
 
 function nextCandidate() {
   ws = null;
-  document.getElementById("dot").classList.remove("on");
-  document.getElementById("banner").style.display = "block";
+  $("dot").classList.remove("on");
+  $("reconnect").style.display = "block";
   current = (current + 1) % candidates.length;
   setTimeout(connect, 500);   // try the next drone quickly (< 2 s total)
 }
@@ -136,53 +192,186 @@ setInterval(() => {
   if (ws && ws.readyState === 1 && performance.now() - lastMsg > 3000) ws.close();
 }, 1000);
 
-// ---------------------------------------------------------------- panels
-const ROLE_COLOR = { leader: "var(--leader)", drone: "var(--drone)", brain: "var(--brain)", eyes: "var(--eyes)",
-  ears: "var(--ears)", gateway: "var(--gateway)", relay: "var(--relay)", sentinel: "var(--sentinel)", beacon: "var(--beacon)",
-  commander: "var(--commander)" };
+// ---------------------------------------------------------------- helpers
+function $(id) { return document.getElementById(id); }
 
+// Build an HTML element. Text always goes in via textContent: drone-supplied
+// strings (names, reasons) are never injected as HTML.
+function h(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+const ROLE_COLOR = { leader: "var(--leader)", drone: "var(--drone)", standby: "var(--drone)", brain: "var(--brain)",
+  eyes: "var(--eyes)", ears: "var(--ears)", gateway: "var(--gateway)", relay: "var(--relay)", sentinel: "var(--sentinel)",
+  beacon: "var(--beacon)", commander: "var(--commander)" };
+
+function nameOf(v, id) {
+  const d = v.drones.find((x) => x.id === id);
+  return d ? d.name : (id || "").slice(0, 8);
+}
+
+// ---------------------------------------------------------------- render
 function render(v) {
-  document.getElementById("dot").classList.add("on");
-  document.getElementById("banner").style.display = "none";
-  document.getElementById("sub").textContent = "mesh " + v.mesh + " · via " + v.name;
+  $("dot").classList.add("on");
+  $("reconnect").style.display = "none";
   const m = v.metrics;
-  document.getElementById("tOnline").textContent = m.online;
-  document.getElementById("tTerm").textContent = m.term;
-  document.getElementById("tFailover").textContent = m.last_failover_ms == null ? "–" : m.last_failover_ms + " ms";
-  document.getElementById("tRejected").textContent = m.rejected;
+  $("horde").textContent = "HORDE-" + (v.mesh || "").slice(0, 4).toUpperCase();
+  const mi = v.mission_info;
+  $("mission").textContent = mi ? mi.title.toUpperCase() : "NO MISSION";
+  $("mission").classList.toggle("on", !!mi);
+  $("sub").textContent = m.online + " device" + (m.online === 1 ? "" : "s") + " · self-healing · via " + v.name;
+  $("term").textContent = "term " + m.term;
+
+  $("tOnline").textContent = m.online;
+  $("tFps").textContent = m.det_fps10 > 0 ? (m.det_fps10 / 10).toFixed(1) : "–";
+  $("tFailover").textContent = m.last_failover_ms == null ? "–" : m.last_failover_ms + " ms";
+  $("tFindings").textContent = m.findings == null ? "–" : m.findings;
+  $("tRejected").textContent = m.rejected;
+  $("tileFind").classList.toggle("alert", m.findings > 0);
+  $("tileBlock").classList.toggle("warn", m.rejected > 0);
+  $("empty").style.display = m.online <= 1 ? "block" : "none";
+
+  renderCritical(v);
+  renderFindings(v);
+  renderPlan(v);
   renderEvents(v);
+  sampleTimeline(v);
   updateGraph(v);
+}
+
+// Newest new high-priority Finding -> red banner across the top.
+function renderCritical(v) {
+  const box = $("critical");
+  const f = (v.findings || []).find((x) => x.status === "new" && x.priority === "high");
+  box.style.display = f ? "block" : "none";
+  if (!f) return;
+  box.textContent = "";
+  box.append(h("b", "", f.label.toUpperCase() + " · " + f.confidence + "%"),
+    document.createTextNode(" — " + nameOf(v, f.source) + " camera, " + f.clock + ". Act on it in the Console."));
+}
+
+function renderFindings(v) {
+  const list = v.findings || [];
+  const fresh = list.filter((f) => f.status === "new").length;
+  $("fCount").textContent = list.length === 0 ? "" : fresh > 0 ? fresh + " new" : "all reviewed";
+  const box = $("findings");
+  box.textContent = "";
+  box.className = list.length ? "" : "muted";
+  if (!list.length) { box.textContent = v.mission ? "Nothing found yet." : "None yet."; return; }
+  const actions = (v.mission_info && v.mission_info.actions) || [];
+  for (const f of list.slice(0, 10)) {
+    const c = h("div", "card" + (f.status === "new" ? " new" : ""));
+    c.append(h("div", "tag", f.label.toUpperCase() + " · " + f.confidence + "% · " + f.clock));
+    const parts = [nameOf(v, f.source) + " camera", "checked by Brain (" + nameOf(v, f.checked_by) + ")"];
+    if (f.brain_ms != null) parts.push(f.brain_ms + " ms");
+    if (f.hits > 1) parts.push("seen " + f.hits + "×");
+    c.append(h("div", "meta", parts.join(" · ")));
+    if (f.status !== "new") {
+      const a = actions.find((x) => x.id === f.status);
+      c.append(h("div", "done", (a ? a.label : f.status) + " by " + nameOf(v, f.action_by)));
+    }
+    box.append(c);
+  }
+}
+
+// Mission goal + one row per task: task, tool, phone, status, reason.
+function renderPlan(v) {
+  const box = $("plan");
+  box.textContent = "";
+  const mi = v.mission_info;
+  if (!mi) {
+    box.className = "muted";
+    box.textContent = "No mission running. Start one from the Console on a horde phone.";
+    return;
+  }
+  box.className = "";
+  box.append(h("div", "", mi.goal));
+  for (const t of v.tasks || []) {
+    const r = h("div", "row");
+    const who = t.assigned ? nameOf(v, t.assigned) : "nobody yet";
+    const top = h("div");
+    top.append(h("span", "", t.id + " " + t.role + " · " + t.tool + " → " + who + " · "),
+      h("span", "st-" + t.status, t.status + (t.attempt > 1 ? " (attempt " + t.attempt + ")" : "")));
+    r.append(top, h("div", "why", t.reason || ""));
+    box.append(r);
+  }
 }
 
 function renderEvents(v) {
   if (source !== v.me) {   // switched drone: its log is different
     source = v.me;
-    document.getElementById("evSource").textContent = "(seen by " + v.name + ")";
+    $("evSource").textContent = "seen by " + v.name;
   }
-  const ul = document.getElementById("events");
-  ul.innerHTML = "";
+  const ul = $("events");
+  ul.textContent = "";
   for (const e of v.events.slice().reverse()) {
-    const li = document.createElement("li");
-    const cls = e.kind === "security" ? "security" : e.level === "warn" ? "warn" : e.kind === "election" ? "election" : "";
-    li.innerHTML = '<span class="t">' + (e.t_ms / 1000).toFixed(1) + "s</span>";
-    const span = document.createElement("span");
-    span.className = cls;
-    span.textContent = e.text;   // textContent: never inject drone-supplied text as HTML
-    li.appendChild(span);
-    ul.appendChild(li);
+    const li = h("li");
+    const cls = e.kind === "security" ? "security" : e.level === "alert" ? "alertc" : e.level === "warn" ? "warn"
+      : e.kind === "election" ? "election" : "";
+    li.append(h("span", "t", (e.t_ms / 1000).toFixed(1) + "s"), h("span", cls, e.text));
+    ul.append(li);
   }
 }
 
-// ---------------------------------------------------------------- force graph
+// ---------------------------------------------------------------- timeline
+// One sample per snapshot, kept for 120 s, on this browser's own clock
+// (performance.now(), monotonic). Leader changes are marked. A "dip" is AI fps
+// dropping to 0 after running; when it comes back we show how long it took.
+const samples = [];   // {t, fps, term}
+let dipStart = null, lastRecovery = null;
+
+function sampleTimeline(v) {
+  const t = performance.now();
+  const fps = (v.metrics.det_fps10 || 0) / 10;
+  const prev = samples[samples.length - 1];
+  samples.push({ t, fps, term: v.metrics.term });
+  while (samples.length && t - samples[0].t > 120000) samples.shift();
+  if (prev && prev.fps > 0 && fps === 0 && v.mission) dipStart = t;
+  if (dipStart != null && fps > 0) { lastRecovery = (t - dipStart) / 1000; dipStart = null; }
+  $("tlNow").textContent = fps > 0 ? fps.toFixed(1) + " now" : "";
+  drawTimeline(t);
+}
+
+function drawTimeline(now) {
+  const svg = $("timeline");
+  const W = 600, H = 90;   // viewBox units; the SVG stretches to the panel width
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.textContent = "";
+  const max = Math.max(1, ...samples.map((s) => s.fps));
+  const x = (t) => W - (now - t) / 120000 * W;
+  const y = (f) => H - 6 - f / max * (H - 16);
+  for (let i = 1; i < samples.length; i++) {   // leader changes: amber vertical lines
+    if (samples[i].term !== samples[i - 1].term) {
+      svg.append(el("line", { x1: x(samples[i].t), x2: x(samples[i].t), y1: 0, y2: H, stroke: "var(--leader)",
+        "stroke-width": 2, "stroke-dasharray": "4 4" }));
+    }
+  }
+  if (samples.length > 1) {
+    const pts = samples.map((s) => x(s.t).toFixed(1) + "," + y(s.fps).toFixed(1)).join(" ");
+    svg.append(el("polyline", { points: pts, fill: "none", stroke: "var(--brain)", "stroke-width": 2.5,
+      "vector-effect": "non-scaling-stroke" }));
+  }
+  $("tlNote").textContent = dipStart != null ? "AI paused: waiting for a Brain…"
+    : lastRecovery != null ? "Dip at node loss · recovered in " + lastRecovery.toFixed(1) + " s (measured)"
+    : "Measured on the Brain phones, one sample per second. Dashed line = leader change.";
+}
+
+// ---------------------------------------------------------------- mesh map
 // Tiny force layout: nodes repel each other, followers are pulled toward the
 // leader by springs, and everything is pulled gently to the centre.
-const svg = document.getElementById("graph");
+// Dashed grey edges = control channel to the leader; solid cyan = camera frames
+// going straight from an Eyes phone to its Brain (never via the leader).
+const svg = $("graph");
 const SVGNS = "http://www.w3.org/2000/svg";
 const nodes = new Map();   // id -> {x, y, vx, vy, d, g}
 const edgeLayer = document.createElementNS(SVGNS, "g");
 const nodeLayer = document.createElementNS(SVGNS, "g");
 svg.appendChild(edgeLayer);
 svg.appendChild(nodeLayer);
+let dataEdges = [];        // [eyesNode, brainNode]
 
 function el(tag, attrs) {
   const e = document.createElementNS(SVGNS, tag);
@@ -203,16 +392,18 @@ function updateGraph(v) {
       n.body = el("circle", { r: 24 });
       n.crown = el("text", { y: -38, style: "font-size:22px" });
       n.label = el("text", { y: 50 });
-      n.sub = el("text", { y: 68, style: "font-size:15px; fill: var(--muted)" });
+      n.sub = el("text", { y: 68, style: "font-size:14px; fill: var(--muted)" });
       n.g.append(n.ring, n.body, n.crown, n.label, n.sub);
       nodeLayer.appendChild(n.g);
       nodes.set(d.id, n);
     }
     n.d = d;
     const dead = d.status !== "alive";
-    const color = dead ? "var(--dead)" : ROLE_COLOR[d.role] || "var(--drone)";
+    // Colour = task role (Brain, Eyes...); leadership is the crown on top.
+    const role = d.task_role || d.role;
+    const color = dead ? "var(--dead)" : ROLE_COLOR[role] || "var(--drone)";
     n.body.setAttribute("fill", color);
-    n.body.setAttribute("opacity", dead ? 0.6 : 1);
+    n.body.setAttribute("opacity", dead ? 0.6 : role === "relay" ? 0.72 : 1);
     // Battery ring: full circle = 100 %. Green > 50, amber > 20, red below.
     const batt = (d.live && d.live.battery) || 0;
     const circ = 2 * Math.PI * 30;
@@ -220,13 +411,14 @@ function updateGraph(v) {
     n.ring.setAttribute("stroke-dasharray", (circ * batt / 100) + " " + circ);
     n.crown.textContent = d.role === "leader" ? "👑" : "";
     n.label.textContent = d.name + (d.self ? " ·" : "");
-    n.sub.textContent = dead ? d.status : batt + "%" + (d.live && d.live.charging ? " ⚡" : "");
+    const roleName = role && role !== "drone" && role !== "leader" ? role[0].toUpperCase() + role.slice(1) + " · " : "";
+    n.sub.textContent = dead ? d.status : roleName + batt + "%" + (d.live && d.live.charging ? " ⚡" : "");
   }
   for (const [id, n] of nodes) {
     if (!seen.has(id)) { n.g.remove(); nodes.delete(id); }
   }
-  // Star topology: one edge from every live drone to the leader.
-  edgeLayer.innerHTML = "";
+  edgeLayer.textContent = "";
+  // Star topology: one control edge from every live drone to the leader.
   const leader = nodes.get(v.leader);
   for (const [id, n] of nodes) {
     n.edge = null;
@@ -234,6 +426,18 @@ function updateGraph(v) {
     n.edge = el("line", { class: "edge" });
     n.edge.leaderRef = leader;
     edgeLayer.appendChild(n.edge);
+  }
+  // Data edges from the task table: a running Eyes task whose input.to is a running Brain task.
+  dataEdges = [];
+  const tasks = v.tasks || [];
+  for (const t of tasks) {
+    if (t.status !== "running" || !t.input || !t.input.to) continue;
+    const to = tasks.find((x) => x.id === t.input.to && x.status === "running");
+    const a = nodes.get(t.assigned), b = to && nodes.get(to.assigned);
+    if (!a || !b || a === b) continue;
+    const line = el("line", { class: "data" });
+    edgeLayer.appendChild(line);
+    dataEdges.push([a, b, line]);
   }
 }
 
@@ -271,6 +475,10 @@ function step() {
       n.edge.setAttribute("x1", n.x); n.edge.setAttribute("y1", n.y);
       n.edge.setAttribute("x2", n.edge.leaderRef.x); n.edge.setAttribute("y2", n.edge.leaderRef.y);
     }
+  }
+  for (const [a, b, line] of dataEdges) {
+    line.setAttribute("x1", a.x); line.setAttribute("y1", a.y);
+    line.setAttribute("x2", b.x); line.setAttribute("y2", b.y);
   }
   requestAnimationFrame(step);
 }

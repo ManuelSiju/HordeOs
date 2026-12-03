@@ -125,3 +125,21 @@ Expected winner = eligible candidate with the highest leader score, ties to the 
 
 Failover time is measured on each drone as (new leader accepted) − (last message from the old
 leader), on its own monotonic clock.
+
+## Dashboard feed (`GET /view`, WebSocket)
+
+Read-only, **unsigned** JSON snapshot once per second (Decision D8: browsers on plain-http LAN
+origins have no `crypto.subtle`). It never carries the mesh key, the join code or snapshots.
+
+| Field | Content |
+|---|---|
+| `me`, `name`, `mesh`, `term`, `leader` | the serving drone and the horde it sees |
+| `drones` | one row per drone: id, name, ip, port, status, `role` (leader/drone), `task_role` (brain, eyes, standby, commander…), `live`, scores, tools |
+| `mission` | `{id, inputs, by}` or null |
+| `mission_info` | display text from the mission file: `{title, goal, actions: [{id, label}]}` (absent when no mission) |
+| `tasks` | the task table (id, role, tool, assigned, attempt, retries, status, reason, input) |
+| `findings` | Findings without snapshots (label, confidence, source, checked_by, clock, status, action_by) |
+| `metrics` | online, rejected, last_failover_ms, term, stale_results, det_fps10, cam_fps10, frames_in, cam_images, frames_dropped, brain_infer_ms, findings |
+| `events` | last 60 events of the serving drone |
+
+The Python drone sends the same shape without the mission fields; the dashboard shows "–" for them.

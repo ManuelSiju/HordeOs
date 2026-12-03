@@ -1076,6 +1076,13 @@ class Drone {
       'leader': leader,
       'drones': drones,
       'mission': mission,
+      // Display text from the mission file, so the dashboard needs no YAML.
+      if (activeMission != null)
+        'mission_info': {
+          'title': activeMission!.title,
+          'goal': activeMission!.goal,
+          'actions': [for (final a in activeMission!.actions) {'id': a.id, 'label': a.label}],
+        },
       'tasks': table.toJson(),
       'findings': findings.toJson(),
       'metrics': {
