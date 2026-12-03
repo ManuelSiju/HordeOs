@@ -42,6 +42,7 @@ are optional extras ("open protocol: any device can join").
 | Beacon: SOS phone that cannot advertise scans and posts to `/sos` (B-1) | ❌ capability logged only (roadmap) |
 | Fall check: "Are you OK?" 30 s → auto-SOS | ✅ stillness (5 min) on the Oppo; ⏳ drop test |
 | Battery roles: Relay < 25 %, heartbeat-only < 10 %, stability in the leader score | ✅ Relay in/out (R-1), low-battery fallback leader (R-2) |
+| Predictive handoff: predicted time to empty / to throttle → work moves before the phone fails, measured downtime | 🟡 leader handoff on the Oppo → laptop drone, failover 32 ms (P-2); prediction shown (P-3); ⏳ Brain handoff between two phones with measured downtime (P-1) |
 | Web app served by every phone; iPhone opens the Console from the invite QR | ✅ headless Chrome with no internet; ⏳ iPhone 8 Safari |
 | Finder compass arrow (turn a full circle; strongest side, body-shadow method) | 🟡 built, compass verified on the Oppo; ⏳ a real turn test |
 | Seek: photo → face code on the Brain (photo deleted) → each Eyes phone matches on its own camera → only a possible match leaves the phone → Confirm / Not them; 2 h expiry | 🟡 enrolment + privacy ✅ on the Oppo (code in 0.9 s, nothing private in `state`/`/view`); ⏳ a real person in front of an Eyes camera |

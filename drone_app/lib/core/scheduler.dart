@@ -44,6 +44,7 @@ class DroneInfo {
     this.charging = false,
     this.battery = 100,
     this.relay = false,
+    this.drainWhy,
   });
   final String id;
   final String name;
@@ -53,10 +54,11 @@ class DroneInfo {
   final bool charging;
   final int battery;
   final bool relay; // low battery: Relay, no tool work (leader decides, Drone.relays)
+  final String? drainWhy; // predicted to fail soon (drain.dart): why, e.g. "predicted empty in ~2 min"
 
   /// Why this drone can't take [tool], or null if it can.
   String? whyNot(String tool) {
-    if (relay) return 'battery $battery % (Relay)';
+    if (relay) return drainWhy ?? 'battery $battery % (Relay)';
     if (!tools.contains(tool)) return 'no $tool';
     final c = consentFor(tool);
     if (c != null && consent[c] != true) return '$c not lent';

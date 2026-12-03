@@ -328,6 +328,8 @@ class AppState extends ChangeNotifier {
       },
       onNewId: _storage!.saveId,
     )
+      // Predictive handoff threshold (s): `flutter build ... --dart-define=HANDOFF_S=180`.
+      ..handoffBeforeS = const int.fromEnvironment('HANDOFF_S', defaultValue: 120)
       ..onLog = platformLog
       // Revoke rotated the key: remember the new one (old invites stop working).
       ..onRekey = ((k) => _storage!.saveHorde(k, seeds))

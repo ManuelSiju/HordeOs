@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../core/drain.dart' show approxTime;
 import '../theme.dart';
 import 'horde_mark.dart';
 
@@ -17,6 +18,8 @@ class StatusBar extends StatelessWidget {
     required this.charging,
     required this.hasLeader,
     this.onInvite,
+    this.tteS,
+    this.onBatteryLongPress,
   });
 
   final String hordeName;
@@ -26,6 +29,12 @@ class StatusBar extends StatelessWidget {
   final bool charging;
   final bool hasLeader; // false while an election is running
   final VoidCallback? onInvite;
+
+  /// Predicted seconds to empty (core/drain.dart), shown next to the battery.
+  final int? tteS;
+
+  /// Debug trigger for filming (simulated fast drain). Hidden: long-press the battery.
+  final VoidCallback? onBatteryLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -81,8 +90,17 @@ class StatusBar extends StatelessWidget {
               ]),
             ),
           const SizedBox(width: 8),
-          if (charging) const Icon(LucideIcons.zap, size: 14, color: HordeColors.muted),
-          Text('$battery%', style: HordeType.meta.copyWith(fontSize: 16, color: HordeColors.text)),
+          GestureDetector(
+            onLongPress: onBatteryLongPress,
+            behavior: HitTestBehavior.opaque,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (charging) const Icon(LucideIcons.zap, size: 14, color: HordeColors.muted),
+              Text('$battery%', style: HordeType.meta.copyWith(fontSize: 16, color: HordeColors.text)),
+              if (tteS != null && tteS! < 3600)
+                Text(' · ${approxTime(tteS!)}',
+                    style: HordeType.meta.copyWith(color: tteS! < 600 ? HordeColors.warn : HordeColors.muted)),
+            ]),
+          ),
           if (onInvite != null)
             IconButton(
               visualDensity: VisualDensity.compact,

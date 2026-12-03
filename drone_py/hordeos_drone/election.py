@@ -58,8 +58,11 @@ def platform_ok(c: Candidate) -> bool:
 
 
 def eligible(c: Candidate) -> bool:
-    """Leader-eligible: platform ok and battery > 20 % or charging."""
+    """Leader-eligible: platform ok, not predicted to fail soon (live.draining,
+    see drone_app/lib/core/drain.dart), and battery > 20 % or charging."""
     if not platform_ok(c):
+        return False
+    if c.live.get("draining") is True:
         return False
     if c.live.get("charging") is True:
         return True

@@ -18,6 +18,7 @@ import 'package:crypto/crypto.dart' show md5;
 
 import '../net/transport.dart';
 import 'crypto.dart';
+import 'drain.dart';
 import 'election.dart';
 import 'envelope.dart';
 import 'events.dart';
@@ -113,6 +114,18 @@ class Drone {
   /// drone was last heard to the first result (or ack) from the new holder.
   int? lastMigrationMs;
   String lastMigration = '';
+
+  /// Predictive handoff (drain.dart): this drone predicts its own time to empty
+  /// and to throttle; below [handoffBeforeS] it hands its work over while it
+  /// still works (`live.draining`), instead of failing first.
+  final DrainPredictor drain = DrainPredictor();
+  int handoffBeforeS = 120;
+
+  /// Last predictive handoff as measured by the leader ("A73 predicted empty in
+  /// ~2 min → Brain moved to J7 Max · 0 s downtime"). [handoffN] bumps on each
+  /// one so every screen can toast it; followers get both from `state`.
+  String lastHandoff = '';
+  int handoffN = 0;
 
   /// Drones that said goodbye (`leave`) or were removed: (when, why). Cleared
   /// when they are heard again.
@@ -261,12 +274,7 @@ class Drone {
   /// graceful = say goodbye first; false simulates a crash.
   Future<void> stop({bool graceful = true}) async {
     if (graceful && running) {
-      final raw = seal('leave', {'reason': 'user left'});
-      transport.sendDatagram(_bytes(raw), _unicastTargets());
-      link?.send(raw);
-      for (final s in sessions.values) {
-        s.send(raw);
-      }
+      _sayGoodbye('user left');
       await Future<void>.delayed(const Duration(milliseconds: 150));
     }
     running = false;
@@ -282,6 +290,16 @@ class Drone {
     await link?.close();
     link = null;
     await transport.stop();
+  }
+
+  /// Send `leave` everywhere (UDP + every WebSocket): the graceful-leave path.
+  void _sayGoodbye(String reason) {
+    final raw = seal('leave', {'reason': reason});
+    transport.sendDatagram(_bytes(raw), _unicastTargets());
+    link?.send(raw);
+    for (final s in sessions.values) {
+      s.send(raw);
+    }
   }
 
   static Uint8List _bytes(String s) => Uint8List.fromList(ascii.encode(s));
@@ -510,6 +528,10 @@ class Drone {
   void _resumed(Task task, String who, double t, {required bool first}) {
     final lostAt = task.lostAt;
     if (lostAt == null) return;
+    if (task.predicted.isNotEmpty) {
+      _handedOver(task, who, t);
+      return;
+    }
     final ms = ((t - lostAt) * 1000).round();
     final from = display(task.movedFrom);
     if (ms > 30000 || task.assigned == task.movedFrom) {
@@ -526,6 +548,91 @@ class Drone {
       log('task', '${task.id} ${task.tool} restarted on $who $ms ms after $from was last heard');
     }
   }
+
+  /// Leader: [drone] (the old holder of a task handed over by prediction) still works on it.
+  void _stillWorking(String taskId, String drone, double t) {
+    final x = table[taskId];
+    if (x != null && x.predicted.isNotEmpty && x.movedFrom == drone && x.assigned != drone) x.lastOutputAt = t;
+  }
+
+  /// Leader: the first sign (ack or result) that the new holder of a task handed
+  /// over by prediction is working. Downtime = that moment minus the last time the
+  /// old holder was still seen working on it (it keeps going until it sees the
+  /// new state), never below 0.
+  void _handedOver(Task task, String who, double t) {
+    final from = display(task.movedFrom);
+    final why = task.predicted;
+    task
+      ..lostAt = null
+      ..predicted = '';
+    if (task.assigned == task.movedFrom) return;
+    final ms = max(0, ((t - task.lastOutputAt) * 1000).round());
+    final secs = ms == 0 ? '0' : (ms / 1000).toStringAsFixed(1);
+    final label = activeMission?.role(task.role)?.label ??
+        (task.role.isEmpty ? task.tool : '${task.role[0].toUpperCase()}${task.role.substring(1)}');
+    lastMigrationMs = ms;
+    lastMigration = '${task.tool} $from → $who';
+    lastHandoff = '$from $why → $label moved to $who · $secs s downtime';
+    handoffN++;
+    log('role', lastHandoff, 'warn');
+    _stateStep(); // every screen toasts it now, not at the next tick
+  }
+
+  /// This drone, every beacon (1 s): update the prediction; start or end the handoff.
+  void _drainStep(double t) {
+    final live = profile.live;
+    if (profile.platform == 'web') return; // browsers lend nothing and report odd batteries
+    final b = (live['battery'] as num?)?.toInt() ?? 100;
+    final charging = live['charging'] == true && !drain.simulated; // the debug drain ignores the charger
+    drain.sample(t,
+        battery: b, charging: charging, tempDc: (live['temp_dc'] as num?)?.toInt(), thermal: '${live['thermal'] ?? 'none'}');
+    final tte = drain.tteS(t, b), ttt = drain.tttS();
+    if (tte == null) {
+      live.remove('tte_s');
+    } else {
+      live['tte_s'] = tte;
+    }
+    if (ttt == null) {
+      live.remove('ttt_s');
+    } else {
+      live['ttt_s'] = ttt;
+    }
+    final soonest = [?tte, ?ttt].fold<int?>(null, (a, x) => a == null ? x : min(a, x));
+    final draining = live['draining'] == true;
+    if (!draining && soonest != null && soonest < handoffBeforeS) {
+      final why = tte == soonest ? 'predicted empty in ${approxTime(tte!)}' : 'predicted to overheat in ${approxTime(ttt!)}';
+      live['draining'] = true;
+      live['drain_why'] = why;
+      log('role', '$name $why: handing its work over now'
+          '${drain.simulated ? ' (simulated drain, debug trigger)' : ''}', 'warn');
+      if (isLeader) {
+        _updateRelays(t); // moves my own tasks first; I step down once they run elsewhere (_tick)
+        _schedule(t);
+      }
+    } else if (draining && (charging || soonest == null || soonest > handoffBeforeS * 3)) {
+      live
+        ..remove('draining')
+        ..remove('drain_why');
+      log('role', '$name no longer predicted to fail (${charging ? 'charging' : 'prediction cleared'}): can take work again');
+    }
+  }
+
+  /// Debug trigger for filming: start or stop a simulated fast drain on this phone.
+  /// Returns true if a simulation is now running.
+  bool toggleSimulatedDrain() {
+    if (drain.simulated) {
+      drain.stopSimulation();
+      log('role', '$name: simulated drain stopped (debug)');
+      return false;
+    }
+    drain.simulate(now(), startS: handoffBeforeS + 10);
+    log('role', '$name: simulated fast drain started (debug): empty in ${handoffBeforeS + 10} s');
+    return true;
+  }
+
+  /// Leader that is draining: moved tasks not yet running elsewhere (wait up to 8 s).
+  bool _handoverPending(double t) =>
+      table.all.any((x) => x.predicted.isNotEmpty && x.movedFrom == id && x.lostAt != null && t - x.lostAt! < 8);
 
   // ------------------------------------------------------------- leadership
   bool _leaderAlive(double t) {
@@ -545,6 +652,10 @@ class Drone {
       if (peer != null && !live) return; // stale report of a leader we know is gone
       _setLeader(announcedTerm, announced, '${display(source)} reports term $announcedTerm');
     } else if (announcedTerm == term && announced != leader && live) {
+      // A stale report naming me (I just stepped down) must not make me leader again;
+      // nor may a report crown a drone that can't lead.
+      if (announced == id) return;
+      if (cand != null && !canLead(cand, _candidates(t))) return;
       final alive = _leaderAlive(t);
       if (!alive || better(cand, candidate(leader))) {
         _setLeader(announcedTerm, announced,
@@ -650,9 +761,21 @@ class Drone {
 
     if (isLeader) {
       if (!canLead(m, pool)) {
+        final draining = m.live['draining'] == true;
+        if (draining && _handoverPending(t)) {
+          _schedule(t); // keep leading until my tasks run elsewhere, then go
+          return;
+        }
         leader = '';
         electionSince = t;
-        log('election', 'Stepping down: no longer leader-eligible (battery ${m.live['battery']} %)', 'warn');
+        if (draining) {
+          // Graceful-leave path: followers elect at once instead of waiting 3 s.
+          // I stay in the horde as Relay (heartbeats make the others see me again).
+          _sayGoodbye('${m.live['drain_why']}: handing leadership over');
+          log('election', 'Stepping down: ${m.live['drain_why']}', 'warn');
+        } else {
+          log('election', 'Stepping down: no longer leader-eligible (battery ${m.live['battery']} %)', 'warn');
+        }
         return;
       }
       _schedule(t);
@@ -864,6 +987,7 @@ class Drone {
         }
       case 'task.result':
         final task = table.current('${body['id']}', body['attempt'] as int? ?? -1, from);
+        _stillWorking('${body['id']}', from, t);
         if (task == null) {
           staleResults++;
           log('task', 'Discarded stale result for ${body['id']} attempt ${body['attempt']} from $who', 'warn');
@@ -927,6 +1051,7 @@ class Drone {
     }
     for (final r in runner.runningList()) {
       table.renew(r[0] as String, r[1] as int, id, t);
+      _stillWorking(r[0] as String, id, t);
     }
     final before = {for (final x in table.all) x.id: '${x.assigned}#${x.attempt}'};
     for (final c in Scheduler.step(mission: m, table: table, drones: _droneInfos(t), now: t, holds: secrets.holds())) {
@@ -974,6 +1099,11 @@ class Drone {
       lastMigrationMs = mig['ms'] as int;
       lastMigration = '${mig['what'] ?? ''}';
     }
+    final ho = body['handoff'];
+    if (ho is Map && ho['n'] is int && '${ho['text']}' != lastHandoff) {
+      lastHandoff = '${ho['text']}';
+      handoffN++;
+    }
     final my = _myTasks();
     if (mission == null) secrets.clear();
     secrets.prune({for (final x in my) x.id});
@@ -997,6 +1127,7 @@ class Drone {
           charging: c.live['charging'] == true,
           battery: (c.live['battery'] as num?)?.toInt() ?? 0,
           relay: relays.contains(droneId),
+          drainWhy: c.live['draining'] == true ? '${c.live['drain_why']}' : null,
         );
     return [
       info(id, manifest(), me()),
@@ -1020,6 +1151,7 @@ class Drone {
     if (relays.contains(droneId)) {
       final live = droneId == id ? profile.live : (peers[droneId]?.candidate().live ?? const {});
       final b = live['battery'];
+      if (live['draining'] == true) return ('relay', '${live['drain_why']}: work handed over, keeps the horde connected');
       return ('relay', 'battery $b %: keeps the horde connected, no other work'
           '${b is int && b < heartbeatOnly ? ' (heartbeat only)' : ''}');
     }
@@ -1315,6 +1447,7 @@ class Drone {
       for (final r in running) {
         if (r is List && r.length == 2 && r[0] is String && r[1] is int) {
           table.renew(r[0] as String, r[1] as int, peer.id, now());
+          _stillWorking(r[0] as String, peer.id, now());
         }
       }
     }
@@ -1350,7 +1483,24 @@ class Drone {
     void check(String droneId, String who, Map<String, Object?> live) {
       final battery = (live['battery'] as num?)?.toInt() ?? 100;
       final charging = live['charging'] == true;
+      final draining = live['draining'] == true;
+      if (draining && !relays.contains(droneId)) {
+        // Predicted to fail soon (drain.dart): hand its work over now, while it still works.
+        relays.add(droneId);
+        log('role', '$who is now Relay: ${live['drain_why']}; its work moves before it fails', 'warn');
+        for (final x in table.all) {
+          if (!x.active || x.assigned != droneId) continue;
+          x
+            ..lostAt = t
+            ..movedFrom = droneId
+            ..predicted = '${live['drain_why']}'
+            ..lastOutputAt = t;
+        }
+        _schedule(t);
+        return;
+      }
       if (relays.contains(droneId)) {
+        if (draining) return; // stays Relay until the prediction clears (e.g. charging)
         if (charging || battery >= relayOut) {
           relays.remove(droneId);
           log('role', '$who leaves Relay: ${charging ? 'charging' : 'battery $battery %'}; can take work again');
@@ -1387,6 +1537,7 @@ class Drone {
       'findings': findings.toJson(),
       'relays': relays.toList(),
       if (lastMigrationMs != null) 'migration': {'ms': lastMigrationMs, 'what': lastMigration},
+      if (handoffN > 0) 'handoff': {'n': handoffN, 'text': lastHandoff},
     });
     for (final s in sessions.values.toList()) {
       s.send(raw);
@@ -1505,6 +1656,7 @@ class Drone {
     if (!running) return;
     if (_beaconCount % 5 == 0) await profile.refresh();
     _beaconCount++;
+    _drainStep(now());
     final raw = seal('beacon', {'manifest': manifest(), 'port': port, 'leader': leader, 'uptime_s': uptimeS()});
     transport.sendDatagram(_bytes(raw), _unicastTargets());
   }
@@ -1539,6 +1691,8 @@ class Drone {
         'last_failover_ms': lastFailoverMs,
         'last_migration_ms': lastMigrationMs,
         'last_migration': lastMigration,
+        'last_handoff': lastHandoff,
+        'handoff_n': handoffN,
         'term': term,
         'stale_results': staleResults,
         ...missionMetrics(),

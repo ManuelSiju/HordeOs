@@ -70,6 +70,24 @@ Times are leader-measured: from when the lost drone was last heard (or said good
 | R-3 | Phone lying still and charging vs. moving | Stability adds up to 100 points to the leader score (D11); event "Lying still for 60 s" | Leave a phone on a charger for 60 s, compare scores on the dashboard | ⏳ built; score parity tested (Python 52, Dart vectors 40/40) |
 | R-4 | Battery below 10 % | Relay plus banner "heartbeat only. Plug in now" | `dumpsys battery set level 8` | ⏳ |
 
+## Predictive handoff (stability pass)
+
+Every drone predicts its own time to empty (battery-drop intervals, smoothed) and time to
+throttle (battery temperature trend; Android thermal status ≥ severe = now), `drone_app/lib/core/drain.dart`.
+Below 120 s (`--dart-define=HANDOFF_S=…`) it marks itself `draining`: the leader makes it Relay
+and moves its work while it still runs; a draining leader keeps leading until its own tasks run
+elsewhere (≤ 8 s), then says `leave` so the others elect at once. Debug trigger for filming:
+long-press the battery on the Drone screen's status bar (simulated drain, starts at threshold + 10 s,
+logged as simulated; works on a charger). Python virtual drones: `drain i` / `drain i off`.
+
+| # | Case | Expected behaviour | How to test | Status |
+|---|---|---|---|---|
+| P-1 | Follower (Brain) predicted empty | Leader: "X is now Relay: predicted empty in ~2 min; its work moves before it fails"; Brain reassigned; when the new Brain first acks/answers: event + toast on every screen "X predicted empty in ~2 min → Brain moved to Y · N s downtime" (N = new holder's first sign of work − old holder's last, ≥ 0, leader-measured) | Sweep on A73 + J7 Max + Oppo; long-press battery on the Brain phone | ⏳ needs two phones with compute (unit tests pass) |
+| P-2 | Leader predicted empty | Leader moves its own tasks first, then steps down with `leave`; new leader elected without the 3 s timeout ("lost: said goodbye", failover ≈ 0 ms); old leader stays as Relay | Long-press battery on the leader phone | ✅ Oppo leading 2 laptop drones (3 Dec): "left: predicted empty in ~2 min: handing leadership over" → laptop drone leads, "lost: said goodbye", failover 32 ms (157 ms in the first run). Found + fixed: a follower's stale beacon ("leader = Oppo, term 1") made the stepped-down Oppo crown itself again for 240 ms; reports naming yourself are now ignored. Python `--virtual 5`: 3 leaders drained in a row, each failover 0 ms |
+| P-3 | Prediction shown | Drone screen battery: "· ~2 min"; Console node and dashboard node: "~2 min left" once under 1 h | Debug trigger, or a phone discharging fast | ✅ Oppo: status bar "97% · ~2 min", own node "~2 min left" (grid made taller: it clipped), `tte_s` + `draining` reach the dashboard feed; toast "Simulated drain started (debug)" |
+| P-4 | Charger plugged in / simulation stopped | Prediction cleared, "no longer predicted to fail", leaves Relay, can take work again | Plug in a draining phone (real prediction); long-press again (simulation) | 🟡 simulation stop on the Oppo: "no longer predicted to fail: can take work again"; ⏳ real prediction + charger |
+| P-5 | Drain on the debug trigger is not real | Event log says "simulated fast drain started (debug)"; Python REPL says "(simulated)" in the reason | — | ✅ by construction |
+
 ## Browser and iPhone (Flutter web served by a phone, M3)
 
 | # | Case | Expected behaviour | How to test | Status |

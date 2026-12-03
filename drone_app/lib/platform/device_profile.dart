@@ -45,6 +45,10 @@ class DeviceProfile extends Profile {
       if (b != null) {
         live['battery'] = b['level'] as int;
         live['charging'] = b['charging'] == true; // plugged in (charging or full)
+        // Heat trend for predictive handoff (core/drain.dart): battery °C x10, and
+        // Android's thermal status on API 29+ (older phones keep 'none').
+        if (b['temp_dc'] is int) live['temp_dc'] = b['temp_dc'] as int;
+        if (b['thermal'] is String) live['thermal'] = b['thermal'] as String;
       } else {
         live['battery'] = await _battery.batteryLevel;
         final state = await _battery.batteryState;

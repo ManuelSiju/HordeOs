@@ -42,9 +42,11 @@ int brainScoreOf(Map<String, Object?> live) => brainScore(live);
 bool platformOk(Candidate c) =>
     c.leaderEligible && !notEligiblePlatforms.contains(c.platform) && c.v == protocolVersion;
 
-/// Leader-eligible: platform ok and battery > 20 % or charging.
+/// Leader-eligible: platform ok, not predicted to fail soon (`live.draining`,
+/// drain.dart), and battery > 20 % or charging.
 bool eligible(Candidate c) {
   if (!platformOk(c)) return false;
+  if (c.live['draining'] == true) return false;
   if (c.live['charging'] == true) return true;
   final battery = c.live['battery'];
   return battery is int && battery > 20;

@@ -422,7 +422,10 @@ function updateGraph(v) {
     n.label.textContent = d.name + (d.self ? " ·" : "");
     const shown = d.role_label || role;
     const roleName = shown && shown !== "drone" && shown !== "leader" ? shown[0].toUpperCase() + shown.slice(1) + " · " : "";
-    n.sub.textContent = dead ? d.status : roleName + batt + "%" + (d.live && d.live.charging ? " ⚡" : "");
+    // Predicted time to empty (drone_app/lib/core/drain.dart), once it is under an hour.
+    const tte = d.live && d.live.tte_s;
+    const left = typeof tte === "number" && tte < 3600 ? " · " + approxTime(tte) + " left" : "";
+    n.sub.textContent = dead ? d.status : roleName + batt + "%" + (d.live && d.live.charging ? " ⚡" : "") + left;
   }
   for (const [id, n] of nodes) {
     if (!seen.has(id)) { n.g.remove(); nodes.delete(id); }
@@ -449,6 +452,13 @@ function updateGraph(v) {
     edgeLayer.appendChild(line);
     dataEdges.push([a, b, line]);
   }
+}
+
+// Same rounding as approxTime() in drone_app/lib/core/drain.dart.
+function approxTime(s) {
+  if (s < 90) return "~" + Math.max(5, Math.round(s / 5) * 5) + " s";
+  if (s < 3600) return "~" + Math.round(s / 60) + " min";
+  return "~" + (s / 3600).toFixed(1) + " h";
 }
 
 function step() {

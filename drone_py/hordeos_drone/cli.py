@@ -146,8 +146,17 @@ async def run_virtual(args, key, seeds):
                 slots[i][1].live["battery"] = int(rest[1])
             elif cmd == "charge":
                 slots[i][1].live["charging"] = rest[1] == "on"
+            elif cmd == "drain":
+                # Predictive handoff test: the drone says it will be empty soon
+                # (phones predict this themselves, drone_app/lib/core/drain.dart).
+                live = slots[i][1].live
+                if rest[1:] == ["off"]:
+                    live.pop("draining", None)
+                    live.pop("drain_why", None)
+                else:
+                    live["draining"], live["drain_why"] = True, "predicted empty in ~2 min (simulated)"
             else:
-                print("  commands: list | kill i | leave i | start i | battery i N | charge i on|off")
+                print("  commands: list | kill i | leave i | start i | battery i N | charge i on|off | drain i [off]")
         except (IndexError, ValueError):
             print("  bad command (try 'help')")
 

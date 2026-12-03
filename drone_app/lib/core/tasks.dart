@@ -52,6 +52,13 @@ class Task {
   double? lostAt;
   String movedFrom = '';
 
+  /// Leader-local, predictive handoff only (drain.dart): why the old holder handed
+  /// it over ("predicted empty in ~2 min"), and the last time the old holder was
+  /// seen still working on it (heartbeat or result). Downtime = first sign of the
+  /// new holder working - [lastOutputAt], never below 0. Not sent.
+  String predicted = '';
+  double lastOutputAt = 0;
+
   bool get active => status == 'assigned' || status == 'running';
 
   Map<String, Object?> toJson() => {

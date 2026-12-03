@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../core/drain.dart' show approxTime;
 import '../theme.dart';
 
 class PhoneNode extends StatelessWidget {
@@ -19,6 +20,7 @@ class PhoneNode extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final live = (row['live'] as Map?) ?? const {};
+    final tte = live['tte_s'] is int ? live['tte_s'] as int : null;
     final alive = row['status'] == 'alive';
     final isLeader = row['role'] == 'leader';
     // M1 has no task roles yet: everyone is on standby, leader is a badge.
@@ -56,6 +58,12 @@ class PhoneNode extends StatelessWidget {
                   Text(alive ? '${live['battery'] ?? '?'}%' : 'OFFLINE', style: HordeType.meta),
                 ],
               ),
+              // Predicted time to empty (core/drain.dart), once it is under an hour.
+              if (alive && tte != null && tte < 3600)
+                Text('${approxTime(tte)} left',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: HordeType.meta.copyWith(color: tte < 600 ? HordeColors.warn : HordeColors.muted)),
               const SizedBox(height: 6),
               Text(self && !compact ? '$name (you)' : name,
                   maxLines: 1,

@@ -26,6 +26,8 @@ class ConsoleScreen extends StatefulWidget {
 }
 
 class _ConsoleScreenState extends State<ConsoleScreen> {
+  int _handoffSeen = -1;
+
   final _goal = TextEditingController();
 
   @override
@@ -67,6 +69,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
   Widget build(BuildContext context) {
     final app = widget.app;
     final d = app.drone!;
+    _handoffSeen = toastHandoff(context, _handoffSeen, d.handoffN, d.lastHandoff);
     final rows = d.droneViews()
       ..sort((a, b) {
         final la = a['role'] == 'leader' ? 0 : 1, lb = b['role'] == 'leader' ? 0 : 1;
@@ -88,7 +91,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 6,
         crossAxisSpacing: 6,
-        childAspectRatio: 1.05,
+        childAspectRatio: 0.95, // room for "~2 min left" under the battery
         children: [
           for (final r in rows)
             GestureDetector(

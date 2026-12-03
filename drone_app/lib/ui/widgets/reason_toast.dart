@@ -22,3 +22,19 @@ void showReasonToast(BuildContext context, String title, String reason, {Color c
     ),
   );
 }
+
+/// Toast a predictive handoff once ("A73 predicted empty in ~2 min" /
+/// "Brain moved to J7 Max · 0 s downtime"). [seen] is the screen's last
+/// handoff number; returns the new one. The first call only remembers it.
+int toastHandoff(BuildContext context, int seen, int n, String text) {
+  if (n == seen) return seen;
+  if (seen >= 0 && text.isNotEmpty) {
+    final i = text.indexOf(' → ');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      showReasonToast(context, i < 0 ? text : text.substring(0, i), i < 0 ? '' : text.substring(i + 3),
+          color: HordeColors.warn);
+    });
+  }
+  return n;
+}

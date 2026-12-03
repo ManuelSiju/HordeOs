@@ -33,6 +33,7 @@ class DroneScreen extends StatefulWidget {
 
 class _DroneScreenState extends State<DroneScreen> {
   String? _lastLeader;
+  int _handoffSeen = -1;
   bool _showEvents = false;
 
   @override
@@ -90,6 +91,7 @@ class _DroneScreenState extends State<DroneScreen> {
     final app = widget.app;
     final d = app.drone!;
     _maybeToast(d);
+    _handoffSeen = toastHandoff(context, _handoffSeen, d.handoffN, d.lastHandoff);
     final live = d.profile.live;
     final rows = d.droneViews();
     final online = rows.where((r) => r['status'] == 'alive').length;
@@ -126,6 +128,16 @@ class _DroneScreenState extends State<DroneScreen> {
               charging: live['charging'] == true,
               hasLeader: !electing,
               onInvite: d.transport.canServe ? () => _showInvite(context) : null,
+              tteS: live['tte_s'] as int?,
+              onBatteryLongPress: () {
+                final on = d.toggleSimulatedDrain();
+                showReasonToast(
+                    context,
+                    on ? 'Simulated drain started (debug)' : 'Simulated drain stopped',
+                    on
+                        ? 'Predicted empty in ${d.handoffBeforeS + 10} s; work is handed over below ${d.handoffBeforeS} s.'
+                        : 'Back to the real battery prediction.');
+              },
             ),
             // Drone state banner (prototype v1.2): only states that are real today.
             if (electing)
@@ -414,7 +426,7 @@ class _HordeSurface extends StatelessWidget {
                       physics: const NeverScrollableScrollPhysics(),
                       mainAxisSpacing: 8,
                       crossAxisSpacing: 8,
-                      childAspectRatio: 1.7,
+                      childAspectRatio: 1.45, // room for "~2 min left" under the battery
                       children: [for (final r in rows) PhoneNode(row: r)],
                     ),
                     if (rows.length == 1)

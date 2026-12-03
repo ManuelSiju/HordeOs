@@ -10,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.Build
+import android.os.PowerManager
 import android.net.wifi.WifiManager
 import android.util.Log
 import android.view.WindowManager
@@ -129,7 +131,25 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 val level = i?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
                 val scale = i?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
                 val plugged = (i?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
-                result.success(if (level < 0) null else mapOf("level" to level * 100 / scale, "charging" to plugged))
+                // Battery temperature in tenths of a degree C (every Android version) and
+                // the system thermal status (API 29+): the heat trend for predictive handoff.
+                val tempDc = i?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
+                val thermal = if (Build.VERSION.SDK_INT >= 29) {
+                    val pm = activity.getSystemService(Context.POWER_SERVICE) as PowerManager
+                    when (pm.currentThermalStatus) {
+                        PowerManager.THERMAL_STATUS_LIGHT -> "light"
+                        PowerManager.THERMAL_STATUS_MODERATE -> "moderate"
+                        PowerManager.THERMAL_STATUS_SEVERE -> "severe"
+                        PowerManager.THERMAL_STATUS_CRITICAL -> "critical"
+                        PowerManager.THERMAL_STATUS_EMERGENCY -> "emergency"
+                        PowerManager.THERMAL_STATUS_SHUTDOWN -> "shutdown"
+                        else -> "none"
+                    }
+                } else null
+                val out = mutableMapOf<String, Any>("level" to level * 100 / scale, "charging" to plugged)
+                if (tempDc != Int.MIN_VALUE && tempDc > -400) out["temp_dc"] = tempDc
+                if (thermal != null) out["thermal"] = thermal
+                result.success(if (level < 0) null else out)
             }
             "keepScreenOn" -> {
                 val on = call.arguments as? Boolean ?: false

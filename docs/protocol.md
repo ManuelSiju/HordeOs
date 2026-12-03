@@ -154,6 +154,12 @@ go there (CLAUDE.md D13).
 `platform` ∈ `android`, `linux`, `web`, `python`, `esp32`. `thermal` ∈ `none`, `light`, `moderate`,
 `severe`, `critical`, `emergency`, `shutdown`. `link` is a self-reported 0–100 link quality.
 `bench` says how `infer_ms` was measured (`synthetic` until a real model runs).
+Predictive handoff (`drone_app/lib/core/drain.dart`), all optional: `tte_s` predicted seconds to
+an empty battery, `ttt_s` predicted seconds to thermal throttling (0 = now), `temp_dc` battery
+temperature in tenths of °C, `draining` (true = predicted to fail within the handoff threshold:
+never leader-eligible, the leader makes it Relay and moves its work) and `drain_why` (the reason
+text). The leader's `state` carries `handoff: {n, text}` for the last measured handoff
+("A73 predicted empty in ~2 min → Brain moved to J7 Max · 0 s downtime"), so every screen can toast it.
 `still`: no movement for 60 s (low-rate accelerometer; stability score). `hw.sensors`: what the
 phone has (SensorManager), so a mission can ask for it.
 `kx` (Flutter drones): the drone's X25519 public key, base64url without padding, for revoke

@@ -66,6 +66,7 @@ class Drone:
         self.skipped: set[str] = set()
         self.waiting_on: tuple[str, float] | None = None
         self.lost_leader: tuple[str, float] | None = None   # (id, last heard) of a leader we lost
+        self._leader_left_at: float | None = None   # when the leader said goodbye (leave)
         self.preempt_since: float | None = None
         self.last_beacon_rx = self.started
         self._recent_dgrams: dict[bytes, float] = {}   # hash -> when, see on_datagram
@@ -285,7 +286,9 @@ class Drone:
         if session:
             asyncio.create_task(session.close())
         if sender == self.leader:
-            self.leader_heard = -1e9   # start the election now instead of waiting 3 s
+            # Start the election now instead of waiting 3 s; failover counts from the goodbye.
+            self._leader_left_at = mono()
+            self.leader_heard = self._leader_left_at - LEADER_TIMEOUT_S
 
     # ------------------------------------------------------------- leadership
     def _leader_alive(self, now: float) -> bool:
@@ -308,6 +311,12 @@ class Drone:
                 return   # a stale report of a leader we know is gone
             self._set_leader(term, leader, f"{self.display(source)} reports term {term}")
         elif term == self.term and leader != self.leader and live:
+            # A stale report naming me (I just stepped down) must not make me leader
+            # again; nor may a report crown a drone that can't lead.
+            if leader == self.id:
+                return
+            if cand is not None and not can_lead(cand, self._candidates(now, exclude_leader=False)):
+                return
             if not self._leader_alive(now) or better(cand, self.candidate(self.leader)):
                 why = ("no live leader" if not self._leader_alive(now)
                        else f"two leaders in term {term}, {self.display(leader)} ranks higher")
@@ -382,8 +391,17 @@ class Drone:
             if not can_lead(me, pool):
                 self.leader = ""
                 self.election_since = now
-                self.log("election", f"Stepping down: no longer leader-eligible "
-                         f"(battery {me.live.get('battery')} %)", "warn")
+                if me.live.get("draining") is True:
+                    # Predicted to fail soon (drain.dart in the app): graceful-leave
+                    # path, so the others elect at once instead of waiting 3 s.
+                    why = me.live.get("drain_why", "predicted to fail soon")
+                    self.hub.send(self, self.seal("leave", {"reason": f"{why}: handing leadership over"}))
+                    for s in list(self.sessions.values()):
+                        s.send(self.seal("leave", {"reason": f"{why}: handing leadership over"}))
+                    self.log("election", f"Stepping down: {why}", "warn")
+                else:
+                    self.log("election", f"Stepping down: no longer leader-eligible "
+                             f"(battery {me.live.get('battery')} %)", "warn")
             return
 
         leader = self.candidate(self.leader) if self.leader else None
@@ -402,9 +420,12 @@ class Drone:
         if self.election_since is None:
             self.election_since = now
             if self.leader:
-                why = ("not leader-eligible any more" if leader is not None and not can_lead(leader, pool)
+                left = self._leader_left_at
+                why = ("said goodbye" if left is not None
+                       else "not leader-eligible any more" if leader is not None and not can_lead(leader, pool)
                        else f"silent for {now - self.leader_heard:.1f} s")
-                self.lost_leader = (self.leader, self.leader_heard)
+                self.lost_leader = (self.leader, left if left is not None else self.leader_heard)
+                self._leader_left_at = None
                 self.log("election", f"Leader {self.display(self.leader)} lost: {why}", "warn")
         if self.election_since == self.started and now - self.started < STARTUP_WAIT_S:
             return   # just booted: listen for an existing leader first
