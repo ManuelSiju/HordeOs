@@ -26,8 +26,11 @@ class MissionInput {
 }
 
 class MissionRole {
-  MissionRole(this.tools, this.liveSurface, {this.label, this.hue, this.optional = false});
+  MissionRole(this.tools, this.liveSurface, {this.label, this.hue, this.optional = false, this.exclusive = true});
   final List<String> tools;
+  /// `exclusive: false`: holding this singular role does not keep a drone out of
+  /// the multi roles (Seek: the Brain only embeds one photo, then its camera helps).
+  final bool exclusive;
   final bool optional; // the mission runs without this role (no pending task shown)
   final String liveSurface; // camera_boxes | face_boxes | sound_level | signal_finder | sos | outbox | none
   final String? label; // RoleCard name override for this mission (e.g. Finder)
@@ -103,6 +106,7 @@ class Mission {
           label: v['label'] as String?,
           hue: v['hue'] as String?,
           optional: v['optional'] == true,
+          exclusive: v['exclusive'] != false,
         );
       }
     }
@@ -120,6 +124,9 @@ class Mission {
   Map<String, Object?> get finding => (raw['finding'] as Map?)?.cast<String, Object?>() ?? const {};
   String get findingLabel => '${finding['label'] ?? 'Finding'}';
   String? get findingNote => finding['note'] as String?;
+
+  /// Show the enrolled photo next to the evidence (only where it was picked; it never travels back).
+  bool get referenceImage => finding['reference_image'] == true;
   List<String> get findingFields => [for (final f in (finding['fields'] as List? ?? const [])) '$f'];
 
   List<MissionAction> get actions => [

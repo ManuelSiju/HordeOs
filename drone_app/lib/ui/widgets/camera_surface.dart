@@ -50,6 +50,7 @@ class CameraBoxesSurface extends StatelessWidget {
                   if (s.isEmpty) return const SizedBox.shrink();
                   // "Sending to Brain (Samsung SM-A736B)" -> "TO BRAIN SAMSUNG SM-A736B"
                   final m = RegExp(r'^Sending to Brain \((.*)\)$').firstMatch(s);
+                  if (s.startsWith('Matching on this phone')) return _Chip(text: s.toUpperCase(), color: HordeColors.text);
                   return m == null
                       ? _Chip(text: s, color: HordeColors.warn)
                       : _Chip(text: 'TO BRAIN ${m.group(1)!.toUpperCase()}', color: HordeColors.text);
@@ -91,7 +92,7 @@ class _BoxPainter extends CustomPainter {
       if (b.length < 6) continue;
       double v(int i) => (b[i] as num).toDouble() / 1000;
       final label = '${b[0]}';
-      final color = label == 'person' ? HordeColors.alert : HordeColors.eyes;
+      final color = label == 'person' || label == 'match' ? HordeColors.alert : HordeColors.eyes;
       final r = Rect.fromLTWH(v(2) * size.width, v(3) * size.height, v(4) * size.width, v(5) * size.height);
       canvas.drawRect(
         r,

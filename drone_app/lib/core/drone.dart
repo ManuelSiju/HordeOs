@@ -29,6 +29,7 @@ import 'rekey.dart';
 import 'replay.dart';
 import 'runner.dart';
 import 'scheduler.dart';
+import 'secrets.dart';
 import 'sos.dart';
 import 'tasks.dart';
 
@@ -149,6 +150,16 @@ class Drone {
   int staleResults = 0; // results from an old attempt, discarded
   final FindingBook findings = FindingBook();
   final SosFusion sos = SosFusion(); // leader: Beacon readings -> one Finding per SOS
+  final MissionSecrets secrets = MissionSecrets(); // Seek photo / face code: never in state (secrets.dart)
+  double? _missionEnd; // leader-local monotonic deadline (expires_after_min), no wall clock
+
+  /// The mission as shared in `state` and /view: public inputs + time left.
+  Map<String, Object?>? get _missionShared => mission == null
+      ? null
+      : {
+          ...mission!,
+          if (_missionEnd != null) 'expires_in_s': max(0, (_missionEnd! - now()).round()),
+        };
 
   /// Drones on low battery (CLAUDE.md section 6): Relay = no tool work, they only
   /// keep the horde connected. Decided by the leader with hysteresis (in below
@@ -558,6 +569,8 @@ class Drone {
       // Resume from the last state: every lease gets one fresh period.
       table.adopt(table.toJson(), t);
       final m = activeMission;
+      final left = mission?['expires_in_s'];
+      _missionEnd = left is int ? t + left : null; // the deadline moves with the mission, no wall clock
       if (m != null) {
         final active = table.all.where((x) => x.active).length;
         log('mission', 'Resumed ${m.title} from the last state: ${table.tasks.length} tasks, $active with leases');
@@ -796,10 +809,15 @@ class Drone {
           mission = null;
           table.clear();
           sos.clear();
+          secrets.clear();
+          _missionEnd = null;
         } else if (m == null) {
           log('mission', 'Unknown mission "${body['id']}" from $who', 'warn');
         } else {
-          mission = {'id': m.id, 'inputs': body['inputs'] is Map ? body['inputs'] : {}, 'by': from};
+          final inputs = body['inputs'] is Map ? (body['inputs'] as Map).cast<String, Object?>() : <String, Object?>{};
+          // Photo inputs stay with the leader (secrets.dart); only public inputs go into state.
+          mission = {'id': m.id, 'inputs': secrets.start(m, inputs), 'by': from};
+          _missionEnd = m.expiresAfterMin == null ? null : t + m.expiresAfterMin! * 60;
           table.clear();
           findings.clear();
           sos.clear();
@@ -853,6 +871,17 @@ class Drone {
 
   /// Leader: expire leases, renew our own, plan, tell assignees, run our own share.
   void _schedule(double t) {
+    final end = _missionEnd;
+    if (end != null && t >= end && mission != null) {
+      log('mission', '${activeMission?.title ?? mission!['id']} expired after ${activeMission?.expiresAfterMin} min: '
+          'face codes and private inputs wiped');
+      mission = null;
+      table.clear();
+      sos.clear();
+      secrets.clear();
+      _missionEnd = null;
+      _stateStep();
+    }
     final m = activeMission;
     if (m == null) {
       if (runner.running.isNotEmpty) runner.reconcile(const []);
@@ -868,19 +897,26 @@ class Drone {
       table.renew(r[0] as String, r[1] as int, id, t);
     }
     final before = {for (final x in table.all) x.id: '${x.assigned}#${x.attempt}'};
-    for (final c in Scheduler.step(mission: m, table: table, drones: _droneInfos(t), now: t)) {
+    for (final c in Scheduler.step(mission: m, table: table, drones: _droneInfos(t), now: t, holds: secrets.holds())) {
       log('task', c.text, c.level);
     }
     var moved = false;
     for (final x in table.all) {
       if (before[x.id] != '${x.assigned}#${x.attempt}') moved = true;
-      if (!x.active || x.assigned == id || before[x.id] == '${x.assigned}#${x.attempt}') continue;
-      sessions[x.assigned]?.send(seal('task.assign', x.toJson()));
+      if (!x.active || before[x.id] == '${x.assigned}#${x.attempt}') continue;
+      final secret = secrets.secretFor(x.tool); // only to the assignee, never in state
+      if (x.assigned == id) {
+        if (secret != null) secrets.mine[x.id] = secret;
+        continue;
+      }
+      sessions[x.assigned]?.send(seal('task.assign', {...x.toJson(), 'secret': ?secret}));
     }
     // Assignments changed: send state now, not at the next 1 s tick, so Eyes
     // phones learn where the (new) Brain is without waiting.
     if (moved) _stateStep();
-    runner.reconcile(_myTasks());
+    final my = _myTasks();
+    secrets.prune({for (final x in my) x.id});
+    runner.reconcile(my);
   }
 
   /// Follower: a task.assign straight from the leader (faster than the next state).
@@ -888,6 +924,8 @@ class Drone {
     if (from != leader) return;
     final task = Task.fromJson(body);
     table.tasks[task.id] = task;
+    final secret = body['secret'];
+    if (secret is Map) secrets.mine[task.id] = secret.cast<String, Object?>();
     runner.reconcile(_myTasks());
   }
 
@@ -904,7 +942,10 @@ class Drone {
       lastMigrationMs = mig['ms'] as int;
       lastMigration = '${mig['what'] ?? ''}';
     }
-    runner.reconcile(_myTasks());
+    final my = _myTasks();
+    if (mission == null) secrets.clear();
+    secrets.prune({for (final x in my) x.id});
+    runner.reconcile(my);
   }
 
   List<Task> _myTasks() => mission == null
@@ -941,7 +982,8 @@ class Drone {
   /// This drone's role in the active mission: (role, reason). Standby without a task.
   (String, String) roleOf(String droneId) {
     final m = mission;
-    final r = m == null ? null : Scheduler.roles(table, '${m['id']}')[droneId];
+    final shared = {for (final e in (activeMission?.roles.entries ?? const <MapEntry<String, MissionRole>>[])) if (!e.value.exclusive) e.key};
+    final r = m == null ? null : Scheduler.roles(table, '${m['id']}', shared: shared)[droneId];
     if (r != null) return r;
     if (relays.contains(droneId)) {
       final live = droneId == id ? profile.live : (peers[droneId]?.candidate().live ?? const {});
@@ -991,6 +1033,15 @@ class Drone {
     if (m == null) return;
     if (task.tool == 'ble.scan') return _onSosResult(m, r, from, t);
     if (task.tool == 'sms.send') return _onSmsResult(r, from, t);
+    if (task.tool == 'face.embed') {
+      // Seek enrolment: the code stays with the leader (and Eyes), never in state.
+      if (r.containsKey('code') || r.containsKey('faces')) {
+        final text = secrets.acceptEmbedResult(r);
+        log('mission', '$text (on ${display(from)})', secrets.problem.isEmpty ? 'info' : 'alert');
+        _schedule(t);
+      }
+      return;
+    }
     final inputs = (mission?['inputs'] as Map?)?.cast<String, Object?>() ?? const {};
     final res = findings.apply(
       mission: m,
@@ -1299,7 +1350,7 @@ class Drone {
       'version': stateVersion,
       'leader': id,
       'drones': droneViews(includeSelfFlag: false),
-      'mission': mission,
+      'mission': _missionShared,
       'tasks': table.toJson(),
       'findings': findings.toJson(),
       'relays': relays.toList(),
@@ -1438,7 +1489,7 @@ class Drone {
       'term': term,
       'leader': leader,
       'drones': drones,
-      'mission': mission,
+      'mission': _missionShared,
       // Display text from the mission file, so the dashboard needs no YAML.
       if (activeMission != null)
         'mission_info': {

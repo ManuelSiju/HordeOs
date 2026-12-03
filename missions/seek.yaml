@@ -16,13 +16,12 @@ inputs:
   - {key: photo, type: photo, label: "Photo of the person", required: true}
   - {key: name, type: text, label: "Name"}
 
-roles:
-  brain: {tools: [face.embed], live_surface: none}
-  eyes:  {tools: [camera.stream, face.match], live_surface: face_boxes}
-  relay: {tools: [msg.relay], live_surface: none}
+roles:                           # face.match opens this phone's own camera: frames never leave it
+  brain: {tools: [face.embed], live_surface: none, exclusive: false}   # embeds one photo, then its camera helps too
+  eyes:  {tools: [face.match], live_surface: face_boxes}
 
-rules:
-  - {on: face.match, min_confidence: 70, label: "Possible match", priority: high}
+rules:                           # confidence = face similarity % (cosine); threshold not yet tuned on real faces
+  - {on: face.match, min_confidence: 60, label: "Possible match", priority: high}
 
 finding:
   label: "Possible match"

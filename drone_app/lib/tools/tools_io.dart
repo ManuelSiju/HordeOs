@@ -7,11 +7,14 @@ import '../core/drone.dart';
 import 'ble_scan_tool.dart';
 import 'camera_tool.dart';
 import 'detector.dart';
+import 'face_embedder.dart';
+import 'face_tools.dart';
 import '../platform/sms.dart';
 import 'sms_tool.dart';
 import 'vision_tool.dart';
 
 Detector? _detector; // one model per process, kept across horde joins
+FaceEmbedder? _faces;
 
 Future<void> registerTools(Drone drone) async {
   if (!Platform.isAndroid) return;
@@ -32,5 +35,15 @@ Future<void> registerTools(Drone drone) async {
     drone.log('tool', 'vision.detect ready: ${det.describe}, $ms ms per frame (measured)');
   } catch (e) {
     drone.log('tool', 'vision.detect unavailable: $e', 'warn');
+  }
+  // Seek: MobileFaceNet + ML Kit faces. face.embed (Brain, needs compute), face.match (Eyes, own camera).
+  try {
+    final emb = _faces ??= await FaceEmbedder.load();
+    final ms = await emb.benchmark();
+    drone.runner.tools['face.embed'] = (ctx) => FaceEmbedTool.start(ctx, drone, emb);
+    drone.runner.tools['face.match'] = (ctx) => FaceMatchTool.start(ctx, drone, emb);
+    drone.log('tool', 'face.embed / face.match ready: ${emb.describe}, $ms ms per 2 faces (measured)');
+  } catch (e) {
+    drone.log('tool', 'Seek face tools unavailable: $e', 'warn');
   }
 }

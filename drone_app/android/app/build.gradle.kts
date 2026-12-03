@@ -53,3 +53,8 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Seek: ML Kit face detection, bundled model (works offline, no Play Services download).
+    implementation("com.google.mlkit:face-detection:16.1.7")
+}

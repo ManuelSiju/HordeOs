@@ -44,7 +44,7 @@ are optional extras ("open protocol: any device can join").
 | Battery roles: Relay < 25 %, heartbeat-only < 10 %, stability in the leader score | ✅ Relay in/out (R-1), low-battery fallback leader (R-2) |
 | Web app served by every phone; iPhone opens the Console from the invite QR | ✅ headless Chrome with no internet; ⏳ iPhone 8 Safari |
 | Finder compass arrow (turn a full circle; strongest side, body-shadow method) | 🟡 built, compass verified on the Oppo; ⏳ a real turn test |
-| Seek (find a face) | ❌ stretch, in progress |
+| Seek: photo → face code on the Brain (photo deleted) → each Eyes phone matches on its own camera → only a possible match leaves the phone → Confirm / Not them; 2 h expiry | 🟡 enrolment + privacy ✅ on the Oppo (code in 0.9 s, nothing private in `state`/`/view`); ⏳ a real person in front of an Eyes camera |
 | Watch, Pi drone, ESP32 lite drone, LLM planner, MCP bridge | ❌ extras, after the phone features (Python laptop drone exists) |
 | Metrics CSV export, store kit | ❌ M4 |
 
@@ -143,3 +143,7 @@ and `tests/gen_election_vectors.py`.
 - iPhone joins through the Flutter **web** build in Safari. A native iOS app is roadmap
   (needs a Mac to build).
 - Android 7.0+ (minSdk 24, the floor of the Flutter version used).
+- Seek: a match is a lead for a person to check, not an identification. The similarity
+  threshold is not tuned on live faces yet. A leader failover loses the face code for new Eyes
+  phones (re-launch Seek). Models: MobileFaceNet (Qualcomm AI Hub export, Apache-2.0) and ML
+  Kit face detection (bundled, offline).

@@ -73,8 +73,9 @@ class FrameChannel(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
         return compress(out, quality)
     }
 
-    /** YUV_420_888 (any strides) -> NV21 (Y plane, then interleaved V/U). */
-    private fun toNv21(w: Int, h: Int, planes: List<ByteArray>, rs: List<Int>, ps: List<Int>): ByteArray {
+    companion object {
+    /** YUV_420_888 (any strides) -> NV21 (Y plane, then interleaved V/U). Also used by FaceChannel. */
+    fun toNv21(w: Int, h: Int, planes: List<ByteArray>, rs: List<Int>, ps: List<Int>): ByteArray {
         val out = ByteArray(w * h * 3 / 2)
         var o = 0
         val y = planes[0]
@@ -93,6 +94,7 @@ class FrameChannel(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
             }
         }
         return out
+    }
     }
 
     private fun jpegToRgb(call: MethodCall): Map<String, Any> {

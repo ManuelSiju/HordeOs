@@ -23,7 +23,7 @@ const multiRoles = {'eyes', 'ears', 'sentinel', 'default'};
 
 /// Consent key a tool needs (null = none).
 String? consentFor(String tool) {
-  if (tool == 'camera.stream') return 'camera';
+  if (tool == 'camera.stream' || tool == 'face.match') return 'camera'; // face.match: own camera, frames stay here
   if (tool.startsWith('vision.') || tool.startsWith('pose.') || tool.startsWith('face.')) return 'compute';
   if (tool.startsWith('mic.')) return 'mic';
   if (tool.startsWith('gps.')) return 'location';
@@ -73,6 +73,7 @@ class Scheduler {
     required TaskTable table,
     required List<DroneInfo> drones,
     required double now,
+    Map<String, String> holds = const {}, // tool -> why it can't be given out yet (private input missing)
   }) {
     final out = <TaskChange>[];
     final byId = {for (final d in drones) d.id: d};
@@ -94,7 +95,7 @@ class Scheduler {
     final roles = mission.roles;
     final singularHolders = <String>{
       for (final t in mine)
-        if (t.active && singularRoles.contains(t.role)) t.assigned,
+        if (t.active && singularRoles.contains(t.role) && roles[t.role]?.exclusive != false) t.assigned,
     };
 
     // 2. Singular roles.
@@ -102,7 +103,9 @@ class Scheduler {
       final role = entry.key;
       if (!singularRoles.contains(role) || entry.value.tools.isEmpty) continue;
       final tool = entry.value.tools.first;
-      final qualified = drones.where((d) => d.whyNot(tool) == null && !table.coolingDown(role, d.id, now)).toList();
+      final qualified = holds.containsKey(tool)
+          ? <DroneInfo>[]
+          : drones.where((d) => d.whyNot(tool) == null && !table.coolingDown(role, d.id, now)).toList();
       var task = mine.where((t) => t.role == role && t.status != 'failed').firstOrNull;
       if (task == null) {
         if (qualified.isEmpty && entry.value.optional) continue;
@@ -112,7 +115,7 @@ class Scheduler {
       }
       if (task.active) continue;
       if (qualified.isEmpty) {
-        var why = _nobody(tool, drones, table, role, now);
+        var why = holds[tool] ?? _nobody(tool, drones, table, role, now);
         // Keep "why it left" visible (lease expired / moved off X), add what it waits for.
         final left = RegExp(r'^(lease expired|moved off|cancelled)[^;]*').stringMatch(task.reason);
         if (left != null) why = '$left; $why';
@@ -130,7 +133,7 @@ class Scheduler {
       // Migration: say where it came from ("moved from A73: silent 3.1 s; best ...").
       if (task.reason.startsWith('moved off ')) reason = 'moved from ${task.reason.substring(10)}; $reason';
       table.assign(task, pick.id, now, reason);
-      singularHolders.add(pick.id);
+      if (entry.value.exclusive) singularHolders.add(pick.id);
       out.add(TaskChange(task, '${task.id} $tool → ${pick.name} (${_cap(role)}): $reason'));
     }
 
@@ -140,7 +143,9 @@ class Scheduler {
       final role = entry.key;
       if (!multiRoles.contains(role) || entry.value.tools.isEmpty) continue;
       final tool = entry.value.tools.first;
-      var qualified = drones.where((d) => d.whyNot(tool) == null && !table.coolingDown(role, d.id, now)).toList();
+      var qualified = holds.containsKey(tool)
+          ? <DroneInfo>[]
+          : drones.where((d) => d.whyNot(tool) == null && !table.coolingDown(role, d.id, now)).toList();
       final free = qualified.where((d) => !singularHolders.contains(d.id)).toList();
       if (free.isNotEmpty && role != 'default') qualified = free;
       final roleTasks = mine.where((t) => t.role == role && t.status != 'failed').toList();
@@ -167,11 +172,11 @@ class Scheduler {
       if (roleTasks.isEmpty && !entry.value.optional) {
         final task = table.create(mission: mission.id, role: role, tool: tool, needs: [?consentFor(tool)]);
         mine.add(task);
-        task.reason = _nobody(tool, drones, table, role, now);
+        task.reason = holds[tool] ?? _nobody(tool, drones, table, role, now);
         out.add(TaskChange(task, '${task.id} $tool pending: ${task.reason}', level: 'warn'));
       }
       for (final t in roleTasks.where((t) => t.status == 'pending')) {
-        final why = qualified.isEmpty ? _nobody(tool, drones, table, role, now) : 'waiting for another drone with ${consentFor(tool) ?? tool} lent';
+        final why = qualified.isEmpty ? holds[tool] ?? _nobody(tool, drones, table, role, now) : 'waiting for another drone with ${consentFor(tool) ?? tool} lent';
         if (t.reason.startsWith('lease expired') || t.reason.startsWith('cancelled') || t.reason.startsWith('moved off')) {
           // keep the "why it left" reason visible, add what it waits for
           if (!t.reason.contains('; ')) t.reason = '${t.reason}; $why';
@@ -184,13 +189,16 @@ class Scheduler {
   }
 
   /// Role per drone from the active tasks: drone id -> (role, reason).
-  static Map<String, (String, String)> roles(TaskTable table, String missionId) {
+  static Map<String, (String, String)> roles(TaskTable table, String missionId, {Set<String> shared = const {}}) {
     final out = <String, (String, String)>{};
     for (final t in table.all) {
       if (t.mission != missionId || !t.active) continue;
       final prev = out[t.assigned];
-      // A singular role (Brain) outranks a multi role on the RoleCard.
-      if (prev == null || singularRoles.contains(t.role)) out[t.assigned] = (t.role, t.reason);
+      // A singular role (Brain) outranks a multi role on the RoleCard, unless it is
+      // shared (`exclusive: false`): then the camera role shows (its live surface is useful).
+      final outranks = singularRoles.contains(t.role) && !shared.contains(t.role);
+      final prevShared = prev != null && shared.contains(prev.$1);
+      if (prev == null || outranks || prevShared) out[t.assigned] = (t.role, t.reason);
     }
     return out;
   }

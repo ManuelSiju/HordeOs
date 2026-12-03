@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show AssetManifest, HapticFeedback, rootB
 
 import 'core/crypto.dart';
 import 'core/drone.dart';
+import 'ui/local_reference.dart';
 import 'core/missions.dart';
 import 'tools/ble_view.dart';
 import 'tools/sms_view.dart';
@@ -321,7 +322,10 @@ class AppState extends ChangeNotifier {
       seeds: seeds,
       dashboardHtml: () => rootBundle.loadString('assets/dashboard/index.html'),
       webApp: webAppFile,
-      onChange: notifyListeners,
+      onChange: () {
+        LocalReference.missionIs(drone?.mission?['id'] as String?);
+        notifyListeners();
+      },
       onNewId: _storage!.saveId,
     )
       ..onLog = platformLog

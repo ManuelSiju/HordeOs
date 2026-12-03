@@ -4,12 +4,15 @@
 // roles need; otherwise its tile says "Coming" and Start is disabled (never a
 // stub presented as a feature).
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_state.dart';
 import '../../core/drone.dart';
 import '../../core/missions.dart';
+import '../local_reference.dart';
 import '../theme.dart';
 import '../widgets/form_fields.dart';
 import '../widgets/mission_tile.dart';
@@ -124,6 +127,11 @@ Future<void> showMissionLauncher(BuildContext context, AppState app, {String? pr
                     }
                   }
                   d.startMission(m.id, {for (final e in values.entries) if (e.value != null) e.key: e.value});
+                  // The picked photo stays on this device only (shown next to a possible match).
+                  for (final i in m.inputs.where((i) => i.type == 'photo')) {
+                    final v = values[i.key];
+                    if (v is String) LocalReference.set(m.id, base64.decode(v));
+                  }
                   Navigator.of(ctx).pop();
                   showReasonToast(context, 'Mission started: ${m.title}', m.goal);
                 },

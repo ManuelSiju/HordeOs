@@ -20,6 +20,9 @@ DEVMESH  := python3 tools/devmesh.py --pkg "$(PKG)" $(if $(DEV),--dev "$(DEV)")
 
 MODEL := $(APP_DIR)/assets/models/efficientdet_lite0.tflite
 MODEL_URL := https://storage.googleapis.com/download.tensorflow.org/models/tflite/task_library/object_detection/android/lite-model_efficientdet_lite0_detection_metadata_1.tflite
+# Seek: MobileFaceNet (Qualcomm AI Hub export, Apache-2.0), 112x112 RGB -> 128-d face embedding.
+FACE_MODEL := $(APP_DIR)/assets/models/mobilefacenet.tflite
+FACE_MODEL_URL := https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/mobile_facenet/releases/v0.68.0/mobile_facenet-tflite-float.zip
 
 .PHONY: help doctor models webapp build build-store install grant prep onboard launch stop logs wifi-adb ips dashboard \
         mirror record failover-test virtual test clean _pkg
@@ -37,20 +40,25 @@ _pkg:
 doctor: _pkg ## flutter doctor, adb devices, model/Android/ABI/battery/Wi-Fi/app per phone
 	@$(DEVMESH) doctor
 
-models: $(MODEL) ## Download the person detector (EfficientDet-Lite0, 4.4 MB; build time only)
+models: $(MODEL) $(FACE_MODEL) ## Download the models (EfficientDet-Lite0 4.4 MB, MobileFaceNet 4 MB; build time only)
 
 $(MODEL):
 	@mkdir -p $(dir $(MODEL))
 	curl -fL --retry 3 -o $@ "$(MODEL_URL)"
 
+$(FACE_MODEL):
+	@mkdir -p $(dir $(FACE_MODEL))
+	curl -fL --retry 3 -o $@.zip "$(FACE_MODEL_URL)"
+	unzip -p $@.zip '*/face_recognizer.tflite' > $@ && rm $@.zip
+
 webapp: ## Flutter web build packed into the APK; every phone serves it at /app/ (iPhone Commander)
 	cd $(APP_DIR) && flutter build web --release --no-web-resources-cdn --base-href /app/
 	python3 tools/pack_webapp.py
 
-build: $(MODEL) webapp ## Demo-flavor release APKs, one per ABI (direct SOS SMS; sideload)
+build: $(MODEL) $(FACE_MODEL) webapp ## Demo-flavor release APKs, one per ABI (direct SOS SMS; sideload)
 	cd $(APP_DIR) && flutter build apk --release --split-per-abi --flavor demo
 
-build-store: $(MODEL) webapp ## Store-flavor release APKs (no SEND_SMS; Gateway opens a pre-filled SMS)
+build-store: $(MODEL) $(FACE_MODEL) webapp ## Store-flavor release APKs (no SEND_SMS; Gateway opens a pre-filled SMS)
 	cd $(APP_DIR) && flutter build apk --release --split-per-abi --flavor store
 
 install: _pkg ## Install the APK matching each phone's ABI

@@ -12,6 +12,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/findings.dart';
 import '../../core/missions.dart';
+import '../local_reference.dart';
 import '../theme.dart';
 
 class FindingCard extends StatelessWidget {
@@ -48,7 +49,8 @@ class FindingCard extends StatelessWidget {
         : '${f.label.toUpperCase()} · ${f.confidence}%';
     final detail = [
       '${nameOf(f.source)} camera',
-      'checked by Brain (${nameOf(f.checkedBy)})',
+      // Seek matches on the camera phone itself; Sweep frames are checked by a Brain.
+      f.checkedBy == f.source ? 'matched on that phone' : 'checked by Brain (${nameOf(f.checkedBy)})',
       if (f.brainMs != null) '${f.brainMs} ms',
       if (f.hits > 1) 'seen ${f.hits}×',
     ].join(' · ');
@@ -93,6 +95,17 @@ class FindingCard extends StatelessWidget {
                 decoration: BoxDecoration(color: HordeColors.elevated, borderRadius: BorderRadius.circular(10)),
                 child: Text('Snapshot not received on this device', style: HordeType.meta),
               ),
+            if (mission?.referenceImage == true && LocalReference.forMission(f.mission) != null) ...[
+              const SizedBox(height: 8),
+              Row(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.memory(LocalReference.forMission(f.mission)!, width: 64, height: 64, fit: BoxFit.cover),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text('Enrolled photo (kept only on this device)', style: HordeType.meta)),
+              ]),
+            ],
             const SizedBox(height: 10),
             if (hasFields)
               _Fields(finding: f, mission: mission, nameOf: nameOf, big: big)

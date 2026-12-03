@@ -40,6 +40,33 @@ void main() {
     });
   });
 
+  group('seek', () {
+    final seek = lib['seek']!;
+    const both = {'compute': true, 'camera': true};
+    final a73 = drone('a73', tools: {'face.embed', 'face.match'}, consent: both, brain: 900);
+    final oppo = drone('oppo', tools: {'face.embed', 'face.match'}, consent: both, brain: 300);
+
+    test('Eyes wait for the face code; then every camera phone, the Brain too, matches', () {
+      final table = TaskTable();
+      final ch = Scheduler.step(
+          mission: seek, table: table, drones: [a73, oppo], now: 0, holds: {'face.match': 'waiting for the face code from the Brain'});
+      expect(table.all.where((t) => t.tool == 'face.embed').single.assigned, 'a73');
+      expect(table.all.where((t) => t.tool == 'face.match' && t.active), isEmpty);
+      expect(ch.map((c) => c.text).join('\n'), contains('waiting for the face code'));
+      Scheduler.step(mission: seek, table: table, drones: [a73, oppo], now: 1);
+      final eyes = {for (final t in table.all.where((t) => t.tool == 'face.match' && t.active)) t.assigned};
+      expect(eyes, {'a73', 'oppo'}); // exclusive: false -> the Brain's camera helps too
+      // RoleCard: the shared Brain shows its camera role.
+      expect(Scheduler.roles(table, 'seek', shared: {'brain'})['a73']!.$1, 'eyes');
+      expect(Scheduler.roles(table, 'seek')['a73']!.$1, 'brain');
+    });
+
+    test('face.match needs camera, not compute', () {
+      expect(consentFor('face.match'), 'camera');
+      expect(consentFor('face.embed'), 'compute');
+    });
+  });
+
   group('task table', () {
     test('lost drone: brain migrates to the next best, measured, retries reset when healthy', () {
       final table = TaskTable();

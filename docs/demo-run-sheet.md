@@ -64,8 +64,16 @@ At 2:35, before walking: the rescuer holds the J7 Max flat at the chest and turn
 body blocks the signal behind you, so one slow turn shows which way to walk." **REHEARSE** (B-8).
 If the J7 has no compass, the Finder shows only the meter: skip the beat.
 
+## Optional beat: Seek (only if K-5 passes with a real face)
+
+After Beacon (~20 s): iPhone Console → Mission → **Seek** → photo of the helper (taken on the iPhone)
+→ Start. Within a second "Face code ready; photo deleted". The helper walks past the J7 Max:
+full-screen "Possible match NN %" with the crop on the iPhone, next to the enrolled photo → **Confirm**.
+Voice-over: "The photo never leaves the Brain; each phone matches faces on its own camera, and
+only a possible match is sent, for a person to check." Don't say a percentage you have not seen.
+
 ## Not in the video (not built)
 
-Seek (find a face, unless finished and rehearsed), Watch, Pi / ESP32 drones, LLM planner,
+Watch, Pi / ESP32 drones, LLM planner,
 MCP bridge, SOS fallback for phones that cannot advertise (B-1). Say nothing about them except
 "roadmap" in the slides.

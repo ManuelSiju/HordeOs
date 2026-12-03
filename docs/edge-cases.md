@@ -78,3 +78,18 @@ Times are leader-measured: from when the lost drone was last heard (or said good
 | W-3 | Browser shown as a drone | Never leader, never Relay (no battery reading), no low-battery banner, no tools; Standby in the mesh | Open the Console from a browser | ✅ "Browser · Standby" (before the fix it showed "Relay, battery 0 %") |
 | W-4 | Phone serving the web app dies | Web client reconnects to another known drone (it learned their IPs from `state`); the page itself stays loaded | Kill the serving phone's app with the browser open, 2+ phones in the horde | ⏳ |
 | W-5 | Text glyph missing from the bundled fonts | Offline web has no fallback font: every UI string uses only characters in Geist / Geist Mono, icons come from the bundled Lucide font | fontTools check of all UI strings against the bundled fonts | ✅ one glyph ("▾") replaced by a Lucide chevron (3 Dec) |
+
+## Seek (find a face, M3)
+
+Phone-only, Oppo A11k as leader + Brain + Eyes, 3 Dec, enrolment from a public-domain portrait.
+
+| # | Case | Expected behaviour | How to test | Status |
+|---|---|---|---|---|
+| K-1 | Photo or face code reaching `state` / `/view` | Never: `inputs` shows `photo: true`, task inputs are empty, secrets only in `task.assign` to the assignee (D13) | Read `/view` while Seek runs | ✅ Oppo `/view`: `{"photo": true}`, no `code`/`secret` key, longest string 90 chars |
+| K-2 | Eyes before the face code exists | `face.match` pending: "waiting for the face code from the Brain"; assigned the moment the code arrives | Start Seek, read the event log | ✅ code ready 0.9 s after start (887 ms on the Oppo), Eyes assigned the same second |
+| K-3 | Photo after enrolment | Brain drops it; leader deletes its copy when the code arrives; only the Commander's own device keeps it (shown next to a match) | Event log: "photo deleted" on Brain and leader | ✅ one phone; ⏳ separate Brain/leader/Commander phones |
+| K-4 | No face in the photo | Leader alert "No face found in the photo"; Eyes pending "start Seek again with a clearer, front-facing photo" | Enrol a photo without a face | ✅ unit test; ⏳ on a phone |
+| K-5 | Bystanders in front of an Eyes camera | Boxes with similarity on that phone's own preview only; nothing sent, stored or logged; only ≥ threshold sends a crop (≤ 1/s) | Walk past an Eyes phone with and without the enrolled person | ⏳ needs a person (the camera pipeline runs: "Matching on this phone") |
+| K-6 | Threshold | Similarity = cosine × 100, rule `min_confidence: 60`. Laptop check of the same model + alignment on public-domain portraits: same person 91–94 % (possibly one sitting), different people −11…39 %. Not an accuracy claim | Read the % on the Eyes preview with real faces and tune `missions/seek.yaml` | ⏳ live faces |
+| K-7 | Mission expires (120 min) | Leader stops Seek, wipes photo/code everywhere; deadline survives a leader change (`expires_in_s`) | `expires_after_min: 1` in a test copy of seek.yaml | ⏳ built, `expires_in_s` seen counting down in `/view` |
+| K-8 | Leader fails during Seek | Running Eyes keep matching with their code; new Eyes wait "no face code here (lost with the old leader): start Seek again" | Kill the leader mid-Seek with 3 phones | stated limit; unit test |

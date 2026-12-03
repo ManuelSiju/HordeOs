@@ -206,6 +206,11 @@ class _DroneScreenState extends State<DroneScreen> {
           RoleMetric(fps(live['det_fps10']), 'FRAMES/S'),
           RoleMetric(live['bench'] == 'efficientdet_lite0' ? '${live['infer_ms']}' : '—', 'MS/FRAME'),
         ];
+      case 'eyes' when live.containsKey('face_fps10'): // Seek: checked here, nothing sent unless it matches
+        return [
+          RoleMetric(fps(live['face_fps10']), 'CHECKS/S'),
+          RoleMetric('${live['matches_sent'] ?? 0}', 'MATCHES SENT'),
+        ];
       case 'eyes':
         return [
           RoleMetric(fps(live['cam_fps10']), 'FPS SENT'),

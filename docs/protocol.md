@@ -105,6 +105,35 @@ The phone number never leaves the Gateway phone; only its last 3 digits are show
 Build flavors: `demo` sends with SmsManager (SEND_SMS declared only there); `store` opens the SMS
 app pre-filled and reports `opened`.
 
+## Seek mission: private inputs (M3)
+
+`state` reaches every drone and the unsigned `/view` feed, so the Seek photo and face code never
+go there (CLAUDE.md D13).
+
+- **Launch.** The Commander's `mission` start carries the photo (base64 JPEG, ≤ 400 px, ≤ 48 000
+  chars, so the envelope stays under 64 KB). The leader keeps every `type: photo` input in memory
+  and puts only `{"photo": true}` into `state.mission.inputs`.
+- **Secrets travel only in `task.assign`.** The direct, signed `task.assign` to the assignee gets an
+  extra `secret` object with exactly what its tool needs: `face.embed` → `{photo}`,
+  `face.match` → `{code, min}`. The task table in `state` has no secret. Drones keep a secret only
+  while they run that task.
+- **Enrolment.** `face.embed` (Brain) reports `{code: [128 ints −127…127], faces, ms}` (an
+  L2-normalised MobileFaceNet embedding as ints, D2) or `{faces: 0}`. The Brain drops the photo;
+  the leader deletes its copy when the code arrives, then hands out `face.match` tasks. Until then
+  they stay pending: "waiting for the face code from the Brain".
+- **Matching.** `face.match` (Eyes) uses the phone's own camera; frames never leave it. It reports
+  only a possible match: `{camera, dets: [["match", similarity %, x, y, w, h]], snap, brain_ms}`,
+  where `snap` is a ≤ 320 px crop around that face and the box is in permille of the crop. At most
+  one report per second. Similarity = cosine × 100; the mission rule's `min_confidence` (60) is
+  sent as `min`.
+- **Expiry.** `expires_after_min` runs on a leader-local monotonic timer. `state.mission.expires_in_s`
+  carries the time left so a new leader keeps the deadline (no wall clock). On expiry, the mission
+  stops and every secret is wiped.
+- **Roles.** `exclusive: false` on a singular role (the Seek Brain) lets that drone take multi roles
+  too (its camera matches as well), and the RoleCard shows the camera role.
+- **Limit.** A new leader after a failover has no photo or code. Running Eyes keep matching; new
+  Eyes wait with "no face code here (lost with the old leader): start Seek again".
+
 ## Manifest
 
 ```json
