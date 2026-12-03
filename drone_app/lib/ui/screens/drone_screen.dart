@@ -125,7 +125,10 @@ class _DroneScreenState extends State<DroneScreen> {
                     : 'Looking for the horde…',
               )
             else if (waiting)
-              const _StateBanner(text: 'Waiting for a task from the leader', color: HordeColors.muted),
+              _StateBanner(
+                text: d.isLeader ? 'No task for this phone yet' : 'Waiting for a task from the leader',
+                color: HordeColors.muted,
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
               child: RoleCard(
