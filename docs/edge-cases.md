@@ -13,6 +13,22 @@ Status: ✅ pass · ❌ fail · ⏳ not tested yet · 🚧 not built yet.
 | M-3 | Two phones start at once and both claim term 1 | Same-term conflict: lower-ranked leader steps down when it hears the better one | Seen before D10 fix; recheck by launching both within 1 s | ⏳ |
 | M-4 | Forged or replayed message | Dropped, counted as a security event, shown on the dashboard | `tools/rogue_sender.py` (M3) | ⏳ (Python cluster test passes) |
 
+## Tasks and migration (M2/M3)
+
+Times are leader-measured: from when the lost drone was last heard (or said goodbye) to the first detection result from the new Brain (`last_migration_ms`, "Task moved" tile). Sweep with the Oppo A11k as Eyes.
+
+| # | Case | Expected behaviour | How to test | Status |
+|---|---|---|---|---|
+| T-1 | Brain phone crashes (not the leader) | Leader moves the Brain task as soon as the phone is silent > 3 s (no wait for the lease), to the next best drone lending compute; Eyes relinks; reason "moved from X: silent 3.1 s" | Force-stop the Brain phone mid-stream | ✅ A73 → Oppo: moved 3.1 s, first result 4233 ms (3 Dec) |
+| T-2 | Leader that is also the Brain crashes | New leader resumes from the last state, moves the Brain at once (old leases are not given a fresh period) | Force-stop the leader + Brain phone | ✅ new leader 3166 ms, first result 4497 ms (3 Dec) |
+| T-3 | Brain phone leaves gracefully ("Leave horde") | `leave` → leader reassigns immediately, < 1 s | Tap Leave on the Brain phone | ✅ restarted 7 ms, first result 661 ms (3 Dec) |
+| T-4 | Leader + Brain leaves gracefully | Followers elect at once (no 3 s wait), new leader moves the Brain | Tap Leave on the leader + Brain phone | ✅ new leader 48 ms, restarted 64 ms (3 Dec) |
+| T-5 | No other drone can take the task | Task stays pending with both reasons ("moved off X: left the horde; 1 drone offers camera.stream, none lends camera") | Leave with no other lender | ✅ (3 Dec) |
+| T-6 | Owner withdraws consent mid-task | Cancelled at once, handed back without using up an attempt, reassigned elsewhere | Turn Processing off on the Brain phone | ✅ (3 Dec) |
+| T-7 | Drone keeps failing a task | Fails after 3 real failures (alert, no loop); 20 s of healthy running restores the retry budget | Unit test `tasks_test.dart` | ✅ unit test; ⏳ on phones |
+| T-8 | Late result from an old attempt | Discarded as stale, counted | Unit test; `stale_results` metric | ✅ unit test |
+| T-9 | Brain moves to a different phone (J7 Max) over Wi-Fi | Same as T-1 with a separate Brain phone | Needs J7 Max in the horde | ⏳ |
+
 ## Beacon mission (BLE SOS)
 
 | # | Case | Expected behaviour | How to test | Status |
