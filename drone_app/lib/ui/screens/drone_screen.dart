@@ -3,6 +3,7 @@
 // prototype v1.1. In M1 there are no missions yet, so the role is Standby and the
 // live surface (`none`) shows the horde and the event log.
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -96,7 +97,8 @@ class _DroneScreenState extends State<DroneScreen> {
     final (roleKey, roleReason) = d.roleOf(d.id);
     final mission = d.activeMission;
     // A mission may rename a task role (Beacon: `default` -> "Finder", orange).
-    final mRole = roleKey == 'standby' || roleKey == 'commander' ? null : mission?.role(roleKey);
+    // (Relay/Standby/Commander are not mission roles: never take `default`'s look.)
+    final mRole = const {'standby', 'commander', 'relay'}.contains(roleKey) ? null : mission?.role(roleKey);
     final role = HordeRole.display(roleKey, label: mRole?.label, hue: mRole?.hue);
     final reason = d.leader.isEmpty
         ? 'Electing a leader…'
@@ -106,11 +108,11 @@ class _DroneScreenState extends State<DroneScreen> {
                 ? (d.isLeader ? 'Leading the horde. Waiting for a mission.' : 'Waiting for a mission. Leader: ${d.display(d.leader)}')
                 : '${mission.title}: $roleReason';
     final battery = live['battery'] as int? ?? 100;
-    final lowBattery = live['charging'] != true && battery < Drone.relayIn;
+    final lowBattery = !kIsWeb && live['charging'] != true && battery < Drone.relayIn;
     final metrics = _roleMetrics(d, roleKey, online);
     // Mission running but no task here: say so (banner + Ready surface).
     final waiting = mission != null && !electing && roleKey == 'standby';
-    final surface = mission == null ? 'none' : (mission.role(roleKey)?.liveSurface ?? 'none');
+    final surface = mRole?.liveSurface ?? 'none';
 
     return Scaffold(
       body: SafeArea(
@@ -243,6 +245,7 @@ class _DroneScreenState extends State<DroneScreen> {
   void _showInvite(BuildContext context) {
     final app = widget.app;
     final join = app.joinString();
+    final link = app.inviteLink();
     final url = app.dashboardUrl();
     showShadSheet<void>(
       context: context,
@@ -272,11 +275,17 @@ class _DroneScreenState extends State<DroneScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                  child: QrImageView(data: join, size: 240, backgroundColor: Colors.white),
+                  child: QrImageView(data: link, size: 240, backgroundColor: Colors.white),
                 ),
               ),
               const SizedBox(height: 8),
-              Center(child: Text('Scan with HordeOS: Join → Scan QR', style: HordeType.meta)),
+              Center(
+                child: Text(
+                  'HordeOS phones: Join → Scan QR.\niPhone: point the Camera app at it to open the Console in Safari.',
+                  textAlign: TextAlign.center,
+                  style: HordeType.meta,
+                ),
+              ),
               const SizedBox(height: 14),
               Container(
                 width: double.infinity,

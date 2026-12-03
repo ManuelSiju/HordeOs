@@ -24,6 +24,7 @@ import io.flutter.plugin.common.MethodChannel
  *   phones silently drop incoming UDP broadcast, so beacons never arrive.
  * - wifiRssi: signal strength in dBm (used for the link score), or null.
  * - battery -> {level, charging} from the sticky battery broadcast.
+ * - webFile(path) -> bytes of one file of the bundled Flutter web build, or null.
  * - hardware: {ram_gb, cores, camera, mic, gps, ble, telephony, sensors[]} for the manifest.
  * - moveToBack: Back on the root screen hides the app (the drone keeps running).
  * - keepScreenOn(bool): some phones stop delivering broadcasts with the screen off.
@@ -111,6 +112,16 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
             }
             "moveToBack" -> result.success(activity.moveTaskToBack(true))
             "hardware" -> result.success(hardware())
+            "webFile" -> {
+                // The Flutter web build (make webapp -> src/main/assets/webapp/), served at /app/.
+                val path = call.arguments as? String ?: ""
+                val bytes = try {
+                    if (path.contains("..")) null else activity.assets.open("webapp/$path").use { it.readBytes() }
+                } catch (_: java.io.IOException) {
+                    null
+                }
+                result.success(bytes)
+            }
             "battery" -> {
                 // Sticky ACTION_BATTERY_CHANGED: what the status bar shows (and what
                 // `adb shell dumpsys battery set level N` changes for testing).

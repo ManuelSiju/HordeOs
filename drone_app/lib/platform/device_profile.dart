@@ -144,6 +144,16 @@ Future<void> moveToBack() async {
   } catch (_) {}
 }
 
+/// One file of the Flutter web build bundled in the APK (served at /app/), or null.
+Future<Uint8List?> webAppFile(String path) async {
+  if (!isAndroid) return null;
+  try {
+    return await _system.invokeMethod<Uint8List>('webFile', path);
+  } catch (_) {
+    return null;
+  }
+}
+
 String b64(List<int> bytes) => base64Url.encode(bytes);
 List<int> unb64(String text) => base64Url.decode(text);
 

@@ -202,3 +202,23 @@ origins have no `crypto.subtle`). It never carries the mesh key, the join code o
 | `events` | last 60 events of the serving drone |
 
 The Python drone sends the same shape without the mission fields; the dashboard shows "–" for them.
+
+## Web app (`GET /app/…`, M3)
+
+Every Android drone also serves the **Flutter web build of the same app** (no internet needed):
+`make webapp` builds it with `--no-web-resources-cdn --base-href /app/` and `tools/pack_webapp.py`
+copies it into the APK assets (`assets/webapp/`, not committed; ~21 MB, 39 files). The drone reads
+the files through the `hordeos/system` channel (`webFile`) and serves them on port 7700:
+`/app` → 301 to `/app/`, `/app/` → `index.html`; paths are URL-decoded once, `..` is refused,
+`index.html` / `flutter*.js` / `version.json` are `no-store`, everything else `max-age=3600`.
+
+**Invite link.** The invite QR on the Drone screen is
+`http://<this phone's ip>:7700/app/#hordeos://join?…`. A HordeOS phone scans it with Join → Scan QR
+(`parseJoinString` accepts the plain, link and percent-encoded forms). An iPhone points its Camera app
+at it: Safari opens the web app from the phone, which joins from the address fragment and opens the
+Console first. The join string sits in the **fragment**, which browsers never send to the server, so
+the key is not in any HTTP request line; it is in the QR itself, as before (anyone who sees the QR
+can join, see the security limits in the README).
+
+The browser drone is a normal signed member (`platform: web`): WebSocket client only, never leader,
+never Relay, no tools; it can launch missions and press Finding actions (`finding.action`).

@@ -142,6 +142,7 @@ class IoTransport implements Transport {
   Future<void> _handle(HttpRequest req, ServerHandlers handlers) async {
     final ip = req.connectionInfo?.remoteAddress.address ?? '';
     try {
+      if (req.uri.path == '/app' || req.uri.path.startsWith('/app/')) return await _webApp(req, handlers);
       switch (req.uri.path) {
         case '/ws':
           if (!WebSocketTransformer.isUpgradeRequest(req)) break;
@@ -184,6 +185,51 @@ class IoTransport implements Transport {
     } catch (_) {
       // Client went away mid-request; nothing to do.
     }
+  }
+
+  static const _types = {
+    'html': 'text/html; charset=utf-8',
+    'js': 'application/javascript',
+    'mjs': 'application/javascript',
+    'wasm': 'application/wasm', // needed for streaming compile
+    'json': 'application/json',
+    'png': 'image/png',
+    'otf': 'font/otf',
+    'ttf': 'font/ttf',
+    'bin': 'application/octet-stream',
+    'yaml': 'text/plain; charset=utf-8',
+  };
+
+  /// GET /app/... : the Flutter web build bundled in the APK (make webapp).
+  Future<void> _webApp(HttpRequest req, ServerHandlers handlers) async {
+    final res = req.response;
+    if (req.uri.path == '/app') {
+      res.statusCode = HttpStatus.movedPermanently;
+      res.headers.set('Location', '/app/');
+      return res.close();
+    }
+    // Decode once: the build's file names are themselves URL-encoded
+    // ("Geist%5Bwght%5D.ttf"), so the browser asks for ".../Geist%255Bwght%255D.ttf".
+    var rel = Uri.decodeComponent(req.uri.path.substring(5));
+    if (rel.isEmpty || rel.endsWith('/')) rel = '${rel}index.html';
+    final bytes = rel.contains('..') ? null : await handlers.webApp?.call(rel);
+    if (bytes == null) {
+      res.statusCode = HttpStatus.notFound;
+      if (rel == 'index.html') {
+        res.headers.contentType = ContentType.html;
+        res.write('<p style="font:18px sans-serif">The web app is not in this build. Run <code>make webapp</code> '
+            'before <code>make build</code>. The dashboard is at <a href="/">/</a>.</p>');
+      }
+      return res.close();
+    }
+    final ext = rel.contains('.') ? rel.substring(rel.lastIndexOf('.') + 1) : '';
+    res.headers.set('Content-Type', _types[ext] ?? 'application/octet-stream');
+    // index.html and the bootstrap change with every build; the rest is content-hashed or big.
+    res.headers.set('Cache-Control',
+        rel == 'index.html' || rel.startsWith('flutter') || rel == 'version.json' ? 'no-store' : 'max-age=3600');
+    res.contentLength = bytes.length;
+    res.add(bytes);
+    await res.close();
   }
 
   @override

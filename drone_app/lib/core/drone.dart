@@ -52,6 +52,7 @@ class Drone {
     this.bootCount = 0,
     List<String> seeds = const [],
     required this.dashboardHtml,
+    this.webApp,
     this.onChange,
     this.onNewId,
     void Function(HordeEvent)? onEvent,
@@ -86,6 +87,7 @@ class Drone {
   final int bootCount;
   final List<String> seeds;
   final Future<String> Function() dashboardHtml;
+  final Future<Uint8List?> Function(String path)? webApp; // Flutter web build at /app/
   final void Function()? onChange; // UI refresh hook
 
   /// Mirrors every event to the platform log (Android tag "HordeOS", see `make logs`).
@@ -209,6 +211,9 @@ class Drone {
     return peers[droneId]?.name ?? (droneId.length > 8 ? droneId.substring(0, 8) : droneId);
   }
 
+  /// Name without " (me)": for text the leader shares with every viewer (Finding fields).
+  String plainName(String droneId) => droneId == id ? name : display(droneId);
+
   void log(String kind, String text, [String level = 'info']) {
     events.add(kind, text, level: level, drone: id);
     onLog?.call(level, kind, text);
@@ -228,6 +233,7 @@ class Drone {
           view: view,
           state: apiState,
           dashboardHtml: dashboardHtml,
+          webApp: webApp,
         ),
       );
       await transport.startUdp(onDatagram);
@@ -829,7 +835,7 @@ class Drone {
             ..status = action
             ..actionBy = from;
         }
-        log('finding', '$label by $who: ${f.label} (${f.id}, ${f.confidence} %, ${display(f.source)})');
+        log('finding', '$label by $who: ${f.label} (${f.id}${f.confidence > 0 ? ', ${f.confidence} %' : ''}, ${plainName(f.source)})');
       case 'task.fail':
         final task = table.current('${body['id']}', body['attempt'] as int? ?? -1, from);
         if (task == null) return;
@@ -927,7 +933,7 @@ class Drone {
 
   /// Mission renames for a task role (Beacon `default` -> Finder, beacon hue).
   Map<String, Object?> _roleLook(String role) {
-    if (role == 'standby' || role == 'commander') return const {};
+    if (role == 'standby' || role == 'commander' || role == 'relay') return const {};
     final r = activeMission?.role(role);
     return r?.label == null ? const {} : {'role_label': r!.label, 'role_hue': r.hue ?? role};
   }
@@ -1032,7 +1038,7 @@ class Drone {
       );
       f
         ..seen = t
-        ..fields = sos.fields(track, t, display);
+        ..fields = sos.fields(track, t, plainName);
       if (isNew) {
         log('finding', 'SOS ${track.id} heard by ${display(from)}: ${f.fields['signal']} (unverified until contact)', 'alert');
       }
@@ -1054,7 +1060,7 @@ class Drone {
     for (final id in sos.applySms(from, r)) {
       final f = findings.items.where((x) => x.fields['key'] == 'sos:$id').firstOrNull;
       if (f == null) continue;
-      f.fields = sos.fields(sos.tracks[id]!, t, display);
+      f.fields = sos.fields(sos.tracks[id]!, t, plainName);
       final out = sos.tracks[id]!.smsSeq >= 0;
       log('finding', 'SOS $id ${out ? 'is out of the horde' : 'still inside the horde'}: ${f.fields['delivered']}',
           out ? 'alert' : 'warn');
@@ -1068,7 +1074,7 @@ class Drone {
     if (sos.tracks.isEmpty) return;
     for (final track in sos.tracks.values) {
       final f = findings.items.where((x) => x.fields['key'] == 'sos:${track.id}').firstOrNull;
-      if (f != null) f.fields = sos.fields(track, t, display);
+      if (f != null) f.fields = sos.fields(track, t, plainName);
     }
   }
 
@@ -1274,9 +1280,11 @@ class Drone {
       }
     }
 
-    check(id, '$name (me)', profile.live);
+    // Browsers lend nothing (and report odd batteries): never Relay.
+    if (profile.platform != 'web') check(id, '$name (me)', profile.live);
     for (final p in peers.alive(t)) {
-      check(p.id, p.name, p.candidate().live);
+      final c = p.candidate();
+      if (c.platform != 'web') check(p.id, p.name, c.live);
     }
     relays.removeWhere((r) => r != id && !peers.alive(t).any((p) => p.id == r));
   }
@@ -1325,7 +1333,9 @@ class Drone {
     final drones = body['drones'];
     if (drones is! List) return;
     for (final row in drones) {
-      if (row is! Map || row['id'] is! String || row['id'] == id || row['id'] == from) continue;
+      // The leader's own row too: a browser hears no UDP beacons, so `state` is
+      // the only way it learns the leader (without it, the leader looks lost).
+      if (row is! Map || row['id'] is! String || row['id'] == id) continue;
       // Don't resurrect drones the leader already lost (ghosts).
       if (row['status'] != 'alive' && !peers.peers.containsKey(row['id'])) continue;
       final (peer, created) = peers.upsert(row['id'] as String);
@@ -1340,6 +1350,9 @@ class Drone {
         peer.ip = row['ip'] is String ? row['ip'] as String : '';
         peer.port = row['port'] is int ? row['port'] as int : 0;
         log('peer', 'Learned of ${peer.name} from the leader');
+      } else if (t - peer.heardDirect > 3 && row['live'] is Map) {
+        // Only known through the leader (browsers): keep battery/role data fresh.
+        peer.manifest = {...peer.manifest, 'live': row['live']};
       }
       if (row['status'] == 'alive') peer.heardViaLeader = t;
     }

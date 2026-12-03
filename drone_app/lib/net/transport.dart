@@ -30,6 +30,7 @@ class ServerHandlers {
     required this.view,
     required this.state,
     required this.dashboardHtml,
+    this.webApp,
   });
 
   /// A drone connected to /ws (signed control channel).
@@ -47,6 +48,10 @@ class ServerHandlers {
 
   /// The single-file dashboard.
   final Future<String> Function() dashboardHtml;
+
+  /// The Flutter web build (served at /app/ for browsers, e.g. the iPhone
+  /// Commander): bytes of one file by its path inside the build, null if absent.
+  final Future<Uint8List?> Function(String path)? webApp;
 }
 
 abstract class Transport {

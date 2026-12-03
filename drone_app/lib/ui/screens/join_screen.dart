@@ -66,7 +66,8 @@ class _JoinScreenState extends State<JoinScreen> {
               Text('The horde has a new key. Ask for a new invite to join again.', style: HordeType.bodyMuted),
               const SizedBox(height: 16),
             ],
-            _DeviceCheckCard(check: app.check),
+            // A browser can't see Wi-Fi, Bluetooth or battery: say what it is instead.
+            if (kIsWeb) const _BrowserCard() else _DeviceCheckCard(check: app.check),
             const SizedBox(height: 20),
             ShadInput(controller: _name, placeholder: const Text("This phone's name")),
             const SizedBox(height: 16),
@@ -240,6 +241,32 @@ class _DeviceCheckCard extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Web build (iPhone Safari, any browser): joins as the Commander's Console.
+class _BrowserCard extends StatelessWidget {
+  const _BrowserCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: HordeColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: HordeColors.border),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Browser', style: HordeType.body.copyWith(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(
+          'Joins a horde to watch and command it (Console, Findings). It lends nothing. '
+          "Easiest: point the iPhone Camera at a horde phone's invite QR.",
+          style: HordeType.bodyMuted,
+        ),
+      ]),
     );
   }
 }

@@ -238,7 +238,10 @@ class AppState extends ChangeNotifier {
       return;
     }
     final saved = _storage!.horde;
-    if (saved != null) {
+    final fromLink = joinFromAddress();
+    if (fromLink.isNotEmpty) {
+      await join(fromLink, deviceName); // opened from the invite QR (iPhone Camera -> Safari)
+    } else if (saved != null) {
       await _start(saved.key, saved.seeds); // rejoin automatically after a restart
     }
     await _applyFallCheck();
@@ -317,6 +320,7 @@ class AppState extends ChangeNotifier {
       bootCount: boot,
       seeds: seeds,
       dashboardHtml: () => rootBundle.loadString('assets/dashboard/index.html'),
+      webApp: webAppFile,
       onChange: notifyListeners,
       onNewId: _storage!.saveId,
     )
@@ -344,6 +348,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     drone = d;
+    if (kIsWeb) console = true; // a browser is the Commander's screen: Console first
     _watchSteady(d);
     unawaited(_recheckPermissions(d));
     myIps = await transport.localIps();
@@ -432,6 +437,23 @@ class AppState extends ChangeNotifier {
     final d = drone;
     if (d == null || myIps.isEmpty || !d.transport.canServe) return null;
     return 'http://${myIps.first}:${d.port}/';
+  }
+
+  /// What the invite QR holds: the web app on this phone with the join code in the
+  /// URL fragment (#...). An iPhone's Camera app opens it in Safari and the web
+  /// app joins; HordeOS's own scanner reads the join code out of it. The fragment
+  /// is never sent to a server.
+  String inviteLink() {
+    final url = dashboardUrl();
+    final join = joinString();
+    return url == null ? join : '${url}app/#$join';
+  }
+
+  /// Web: a join code in the address (#hordeos://join?...) from the invite QR.
+  static String joinFromAddress() {
+    if (!kIsWeb) return '';
+    final f = Uri.base.fragment;
+    return f.contains('hordeos') ? f : ''; // parseJoinString finds and decodes the code
   }
 }
 

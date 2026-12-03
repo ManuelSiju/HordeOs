@@ -223,7 +223,9 @@ class _CommandBar extends StatelessWidget {
         ShadButton(
           height: 40,
           onPressed: () => showMissionLauncher(context, app),
-          child: Text(missionTitle == null ? 'Mission' : 'Mission ▾'),
+          // Lucide chevron, not '▾': the web build has no fallback font offline.
+          trailing: missionTitle == null ? null : const Icon(LucideIcons.chevronDown, size: 16),
+          child: const Text('Mission'),
         ),
       ]),
     );

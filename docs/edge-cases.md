@@ -67,3 +67,13 @@ Times are leader-measured: from when the lost drone was last heard (or said good
 | R-2 | Every phone ≤ 20 % (no one leader-eligible by battery) | Fallback (D12): the best platform-ok drone still leads | Same override on a lone phone | ✅ A73 alone at 18 %: "Leader is now … best leader score 239, battery 18 %" (before D12 the horde hung on "Looking for the horde…"); shared vectors include 7 all-low-battery pools |
 | R-3 | Phone lying still and charging vs. moving | Stability adds up to 100 points to the leader score (D11); event "Lying still for 60 s" | Leave a phone on a charger for 60 s, compare scores on the dashboard | ⏳ built; score parity tested (Python 52, Dart vectors 40/40) |
 | R-4 | Battery below 10 % | Relay plus banner "heartbeat only. Plug in now" | `dumpsys battery set level 8` | ⏳ |
+
+## Browser and iPhone (Flutter web served by a phone, M3)
+
+| # | Case | Expected behaviour | How to test | Status |
+|---|---|---|---|---|
+| W-1 | No internet; iPhone opens the invite QR | Safari loads `/app/` from the phone (fonts and icons bundled), joins from the link, opens the Console | iPhone 8 Camera app on the Drone screen's invite QR, Wi-Fi without internet | ✅ headless Chrome with every host name blocked (only the A73's IP reachable): Console, "2 online", SOS Finding shown (3 Dec). iPhone 8 Safari ⏳ |
+| W-2 | Commander taps a Finding action in the browser | Leader logs it with the browser's name; the Finding shows who acted on every viewer | Tap Mark found / Acknowledge on the browser Console | ✅ headless Chrome → A73 log "Mark found by Browser: SOS (f-1, …)", card shows "Mark found by Browser" (3 Dec). iPhone ⏳ |
+| W-3 | Browser shown as a drone | Never leader, never Relay (no battery reading), no low-battery banner, no tools; Standby in the mesh | Open the Console from a browser | ✅ "Browser · Standby" (before the fix it showed "Relay, battery 0 %") |
+| W-4 | Phone serving the web app dies | Web client reconnects to another known drone (it learned their IPs from `state`); the page itself stays loaded | Kill the serving phone's app with the browser open, 2+ phones in the horde | ⏳ |
+| W-5 | Text glyph missing from the bundled fonts | Offline web has no fallback font: every UI string uses only characters in Geist / Geist Mono, icons come from the bundled Lucide font | fontTools check of all UI strings against the bundled fonts | ✅ one glyph ("▾") replaced by a Lucide chevron (3 Dec) |

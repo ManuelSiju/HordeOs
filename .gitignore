@@ -34,3 +34,4 @@ drone_app/android/key.properties
 
 # make record output
 recordings/
+drone_app/android/app/src/main/assets/webapp/

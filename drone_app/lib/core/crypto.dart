@@ -47,6 +47,11 @@ class JoinInfo {
 
 /// Throws FormatException if malformed or the mesh id doesn't match the key.
 JoinInfo parseJoinString(String text) {
+  // The invite QR may hold a link to the web app with the code after '#':
+  // http://<phone>:7700/app/#hordeos://join?... -> take the hordeos:// part.
+  if (!text.contains('hordeos://') && text.contains('%')) text = Uri.decodeComponent(text);
+  final at = text.indexOf('hordeos://');
+  if (at > 0) text = text.substring(at);
   final uri = Uri.tryParse(text.trim());
   if (uri == null || uri.scheme != 'hordeos' || uri.host != 'join') {
     throw const FormatException('not a hordeos://join string');

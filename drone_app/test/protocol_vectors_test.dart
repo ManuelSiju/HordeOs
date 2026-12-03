@@ -72,5 +72,8 @@ void main() {
     expect(info.key, k);
     expect(info.peers, ['192.168.1.5:7700']);
     expect(() => parseJoinString(s.replaceFirst('m=${meshId(k)}', 'm=00000000')), throwsFormatException);
+    // Invite QR = web app link with the code in the fragment (plain or percent-encoded).
+    expect(parseJoinString('http://192.168.1.5:7700/app/#$s').key, k);
+    expect(parseJoinString('http://192.168.1.5:7700/app/#${Uri.encodeComponent(s)}').key, k);
   });
 }
