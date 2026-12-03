@@ -71,11 +71,13 @@ class PeerTable {
     return gone;
   }
 
-  void markGone(String id) {
+  /// The peer said goodbye: dead now (not alive, greyed out), forgotten after
+  /// the usual [forgetS] so its name stays in the map and the log meanwhile.
+  void markGone(String id, double now) {
     final p = peers[id];
     if (p != null) {
-      p.heardDirect = -1e9;
-      p.heardViaLeader = -1e9;
+      p.heardDirect = now - deadS;
+      p.heardViaLeader = now - deadS;
     }
   }
 }

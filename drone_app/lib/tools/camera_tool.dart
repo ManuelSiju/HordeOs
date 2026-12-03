@@ -110,13 +110,16 @@ class CameraStreamTool implements ToolInstance {
     if (_busy) return;
     if (now - _lastFrameMs < minGapMs) return;
     _lastFrameMs = now;
-    if (!_motion(img) && now - _lastSentMs < keepAliveMs) {
-      skipped++;
-      return;
-    }
+    // Link first: a Brain that moved or died is noticed within one frame gap,
+    // even when the scene is still (the motion gate below would hide it for 2 s).
     final link = _link;
     if (link == null || link.isClosed || !_linkCurrent(link)) {
       _ensureLink(now);
+      _lastSentMs = -10000; // send the first frame on the new link at once
+      return;
+    }
+    if (!_motion(img) && now - _lastSentMs < keepAliveMs) {
+      skipped++;
       return;
     }
     _busy = true;
@@ -150,7 +153,7 @@ class CameraStreamTool implements ToolInstance {
   }
 
   void _ensureLink(int now) {
-    if (_connecting || now - _lastTryMs < 1000) return;
+    if (_connecting || now - _lastTryMs < 500) return;
     _lastTryMs = now;
     _connecting = true;
     final old = _link;

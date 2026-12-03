@@ -374,7 +374,7 @@ class Drone {
     final sender = env['from'] as String;
     log('peer', '${display(sender)} left: ${_body(env)['reason'] ?? ''}');
     final t = now();
-    peers.markGone(sender);
+    peers.markGone(sender, t);
     _leftAt[sender] = t;
     sessions.remove(sender)?.close();
     if (sender == leader && !isLeader) {
@@ -489,6 +489,7 @@ class Drone {
       if (m != null) {
         final active = table.all.where((x) => x.active).length;
         log('mission', 'Resumed ${m.title} from the last state: ${table.tasks.length} tasks, $active with leases');
+        _schedule(t); // move tasks off the lost leader now, not at the next tick
       }
     }
   }
@@ -559,9 +560,11 @@ class Drone {
     if (electionSince == null) {
       electionSince = t;
       if (leader.isNotEmpty) {
-        final why = current != null && !eligible(current)
-            ? 'not leader-eligible any more'
-            : 'silent for ${(t - leaderHeard).toStringAsFixed(1)} s';
+        final why = _leaderLeftAt != null
+            ? 'left the horde'
+            : current != null && !eligible(current)
+                ? 'not leader-eligible any more'
+                : 'silent for ${(t - leaderHeard).toStringAsFixed(1)} s';
         lostLeader = (leader, _leaderLeftAt ?? leaderHeard);
         _leaderLeftAt = null;
         log('election', 'Leader ${display(leader)} lost: $why', 'warn');
@@ -689,10 +692,15 @@ class Drone {
     for (final c in Scheduler.step(mission: m, table: table, drones: _droneInfos(t), now: t)) {
       log('task', c.text, c.level);
     }
+    var moved = false;
     for (final x in table.all) {
+      if (before[x.id] != '${x.assigned}#${x.attempt}') moved = true;
       if (!x.active || x.assigned == id || before[x.id] == '${x.assigned}#${x.attempt}') continue;
       sessions[x.assigned]?.send(seal('task.assign', x.toJson()));
     }
+    // Assignments changed: send state now, not at the next 1 s tick, so Eyes
+    // phones learn where the (new) Brain is without waiting.
+    if (moved) _stateStep();
     runner.reconcile(_myTasks());
   }
 
