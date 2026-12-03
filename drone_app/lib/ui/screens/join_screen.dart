@@ -2,10 +2,12 @@
 // Layout follows the UI/UX prototype v1.1 (docs/DESIGN.md). QR scanning arrives in
 // M2 and the SOS button with the Beacon mission (M3); until they work they are not shown.
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_state.dart';
+import '../overlays/qr_scanner.dart';
 import '../theme.dart';
 import '../widgets/horde_mark.dart';
 
@@ -60,6 +62,24 @@ class _JoinScreenState extends State<JoinScreen> {
             const SizedBox(height: 20),
             ShadInput(controller: _name, placeholder: const Text("This phone's name")),
             const SizedBox(height: 16),
+            if (!kIsWeb) ...[
+              ShadButton.secondary(
+                width: double.infinity,
+                height: 52,
+                enabled: !app.starting,
+                leading: const Icon(LucideIcons.scanQrCode),
+                onPressed: () async {
+                  final code = await scanJoinQr(context);
+                  if (code == null) return;
+                  _join.text = code;
+                  await app.join(code, _name.text);
+                },
+                child: const Text('Scan QR to join', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+              ),
+              const SizedBox(height: 12),
+              Text('or paste a join code', style: HordeType.meta),
+              const SizedBox(height: 8),
+            ],
             ShadInput(
               controller: _join,
               placeholder: const Text('Join code (hordeos://join?...)'),

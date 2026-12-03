@@ -838,11 +838,13 @@ class Drone {
         if (env == null || env['type'] != 'frame' || from != null) return;
         final want = '${_body(env)['to']}';
         if (!frameSinks.containsKey(want)) {
+          log('task', 'Refused frames from ${display(env['from'] as String)}: not running $want here', 'warn');
           conn.close();
           return;
         }
         from = env['from'] as String;
         to = want;
+        log('task', 'Frames link open: ${display(from!)} → $want');
         dataConns[from!]?.close();
         dataConns[from!] = conn;
       },
@@ -1091,7 +1093,7 @@ class Drone {
 
   /// Real pipeline numbers from every drone's live values (ints, x10 for fps).
   Map<String, Object?> missionMetrics() {
-    var det10 = 0, cam10 = 0, dropped = 0, inFrames = 0;
+    var det10 = 0, cam10 = 0, dropped = 0, inFrames = 0, camImages = 0;
     int? brainInfer;
     for (final d in droneViews()) {
       if (d['status'] != 'alive') continue;
@@ -1100,6 +1102,7 @@ class Drone {
       cam10 += (live['cam_fps10'] as num?)?.toInt() ?? 0;
       dropped += (live['frames_dropped'] as num?)?.toInt() ?? 0;
       inFrames += (live['frames_in'] as num?)?.toInt() ?? 0;
+      camImages += (live['cam_images'] as num?)?.toInt() ?? 0;
       if (d['task_role'] == 'brain') brainInfer = (live['infer_ms'] as num?)?.toInt();
     }
     final last = findings.items.where((f) => f.brainMs != null).firstOrNull;
@@ -1107,6 +1110,7 @@ class Drone {
       'det_fps10': det10,
       'cam_fps10': cam10,
       'frames_in': inFrames,
+      'cam_images': camImages,
       'frames_dropped': dropped,
       'brain_infer_ms': brainInfer,
       'findings': findings.items.length,

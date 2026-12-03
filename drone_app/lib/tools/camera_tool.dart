@@ -49,6 +49,8 @@ class CameraStreamTool implements ToolInstance {
   int _sentWindow = 0;
   int _windowStartMs = 0;
   int skipped = 0;
+  int images = 0; // camera callbacks received (proves the camera itself runs)
+  String _linkState = '';
 
   late final Uint8List _taskHash = Uint8List.fromList(md5.convert(ctx.task.id.codeUnits).bytes.sublist(0, 8));
 
@@ -98,8 +100,11 @@ class CameraStreamTool implements ToolInstance {
   }
 
   Future<void> _onImage(CameraImage img) async {
-    if (_stopped || _busy) return;
+    if (_stopped) return;
+    images++;
     final now = _clock.elapsedMilliseconds;
+    _publish(now);
+    if (_busy) return;
     if (now - _lastFrameMs < minGapMs) return;
     _lastFrameMs = now;
     if (!_motion(img) && now - _lastSentMs < keepAliveMs) {
@@ -129,7 +134,6 @@ class CameraStreamTool implements ToolInstance {
       link.send(frame);
       _lastSentMs = now;
       _sentWindow++;
-      _publish(now);
     } catch (e) {
       EyesView.status.value = 'Frame error: $e';
     } finally {
@@ -157,9 +161,14 @@ class CameraStreamTool implements ToolInstance {
       }
       _link = l;
       final to = drone.table['${ctx.task.input['to']}'];
-      EyesView.status.value = l == null
+      final state = l == null
           ? 'Brain not reachable${to == null || !to.active ? ' (no Brain yet)' : ''}'
           : 'Sending to Brain (${drone.display(l.target).replaceAll(' (me)', '')})';
+      EyesView.status.value = state;
+      if (state != _linkState) {
+        _linkState = state;
+        drone.log('task', 'Eyes ${ctx.task.id}: $state', l == null ? 'warn' : 'info');
+      }
     });
   }
 
@@ -168,6 +177,7 @@ class CameraStreamTool implements ToolInstance {
     final fps10 = (_sentWindow * 10000 / (now - _windowStartMs)).round();
     drone.profile.live['cam_fps10'] = fps10;
     drone.profile.live['cam_skipped'] = skipped;
+    drone.profile.live['cam_images'] = images;
     _sentWindow = 0;
     _windowStartMs = now;
   }
@@ -176,7 +186,9 @@ class CameraStreamTool implements ToolInstance {
   Future<void> stop() async {
     _stopped = true;
     drone.feedbackSinks.remove(ctx.task.id);
-    drone.profile.live.remove('cam_fps10');
+    drone.profile.live
+      ..remove('cam_fps10')
+      ..remove('cam_images');
     await _link?.close();
     if (EyesView.controller.value == cam) EyesView.controller.value = null;
     EyesView.boxes.value = const [];

@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_state.dart';
@@ -234,6 +235,18 @@ class _DroneScreenState extends State<DroneScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // QR of the join code: scan it with HordeOS on another phone
+              // (Join → Scan QR). Shown only in the app, never on the dashboard.
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                  child: QrImageView(data: join, size: 240, backgroundColor: Colors.white),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(child: Text('Scan with HordeOS: Join → Scan QR', style: HordeType.meta)),
+              const SizedBox(height: 14),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),

@@ -179,7 +179,15 @@ class AppState extends ChangeNotifier {
   String joinString() {
     final d = drone;
     if (d == null) return '';
-    return makeJoinString(d.key, [for (final ip in myIps) '$ip:${d.port}']);
+    // Seeds: this phone first, then up to 3 alive peers, so a joiner can still
+    // reach the horde if this phone leaves before the joiner's first beacon.
+    final seeds = [for (final ip in myIps) '$ip:${d.port}'];
+    for (final p in d.peers.alive(d.now())) {
+      if (seeds.length >= 4) break;
+      final s = '${p.ip}:${p.port}';
+      if (p.ip.isNotEmpty && p.port > 0 && !seeds.contains(s)) seeds.add(s);
+    }
+    return makeJoinString(d.key, seeds);
   }
 
   String? dashboardUrl() {
