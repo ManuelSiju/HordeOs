@@ -171,6 +171,16 @@ class Scheduler {
         holding.add(d.id);
         out.add(TaskChange(task, '${task.id} $tool → ${d.name} (${_roleName(mission, role)}): $reason'));
       }
+      // One task per phone: a phone that left does not need its own task waiting.
+      // Keep at most one pending (with its reason) and only while nobody holds the role.
+      final spare = roleTasks.where((t) => t.status == 'pending').toList();
+      for (final t in spare.skip(holding.isEmpty && !entry.value.optional ? 1 : 0)) {
+        table.remove(t);
+        roleTasks.remove(t);
+        mine.remove(t);
+        out.add(TaskChange(t, '${t.id} $tool closed: ${_roleName(mission, role)} runs on every phone that can, '
+            'no spare task needed'));
+      }
       if (roleTasks.isEmpty && !entry.value.optional) {
         final task = table.create(mission: mission.id, role: role, tool: tool, needs: [?consentFor(tool)]);
         mine.add(task);

@@ -249,6 +249,22 @@ void main() {
       Scheduler.step(mission: beacon, table: table, drones: [a73], now: now + toolCooldownS);
       expect(t.assigned, 'a73');
     });
+
+    test('a Finder phone leaves: its per-phone task closes instead of waiting forever', () {
+      final oppo = drone('oppo', tools: {'ble.scan'}, consent: {'bluetooth': true});
+      final table = TaskTable();
+      Scheduler.step(mission: beacon, table: table, drones: [a73, oppo], now: 0);
+      expect(table.all.where((t) => t.active).length, 2);
+      final gone = table.all.firstWhere((t) => t.assigned == 'oppo');
+      table.unassign(gone, 'moved off OPPO: left the horde'); // what migrateLost does
+      Scheduler.step(mission: beacon, table: table, drones: [a73], now: 1);
+      expect(table.all.length, 1);
+      expect(table.all.single.assigned, 'a73');
+      // The last Finder leaving keeps one pending task with its reason.
+      table.unassign(table.all.single, 'moved off A73: left the horde');
+      Scheduler.step(mission: beacon, table: table, drones: const [], now: 2);
+      expect(table.all.single.status, 'pending');
+    });
   });
 
   group('findings (Sweep rules)', () {

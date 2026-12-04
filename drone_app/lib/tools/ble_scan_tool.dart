@@ -139,9 +139,11 @@ class BleScanTool implements ToolInstance {
       'by': drone.id,
       'rssi': t.rssi.round(),
     };
+    final first = t.contactSeq < 0;
     t.contactSeq = clean['seq'] as int;
     _held[t.id] = (clean, _clock.elapsedMilliseconds, '');
-    drone.log('task', 'Finder: contact made with SOS ${t.id} (${clean['name']}): "${clean['message']}"', 'alert');
+    // The SOS bumps its seq when its battery or fix changes; re-reads are updates, not news.
+    if (first) drone.log('task', 'Finder: contact made with SOS ${t.id} (${clean['name']}): "${clean['message']}"', 'alert');
     BleView.beacons.value = [...BleView.beacons.value];
   }
 

@@ -139,6 +139,9 @@ class TaskTable {
       ..since = now;
   }
 
+  /// Drop a task for good (late results for it are then discarded as stale).
+  void remove(Task task) => tasks.remove(task.id);
+
   /// Back to pending (consent withdrawn, drone left...). The next assign bumps the attempt.
   void unassign(Task task, String reason) {
     task

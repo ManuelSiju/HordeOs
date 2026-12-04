@@ -1305,6 +1305,8 @@ class Drone {
     }
   }
 
+  final Set<String> _contactLogged = {}; // SOS ids whose first contact is in the log
+
   /// Leader, Beacon mission: fuse one rescuer's readings (lib/core/sos.dart).
   void _onSosResult(Mission m, Map<String, Object?> r, String from, double t) {
     final (changed, contacted) = sos.apply(from, r, t);
@@ -1330,7 +1332,7 @@ class Drone {
       if (isNew) {
         log('finding', 'SOS ${track.id} heard by ${display(from)}: ${f.fields['signal']} (unverified until contact)', 'alert');
       }
-      if (contacted.contains(id)) {
+      if (contacted.contains(id) && _contactLogged.add(id)) {
         log('finding',
             'SOS contact: ${f.fields['who']}, "${f.fields['message']}", battery ${f.fields['battery']}, '
                 'location ${f.fields['location_age']}, reached by ${f.fields['reached_by']}',
