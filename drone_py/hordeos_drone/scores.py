@@ -60,10 +60,16 @@ def s_stable(live: dict) -> int:
 # phone with someone behind it leads over one nobody watches. A preference only.
 ATTENDED_BONUS = 300
 
+# Filming profile (D20): `make demo-reset` pins the leader on one phone. Bigger than
+# any other score, so that phone wins every election it is eligible for; it still
+# fails over like any leader when it dies, drains or leaves.
+PIN_BONUS = 2000
+
 
 def leader_score(live: dict, uptime_s: int) -> int:
     return ((35 * s_energy(live) + 25 * s_uptime(uptime_s) + 20 * s_link(live) + 10 * s_idle(live)
-             + 10 * s_stable(live)) // 100 + (ATTENDED_BONUS if live.get("attended") is True else 0))
+             + 10 * s_stable(live)) // 100 + (ATTENDED_BONUS if live.get("attended") is True else 0)
+            + (PIN_BONUS if live.get("pinned") is True else 0))
 
 
 def brain_score(live: dict) -> int:

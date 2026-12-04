@@ -340,9 +340,21 @@ class AppState extends ChangeNotifier {
           for (final e in consent.entries)
             if (e.value == true) '${e.key}': true,
       };
+      _storage!.demoProfile = setup['profile'] == 'demo';
+      _storage!.pinLeader = setup['pin_leader'] == true;
       await join(setup['join'] as String, '${setup['name'] ?? deviceName}');
       drone?.log('info', 'Set up by make demo-reset (USB): lends ${_storage!.consent.keys.join(', ')}');
+      if (_storage!.demoProfile) {
+        drone?.log('election', 'Filming profile: no voluntary leader moves'
+            '${_storage!.pinLeader ? '; leader pinned to this phone' : ''}');
+      }
       await _applyFallCheck();
+      notifyListeners();
+      return;
+    }
+    if (setup != null && setup['name'] is String) {
+      // demo-reset's SOS phone: only a name, stays on the Join screen (SOS button).
+      _setName(setup['name'] as String);
       notifyListeners();
       return;
     }
@@ -420,6 +432,7 @@ class AppState extends ChangeNotifier {
     final profile = DeviceProfile(deviceName);
     await profile.refresh();
     profile.consent.addAll(_storage!.consent); // saved choices; anything unsaved stays OFF
+    if (_storage!.pinLeader) profile.live['pinned'] = true; // filming profile (D20)
     final transport = createTransport();
     final d = Drone(
       key: key,
@@ -438,6 +451,7 @@ class AppState extends ChangeNotifier {
     )
       // Predictive handoff threshold (s): `flutter build ... --dart-define=HANDOFF_S=180`.
       ..handoffBeforeS = const int.fromEnvironment('HANDOFF_S', defaultValue: 120)
+      ..noPreempt = _storage!.demoProfile
       ..onLog = platformLog
       // Revoke rotated the key: remember the new one (old invites stop working).
       ..onRekey = ((k) => _storage!.saveHorde(k, seeds))

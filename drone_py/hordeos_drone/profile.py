@@ -41,6 +41,7 @@ class SystemProfile(Profile):
         super().__init__(name or _platform.node() or "python-drone")
         self.hw.update(ram_gb=max(1, round(psutil.virtual_memory().total / 2**30)),
                        cores=os.cpu_count() or 1)
+        self.live["ram_gb"] = self.hw["ram_gb"]  # leader eligibility reads live (D20)
         self.live["infer_ms"] = synthetic_benchmark()
         self.live["bench"] = "synthetic"
         psutil.cpu_percent(None)  # prime the counter

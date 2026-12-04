@@ -63,8 +63,18 @@ class Storage {
   set consent(Map<String, bool> c) =>
       _prefs.setStringList('consent_on', [for (final e in c.entries) if (e.value) e.key]);
 
+  /// Filming profile from `make demo-reset` (D20): no voluntary leader moves, and
+  /// (on one phone) the leader pinned here. Kept across restarts so kill tests
+  /// come back the same; dropped when the phone leaves the horde.
+  bool get demoProfile => _prefs.getBool('demo_profile') ?? false;
+  set demoProfile(bool v) => _prefs.setBool('demo_profile', v);
+  bool get pinLeader => _prefs.getBool('pin_leader') ?? false;
+  set pinLeader(bool v) => _prefs.setBool('pin_leader', v);
+
   void forgetHorde() {
     _prefs.remove('mesh_key');
     _prefs.remove('seeds');
+    _prefs.remove('demo_profile');
+    _prefs.remove('pin_leader');
   }
 }

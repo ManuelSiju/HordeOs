@@ -65,3 +65,22 @@ def test_all_low_battery_still_elects_a_leader():
     assert expected_winner(low).id == "00000001"
     # As soon as one drone can lead normally, the fallback is off.
     assert expected_winner(low + [cand(4, battery=60)]).id == "00000004"
+
+
+def test_d20_small_ram_and_throttled_phones_do_not_lead():
+    base = {"battery": 90, "charging": True, "thermal": "none"}
+    big = Candidate(id="b", live={**base, "ram_gb": 8})
+    small = Candidate(id="a", live={**base, "ram_gb": 2})
+    hot = Candidate(id="c", live={**base, "ram_gb": 8, "thermal": "moderate"})
+    unknown = Candidate(id="d", live=dict(base))  # no ram_gb reported: not held against it
+    assert eligible(big) and not eligible(small) and not eligible(hot) and eligible(unknown)
+    assert expected_winner([small, big]).id == "b"
+    # Nobody eligible (all small or hot): the best platform-ok drone still leads.
+    assert expected_winner([small, hot]) is not None
+
+
+def test_d20_pinned_phone_wins():
+    plain = Candidate(id="a", live={"battery": 100, "charging": True, "still": True, "attended": True})
+    pinned = Candidate(id="b", live={"battery": 40, "pinned": True})
+    assert expected_winner([plain, pinned]).id == "b"
+    assert leader_score(pinned.live, 0) >= 2000

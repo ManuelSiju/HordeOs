@@ -4,9 +4,9 @@
   {
    "candidates": [
     {
-     "id": "9a0f8523-0000",
+     "id": "0bb89d4d-0000",
      "name": "d0",
-     "platform": "web",
+     "platform": "python",
      "leader_eligible": true,
      "live": {
       "battery": 66,
@@ -14,433 +14,177 @@
       "thermal": "none",
       "load_pct": 46,
       "infer_ms": 53,
-      "still": false
-     },
-     "uptime_s": 913
-    },
-    {
-     "id": "b6d1ee68-0001",
-     "name": "d1",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 66,
-      "charging": true,
-      "thermal": "none",
-      "load_pct": 46,
-      "infer_ms": 53,
-      "still": false
-     },
-     "uptime_s": 913
-    },
-    {
-     "id": "c8cb42b5-0002",
-     "name": "d2",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 87,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 97,
-      "infer_ms": 879,
-      "link": 59,
-      "still": false
-     },
-     "uptime_s": 478
-    },
-    {
-     "id": "dafb9f03-0003",
-     "name": "d3",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 89,
-      "charging": true,
-      "thermal": "none",
-      "load_pct": 7,
-      "infer_ms": 883,
-      "link": 91,
-      "still": false
-     },
-     "uptime_s": 51
-    },
-    {
-     "id": "73f4a82e-0004",
-     "name": "d4",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 91,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 29,
-      "infer_ms": 980,
-      "link": 19,
-      "still": true
-     },
-     "uptime_s": 1
-    }
-   ],
-   "leader_scores": [
-    804,
-    804,
-    600,
-    675,
-    477
-   ],
-   "brain_scores": [
-    904,
-    904,
-    474,
-    629,
-    508
-   ],
-   "eligible": [
-    false,
-    false,
-    true,
-    true,
-    true
-   ],
-   "winner": "dafb9f03-0003",
-   "claim": {
-    "claimant": "c8cb42b5-0002",
-    "leader": null,
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "236a4178-0000",
-     "name": "d0",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 35,
-      "charging": true,
-      "thermal": "moderate",
-      "load_pct": 15,
-      "infer_ms": 687,
-      "link": 63,
       "still": false,
-      "draining": true
+      "ram_gb": 1
      },
-     "uptime_s": 516
+     "uptime_s": 1418
     },
     {
-     "id": "03d8af92-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 77,
-      "charging": true,
-      "thermal": "severe",
-      "load_pct": 98,
-      "infer_ms": 1731,
-      "link": 73,
-      "still": false
-     },
-     "uptime_s": 284
-    },
-    {
-     "id": "fc040cf9-0002",
-     "name": "d2",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 13,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 65,
-      "infer_ms": 1207,
-      "link": 53,
-      "still": true
-     },
-     "uptime_s": 47
-    },
-    {
-     "id": "28d48bae-0003",
-     "name": "d3",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 10,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 77,
-      "infer_ms": 1402,
-      "link": 8,
-      "still": true
-     },
-     "uptime_s": 933
-    },
-    {
-     "id": "6af4bfbb-0004",
-     "name": "d4",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 66,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 47,
-      "infer_ms": 1133,
-      "link": 70,
-      "still": true
-     },
-     "uptime_s": 1457
-    }
-   ],
-   "leader_scores": [
-    811,
-    648,
-    191,
-    339,
-    893
-   ],
-   "brain_scores": [
-    531,
-    377,
-    150,
-    89,
-    408
-   ],
-   "eligible": [
-    false,
-    true,
-    false,
-    false,
-    true
-   ],
-   "winner": "6af4bfbb-0004",
-   "claim": {
-    "claimant": "fc040cf9-0002",
-    "leader": "fc040cf9-0002",
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "27945159-0000",
-     "name": "d0",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 37,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 53,
-      "infer_ms": 264,
-      "link": 49
-     },
-     "uptime_s": 921
-    },
-    {
-     "id": "41659830-0001",
+     "id": "a52bbcde-0001",
      "name": "d1",
      "platform": "linux",
      "leader_eligible": true,
      "live": {
-      "battery": 43,
-      "charging": true,
-      "thermal": "light",
-      "load_pct": 51,
-      "infer_ms": 821,
-      "still": false
-     },
-     "uptime_s": 1279
-    },
-    {
-     "id": "255a0f49-0002",
-     "name": "d2",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 97,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 65,
-      "infer_ms": 2511,
-      "still": false
-     },
-     "uptime_s": 699
-    },
-    {
-     "id": "f0ac1513-0003",
-     "name": "d3",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 25,
+      "battery": 66,
       "charging": true,
       "thermal": "none",
-      "load_pct": 19,
-      "infer_ms": 2039,
-      "link": 85,
-      "still": true,
-      "attended": true
+      "load_pct": 46,
+      "infer_ms": 53,
+      "still": false,
+      "ram_gb": 1
      },
-     "uptime_s": 1426
+     "uptime_s": 1418
+    },
+    {
+     "id": "e0f6cb16-0002",
+     "name": "d2",
+     "platform": "web",
+     "leader_eligible": false,
+     "live": {
+      "battery": 59,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 74,
+      "infer_ms": 977,
+      "link": 89
+     },
+     "uptime_s": 269
+    },
+    {
+     "id": "53cf2053-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 14,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 71,
+      "infer_ms": 123,
+      "link": 91,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 1285
+    },
+    {
+     "id": "450c5bbb-0004",
+     "name": "d4",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 4,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 66,
+      "infer_ms": 22,
+      "link": 38,
+      "still": false
+     },
+     "uptime_s": 333
     }
    ],
    "leader_scores": [
-    524,
-    799,
-    785,
-    1251
+    804,
+    804,
+    510,
+    861,
+    235
    ],
    "brain_scores": [
-    369,
-    517,
-    350,
-    585
+    904,
+    904,
+    453,
+    845,
+    592
    ],
    "eligible": [
-    true,
-    true,
+    false,
+    false,
+    false,
     false,
     false
    ],
-   "winner": "41659830-0001",
+   "winner": "53cf2053-0003",
    "claim": {
-    "claimant": "41659830-0001",
-    "leader": "f0ac1513-0003",
-    "leader_alive": false,
+    "claimant": "53cf2053-0003",
+    "leader": null,
+    "leader_alive": true,
     "accept": true
    }
   },
   {
    "candidates": [
     {
-     "id": "ffe6df30-0000",
+     "id": "c2a2738a-0000",
      "name": "d0",
      "platform": "android",
      "leader_eligible": true,
      "live": {
-      "battery": 12,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 53,
-      "infer_ms": 864,
-      "link": 23
+      "battery": 39,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 89,
+      "infer_ms": 1498,
+      "still": false,
+      "ram_gb": 6,
+      "draining": true
      },
-     "uptime_s": 477
+     "uptime_s": 883
     },
     {
-     "id": "14ebe27c-0001",
+     "id": "ff497352-0001",
      "name": "d1",
-     "platform": "esp32",
+     "platform": "linux",
      "leader_eligible": true,
      "live": {
-      "battery": 8,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 19,
-      "infer_ms": 2305,
-      "link": 56,
-      "still": true
+      "battery": 36,
+      "charging": true,
+      "thermal": "light",
+      "load_pct": 40,
+      "infer_ms": 588,
+      "link": 13,
+      "still": true,
+      "ram_gb": 6
      },
-     "uptime_s": 1130
+     "uptime_s": 369
     },
     {
-     "id": "3af2b48c-0002",
+     "id": "25e4f0a3-0002",
      "name": "d2",
      "platform": "web",
      "leader_eligible": true,
      "live": {
-      "battery": 6,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 43,
-      "infer_ms": 2382,
-      "link": 81,
-      "still": false
-     },
-     "uptime_s": 543
-    },
-    {
-     "id": "e4434f85-0003",
-     "name": "d3",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 19,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 2,
-      "infer_ms": 1380,
-      "link": 98,
-      "still": false
-     },
-     "uptime_s": 50
-    },
-    {
-     "id": "bdedbd8f-0004",
-     "name": "d4",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 20,
-      "charging": false,
+      "battery": 16,
+      "charging": true,
       "thermal": "none",
-      "load_pct": 94,
-      "infer_ms": 2070,
-      "link": 48,
-      "still": false
+      "load_pct": 55,
+      "infer_ms": 1916,
+      "still": true,
+      "ram_gb": 2
      },
-     "uptime_s": 41
-    },
-    {
-     "id": "345c3b36-0005",
-     "name": "d5",
-     "platform": "python",
-     "leader_eligible": true,
-     "live": {
-      "battery": 8,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 37,
-      "infer_ms": 100,
-      "link": 67,
-      "still": false
-     },
-     "uptime_s": 660
+     "uptime_s": 1060
     }
    ],
    "leader_scores": [
-    268,
-    493,
-    444,
-    360,
-    172,
-    447
+    761,
+    686,
+    845
    ],
    "brain_scores": [
-    116,
-    304,
-    184,
-    302,
-    273,
-    530
+    487,
+    511,
+    515
    ],
    "eligible": [
     false,
-    false,
-    false,
-    false,
-    false,
+    true,
     false
    ],
-   "winner": "345c3b36-0005",
+   "winner": "ff497352-0001",
    "claim": {
-    "claimant": "ffe6df30-0000",
-    "leader": "345c3b36-0005",
+    "claimant": "c2a2738a-0000",
+    "leader": "25e4f0a3-0002",
     "leader_alive": true,
     "accept": false
    }
@@ -448,23 +192,242 @@
   {
    "candidates": [
     {
-     "id": "fc1e70dd-0000",
+     "id": "eeebe1fb-0000",
      "name": "d0",
-     "platform": "python",
+     "platform": "esp32",
      "leader_eligible": true,
      "live": {
-      "battery": 39,
+      "battery": 33,
       "charging": false,
-      "thermal": "light",
-      "load_pct": 77,
-      "infer_ms": 2123
+      "thermal": "severe",
+      "load_pct": 23,
+      "infer_ms": 2556,
+      "link": 9,
+      "still": false,
+      "ram_gb": 3
      },
-     "uptime_s": 766
+     "uptime_s": 122
     },
     {
-     "id": "676a95f5-0001",
+     "id": "6793e624-0001",
      "name": "d1",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 49,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 92,
+      "infer_ms": 89,
+      "link": 69,
+      "still": true,
+      "ram_gb": 2
+     },
+     "uptime_s": 475
+    },
+    {
+     "id": "828713bc-0002",
+     "name": "d2",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 96,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 27,
+      "infer_ms": 1480,
+      "link": 32,
+      "still": false,
+      "ram_gb": 6,
+      "attended": true
+     },
+     "uptime_s": 1164
+    }
+   ],
+   "leader_scores": [
+    260,
+    542,
+    1087
+   ],
+   "brain_scores": [
+    214,
+    719,
+    531
+   ],
+   "eligible": [
+    false,
+    false,
+    true
+   ],
+   "winner": "828713bc-0002",
+   "claim": {
+    "claimant": "eeebe1fb-0000",
+    "leader": "828713bc-0002",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "1e7fda06-0000",
+     "name": "d0",
      "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 14,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 34,
+      "infer_ms": 2616,
+      "link": 98,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 95
+    },
+    {
+     "id": "266fd6be-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 4,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 47,
+      "infer_ms": 2839,
+      "link": 82,
+      "still": false,
+      "ram_gb": 1
+     },
+     "uptime_s": 477
+    },
+    {
+     "id": "d593eafa-0002",
+     "name": "d2",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 7,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 19,
+      "infer_ms": 2305,
+      "link": 56,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 948
+    },
+    {
+     "id": "2a890dba-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 20,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 73,
+      "infer_ms": 2630,
+      "link": 82,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 813
+    },
+    {
+     "id": "6147e02e-0004",
+     "name": "d4",
+     "platform": "linux",
+     "leader_eligible": false,
+     "live": {
+      "battery": 17,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 92,
+      "infer_ms": 84,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 585
+    },
+    {
+     "id": "694f83f7-0005",
+     "name": "d5",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 3,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 35,
+      "infer_ms": 103,
+      "link": 52,
+      "still": false,
+      "ram_gb": 6
+     },
+     "uptime_s": 241
+    },
+    {
+     "id": "a7b2c648-0006",
+     "name": "d6",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 11,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 45,
+      "infer_ms": 994,
+      "link": 20,
+      "still": false
+     },
+     "uptime_s": 639
+    }
+   ],
+   "leader_scores": [
+    337,
+    392,
+    493,
+    511,
+    442,
+    269,
+    345
+   ],
+   "brain_scores": [
+    299,
+    179,
+    304,
+    249,
+    620,
+    625,
+    190
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "2a890dba-0003",
+   "claim": {
+    "claimant": "1e7fda06-0000",
+    "leader": "a7b2c648-0006",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "d3855047-0000",
+     "name": "d0",
+     "platform": "python",
      "leader_eligible": true,
      "live": {
       "battery": 19,
@@ -473,65 +436,926 @@
       "load_pct": 56,
       "infer_ms": 2150,
       "link": 10,
-      "still": true
+      "still": true,
+      "ram_gb": 6
      },
-     "uptime_s": 999
+     "uptime_s": 536
     },
     {
-     "id": "290abbcd-0002",
-     "name": "d2",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 52,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 17,
-      "infer_ms": 386,
-      "link": 24,
-      "still": false
-     },
-     "uptime_s": 824
-    },
-    {
-     "id": "69a9f987-0003",
-     "name": "d3",
+     "id": "351d04f6-0001",
+     "name": "d1",
      "platform": "android",
      "leader_eligible": true,
      "live": {
-      "battery": 91,
+      "battery": 20,
       "charging": true,
-      "thermal": "critical",
-      "load_pct": 75,
-      "infer_ms": 222,
-      "link": 96,
-      "still": false
+      "thermal": "light",
+      "load_pct": 41,
+      "infer_ms": 809,
+      "link": 43,
+      "still": true
      },
-     "uptime_s": 119
+     "uptime_s": 101
+    },
+    {
+     "id": "883d14fe-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 96,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 75,
+      "infer_ms": 284,
+      "link": 52,
+      "still": true,
+      "ram_gb": 4,
+      "pinned": true
+     },
+     "uptime_s": 460
     }
    ],
    "leader_scores": [
-    509,
-    430,
-    563,
-    642
+    380,
+    620,
+    2690
    ],
    "brain_scores": [
-    309,
     239,
-    460,
-    551
+    521,
+    577
+   ],
+   "eligible": [
+    false,
+    true,
+    true
+   ],
+   "winner": "883d14fe-0002",
+   "claim": {
+    "claimant": "d3855047-0000",
+    "leader": "883d14fe-0002",
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "ed875909-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 31,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 33,
+      "infer_ms": 556,
+      "link": 33,
+      "ram_gb": 2
+     },
+     "uptime_s": 821
+    },
+    {
+     "id": "b41aa4bc-0001",
+     "name": "d1",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 31,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 33,
+      "infer_ms": 556,
+      "link": 33,
+      "ram_gb": 2
+     },
+     "uptime_s": 821
+    },
+    {
+     "id": "d700e04a-0002",
+     "name": "d2",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 41,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 0,
+      "infer_ms": 573,
+      "link": 34,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 877
+    },
+    {
+     "id": "5a75b4e3-0003",
+     "name": "d3",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 42,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 93,
+      "infer_ms": 1822,
+      "link": 35,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 684
+    },
+    {
+     "id": "35a14b87-0004",
+     "name": "d4",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 13,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 100,
+      "infer_ms": 1741,
+      "link": 78,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 1371
+    }
+   ],
+   "leader_scores": [
+    491,
+    491,
+    561,
+    474,
+    806
+   ],
+   "brain_scores": [
+    399,
+    399,
+    456,
+    318,
+    500
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "35a14b87-0004",
+   "claim": {
+    "claimant": "5a75b4e3-0003",
+    "leader": "b41aa4bc-0001",
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "9897c6df-0000",
+     "name": "d0",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 19,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 51,
+      "infer_ms": 1135,
+      "link": 87,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 1325
+    },
+    {
+     "id": "cd67b94a-0001",
+     "name": "d1",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 46,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 65,
+      "infer_ms": 1750,
+      "link": 98,
+      "still": true,
+      "ram_gb": 2
+     },
+     "uptime_s": 756
+    },
+    {
+     "id": "8f6a3040-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 97,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 40,
+      "infer_ms": 2044,
+      "still": false
+     },
+     "uptime_s": 239
+    },
+    {
+     "id": "0037c4ba-0003",
+     "name": "d3",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 73,
+      "charging": true,
+      "thermal": "light",
+      "load_pct": 76,
+      "infer_ms": 612,
+      "still": false,
+      "ram_gb": 3,
+      "attended": true
+     },
+     "uptime_s": 1412
+    }
+   ],
+   "leader_scores": [
+    923,
+    692,
+    574,
+    1074
+   ],
+   "brain_scores": [
+    571,
+    300,
+    371,
+    509
    ],
    "eligible": [
     true,
     false,
     false,
-    true
+    false
    ],
-   "winner": "69a9f987-0003",
+   "winner": "9897c6df-0000",
    "claim": {
-    "claimant": "69a9f987-0003",
-    "leader": "290abbcd-0002",
+    "claimant": "9897c6df-0000",
+    "leader": "cd67b94a-0001",
+    "leader_alive": false,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "dd19daa8-0000",
+     "name": "d0",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 53,
+      "charging": true,
+      "thermal": "critical",
+      "load_pct": 88,
+      "infer_ms": 1044,
+      "link": 73,
+      "still": true,
+      "draining": true
+     },
+     "uptime_s": 150
+    },
+    {
+     "id": "4d931281-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 93,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 75,
+      "infer_ms": 796,
+      "link": 32,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 196
+    },
+    {
+     "id": "3bd03059-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 76,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 83,
+      "infer_ms": 2625,
+      "link": 33,
+      "ram_gb": 8
+     },
+     "uptime_s": 780
+    },
+    {
+     "id": "930418de-0003",
+     "name": "d3",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 85,
+      "charging": true,
+      "thermal": "critical",
+      "load_pct": 61,
+      "infer_ms": 1178,
+      "link": 27,
+      "still": true
+     },
+     "uptime_s": 668
+    },
+    {
+     "id": "c37e0a4d-0004",
+     "name": "d4",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 12,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 69,
+      "infer_ms": 1234,
+      "link": 55,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 206
+    },
+    {
+     "id": "318af20a-0005",
+     "name": "d5",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 96,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 83,
+      "infer_ms": 1240,
+      "link": 51,
+      "still": false,
+      "ram_gb": 1
+     },
+     "uptime_s": 1088
+    },
+    {
+     "id": "fd9b938c-0006",
+     "name": "d6",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 64,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 16,
+      "infer_ms": 1895,
+      "link": 53,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 555
+    }
+   ],
+   "leader_scores": [
+    658,
+    539,
+    599,
+    793,
+    266,
+    705,
+    815
+   ],
+   "brain_scores": [
+    373,
+    459,
+    330,
+    349,
+    148,
+    340,
+    557
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "930418de-0003",
+   "claim": {
+    "claimant": "3bd03059-0002",
+    "leader": "930418de-0003",
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "097936ae-0000",
+     "name": "d0",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 67,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 12,
+      "infer_ms": 226,
+      "link": 65,
+      "still": true,
+      "ram_gb": 8
+     },
+     "uptime_s": 759
+    },
+    {
+     "id": "befd1423-0001",
+     "name": "d1",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 55,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 39,
+      "infer_ms": 2573,
+      "link": 1,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 468
+    },
+    {
+     "id": "37a5419e-0002",
+     "name": "d2",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 13,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 80,
+      "infer_ms": 1850,
+      "link": 2,
+      "still": false
+     },
+     "uptime_s": 424
+    },
+    {
+     "id": "96f9fccb-0003",
+     "name": "d3",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 7,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 56,
+      "infer_ms": 1126,
+      "link": 31,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 162
+    },
+    {
+     "id": "822ea323-0004",
+     "name": "d4",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 13,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 27,
+      "infer_ms": 1272,
+      "link": 40,
+      "still": false
+     },
+     "uptime_s": 1059
+    },
+    {
+     "id": "1e978146-0005",
+     "name": "d5",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 95,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 49,
+      "infer_ms": 168,
+      "link": 58,
+      "still": false
+     },
+     "uptime_s": 922
+    }
+   ],
+   "leader_scores": [
+    752,
+    480,
+    199,
+    156,
+    403,
+    749
+   ],
+   "brain_scores": [
+    527,
+    364,
+    118,
+    230,
+    174,
+    584
+   ],
+   "eligible": [
+    false,
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "befd1423-0001",
+   "claim": {
+    "claimant": "befd1423-0001",
+    "leader": null,
+    "leader_alive": false,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "807ff159-0000",
+     "name": "d0",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 86,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 33,
+      "infer_ms": 2337,
+      "link": 19,
+      "still": true
+     },
+     "uptime_s": 796
+    },
+    {
+     "id": "6842e1ca-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 12,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 12,
+      "infer_ms": 341,
+      "link": 80,
+      "still": true,
+      "ram_gb": 2
+     },
+     "uptime_s": 825
+    }
+   ],
+   "leader_scores": [
+    706,
+    548
+   ],
+   "brain_scores": [
+    392,
+    315
+   ],
+   "eligible": [
+    false,
+    false
+   ],
+   "winner": "807ff159-0000",
+   "claim": {
+    "claimant": "807ff159-0000",
+    "leader": "6842e1ca-0001",
+    "leader_alive": false,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "19126f2d-0000",
+     "name": "d0",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 18,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 11,
+      "infer_ms": 1054,
+      "link": 58,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 283
+    },
+    {
+     "id": "ff7ec824-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 1,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 11,
+      "infer_ms": 1054,
+      "link": 58,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 283
+    },
+    {
+     "id": "cd7ebb49-0002",
+     "name": "d2",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 3,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 42,
+      "infer_ms": 2447,
+      "link": 90,
+      "still": true,
+      "ram_gb": 6,
+      "attended": true
+     },
+     "uptime_s": 1438
+    }
+   ],
+   "leader_scores": [
+    368,
+    305,
+    838
+   ],
+   "brain_scores": [
+    304,
+    259,
+    284
+   ],
+   "eligible": [
+    false,
+    false,
+    false
+   ],
+   "winner": "ff7ec824-0001",
+   "claim": {
+    "claimant": "19126f2d-0000",
+    "leader": null,
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "82b634f1-0000",
+     "name": "d0",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 87,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 44,
+      "infer_ms": 812,
+      "still": true
+     },
+     "uptime_s": 641
+    },
+    {
+     "id": "795fa815-0001",
+     "name": "d1",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 13,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 96,
+      "infer_ms": 2348,
+      "still": true,
+      "ram_gb": 8
+     },
+     "uptime_s": 446
+    }
+   ],
+   "leader_scores": [
+    856,
+    329
+   ],
+   "brain_scores": [
+    435,
+    100
+   ],
+   "eligible": [
+    false,
+    false
+   ],
+   "winner": "795fa815-0001",
+   "claim": {
+    "claimant": "82b634f1-0000",
+    "leader": "82b634f1-0000",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "f1701c4d-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 59,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 98,
+      "infer_ms": 2234,
+      "link": 94,
+      "still": true,
+      "ram_gb": 4
+     },
+     "uptime_s": 168
+    },
+    {
+     "id": "94a24023-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 93,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 93,
+      "infer_ms": 727,
+      "link": 73,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 1125
+    },
+    {
+     "id": "d9d0a9e8-0002",
+     "name": "d2",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 66,
+      "charging": true,
+      "thermal": "critical",
+      "load_pct": 30,
+      "infer_ms": 381,
+      "link": 78,
+      "still": true
+     },
+     "uptime_s": 1342
+    },
+    {
+     "id": "0aed0aa1-0003",
+     "name": "d3",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 26,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 39,
+      "infer_ms": 181,
+      "link": 94,
+      "ram_gb": 2
+     },
+     "uptime_s": 491
+    },
+    {
+     "id": "5b2b4fdf-0004",
+     "name": "d4",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 8,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 65,
+      "infer_ms": 1666,
+      "link": 26,
+      "still": true,
+      "ram_gb": 8
+     },
+     "uptime_s": 150
+    },
+    {
+     "id": "edbde249-0005",
+     "name": "d5",
+     "platform": "web",
+     "leader_eligible": false,
+     "live": {
+      "battery": 39,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 74,
+      "infer_ms": 1012,
+      "link": 6,
+      "still": false,
+      "ram_gb": 1
+     },
+     "uptime_s": 86
+    }
+   ],
+   "leader_scores": [
+    496,
+    728,
+    926,
+    540,
+    587,
+    199
+   ],
+   "brain_scores": [
+    261,
+    397,
+    502,
+    515,
+    365,
+    243
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "d9d0a9e8-0002",
+   "claim": {
+    "claimant": "5b2b4fdf-0004",
+    "leader": "f1701c4d-0000",
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "6e430d42-0000",
+     "name": "d0",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 80,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 77,
+      "infer_ms": 1653,
+      "link": 6,
+      "still": true,
+      "ram_gb": 3,
+      "pinned": true,
+      "draining": true
+     },
+     "uptime_s": 1303
+    }
+   ],
+   "leader_scores": [
+    2735
+   ],
+   "brain_scores": [
+    333
+   ],
+   "eligible": [
+    false
+   ],
+   "winner": "6e430d42-0000",
+   "claim": {
+    "claimant": "6e430d42-0000",
+    "leader": "6e430d42-0000",
     "leader_alive": true,
     "accept": true
    }
@@ -539,2409 +1363,1300 @@
   {
    "candidates": [
     {
-     "id": "27cf23e4-0000",
+     "id": "2c794aa3-0000",
      "name": "d0",
-     "platform": "android",
-     "leader_eligible": false,
-     "live": {
-      "battery": 12,
-      "charging": true,
-      "thermal": "light",
-      "load_pct": 82,
-      "infer_ms": 889,
-      "link": 40,
-      "still": false
-     },
-     "uptime_s": 542
-    },
-    {
-     "id": "9d4d8950-0001",
-     "name": "d1",
      "platform": "android",
      "leader_eligible": true,
      "live": {
-      "battery": 12,
+      "battery": 82,
       "charging": true,
-      "thermal": "light",
+      "thermal": "moderate",
       "load_pct": 82,
-      "infer_ms": 889,
-      "link": 40,
-      "still": false
+      "infer_ms": 613,
+      "still": true,
+      "ram_gb": 8
      },
-     "uptime_s": 542
+     "uptime_s": 1386
     },
     {
-     "id": "18c2e528-0002",
+     "id": "9cda79ea-0001",
+     "name": "d1",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 31,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 50,
+      "infer_ms": 2002,
+      "link": 47,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 1432
+    },
+    {
+     "id": "157ee927-0002",
      "name": "d2",
      "platform": "android",
      "leader_eligible": true,
      "live": {
-      "battery": 71,
+      "battery": 33,
       "charging": true,
-      "thermal": "moderate",
-      "load_pct": 79,
-      "infer_ms": 1359,
-      "link": 15,
-      "still": true
+      "thermal": "light",
+      "load_pct": 24,
+      "infer_ms": 2394,
+      "link": 82,
+      "still": true,
+      "ram_gb": 1
      },
-     "uptime_s": 174
+     "uptime_s": 1339
     },
     {
-     "id": "4c71a930-0003",
+     "id": "f48a0d8e-0003",
      "name": "d3",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 0,
-      "charging": true,
-      "thermal": "severe",
-      "load_pct": 45,
-      "infer_ms": 131,
-      "link": 62,
-      "still": false
-     },
-     "uptime_s": 1447
-    },
-    {
-     "id": "5a75b4e3-0004",
-     "name": "d4",
      "platform": "esp32",
      "leader_eligible": true,
      "live": {
-      "battery": 47,
+      "battery": 8,
       "charging": false,
-      "thermal": "severe",
-      "load_pct": 35,
-      "infer_ms": 2093,
-      "link": 79,
-      "still": false
-     },
-     "uptime_s": 684
-    }
-   ],
-   "leader_scores": [
-    723,
-    723,
-    551,
-    829,
-    637
-   ],
-   "brain_scores": [
-    472,
-    472,
-    390,
-    702,
-    310
-   ],
-   "eligible": [
-    false,
-    true,
-    true,
-    true,
-    false
-   ],
-   "winner": "4c71a930-0003",
-   "claim": {
-    "claimant": "27cf23e4-0000",
-    "leader": "9d4d8950-0001",
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "35a14b87-0000",
-     "name": "d0",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 100,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 67,
-      "infer_ms": 2881,
-      "link": 50,
-      "still": true
-     },
-     "uptime_s": 1371
-    },
-    {
-     "id": "ec7cb476-0001",
-     "name": "d1",
-     "platform": "python",
-     "leader_eligible": true,
-     "live": {
-      "battery": 91,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 6,
-      "infer_ms": 664,
-      "link": 25,
-      "still": true
-     },
-     "uptime_s": 604
-    },
-    {
-     "id": "648547ae-0002",
-     "name": "d2",
-     "platform": "python",
-     "leader_eligible": true,
-     "live": {
-      "battery": 16,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 51,
-      "infer_ms": 1135,
-      "link": 87,
-      "still": true
-     },
-     "uptime_s": 1220
-    },
-    {
-     "id": "6b2001ed-0003",
-     "name": "d3",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 67,
-      "charging": true,
       "thermal": "moderate",
-      "load_pct": 67,
-      "infer_ms": 353,
-      "link": 51,
-      "still": false
+      "load_pct": 46,
+      "infer_ms": 926,
+      "still": true,
+      "ram_gb": 4
      },
-     "uptime_s": 1109
+     "uptime_s": 563
     },
     {
-     "id": "11394219-0004",
+     "id": "c0ad1d66-0004",
      "name": "d4",
-     "platform": "linux",
+     "platform": "esp32",
      "leader_eligible": true,
      "live": {
       "battery": 50,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 24,
-      "infer_ms": 2729,
-      "link": 47,
-      "still": false,
-      "attended": true
-     },
-     "uptime_s": 1189
-    }
-   ],
-   "leader_scores": [
-    783,
-    844,
-    579,
-    785,
-    895
-   ],
-   "brain_scores": [
-    346,
-    429,
-    361,
-    522,
-    382
-   ],
-   "eligible": [
-    true,
-    true,
-    false,
-    true,
-    true
-   ],
-   "winner": "11394219-0004",
-   "claim": {
-    "claimant": "648547ae-0002",
-    "leader": "648547ae-0002",
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "828da7fb-0000",
-     "name": "d0",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 40,
       "charging": true,
-      "thermal": "critical",
-      "load_pct": 31,
-      "infer_ms": 1013,
-      "link": 76,
+      "thermal": "none",
+      "load_pct": 1,
+      "infer_ms": 1563,
+      "link": 96,
       "still": true,
-      "draining": true
+      "ram_gb": 3
      },
-     "uptime_s": 583
+     "uptime_s": 362
     },
     {
-     "id": "a0278f1a-0001",
-     "name": "d1",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 0,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 88,
-      "infer_ms": 387,
-      "link": 18
-     },
-     "uptime_s": 1174
-    },
-    {
-     "id": "9739a0bc-0002",
-     "name": "d2",
+     "id": "5785b65e-0005",
+     "name": "d5",
      "platform": "android",
      "leader_eligible": true,
      "live": {
-      "battery": 48,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 33,
-      "infer_ms": 2108,
-      "link": 17,
-      "still": false
+      "battery": 46,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 41,
+      "infer_ms": 710,
+      "link": 62,
+      "attended": true
      },
-     "uptime_s": 584
-    },
+     "uptime_s": 127
+    }
+   ],
+   "leader_scores": [
+    818,
+    552,
+    940,
+    429,
+    891,
+    933
+   ],
+   "brain_scores": [
+    458,
+    194,
+    544,
+    221,
+    620,
+    457
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "157ee927-0002",
+   "claim": {
+    "claimant": "5785b65e-0005",
+    "leader": "9cda79ea-0001",
+    "leader_alive": true,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
     {
-     "id": "e4a42cab-0003",
-     "name": "d3",
+     "id": "07481f61-0000",
+     "name": "d0",
      "platform": "web",
      "leader_eligible": true,
      "live": {
-      "battery": 40,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 38,
-      "infer_ms": 346,
-      "link": 71,
-      "still": true
+      "battery": 20,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 77,
+      "infer_ms": 1484,
+      "link": 59,
+      "still": true,
+      "ram_gb": 3
      },
-     "uptime_s": 1073
-    }
-   ],
-   "leader_scores": [
-    896,
-    298,
-    494,
-    644
-   ],
-   "brain_scores": [
-    434,
-    133,
-    342,
-    423
-   ],
-   "eligible": [
-    false,
-    false,
-    true,
-    false
-   ],
-   "winner": "9739a0bc-0002",
-   "claim": {
-    "claimant": "a0278f1a-0001",
-    "leader": "9739a0bc-0002",
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
+     "uptime_s": 1030
+    },
     {
-     "id": "d8a791ba-0000",
-     "name": "d0",
+     "id": "466c5501-0001",
+     "name": "d1",
      "platform": "esp32",
      "leader_eligible": true,
      "live": {
-      "battery": 25,
-      "charging": false,
+      "battery": 20,
+      "charging": true,
       "thermal": "none",
-      "load_pct": 40,
-      "infer_ms": 1495,
-      "link": 48,
-      "still": false
+      "load_pct": 77,
+      "infer_ms": 1484,
+      "link": 59,
+      "still": true,
+      "ram_gb": 3
      },
-     "uptime_s": 441
-    }
-   ],
-   "leader_scores": [
-    418
-   ],
-   "brain_scores": [
-    346
-   ],
-   "eligible": [
-    false
-   ],
-   "winner": null,
-   "claim": {
-    "claimant": "d8a791ba-0000",
-    "leader": "d8a791ba-0000",
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "4be33177-0000",
-     "name": "d0",
-     "platform": "python",
-     "leader_eligible": true,
-     "live": {
-      "battery": 79,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 33,
-      "infer_ms": 1356,
-      "link": 12,
-      "still": true
-     },
-     "uptime_s": 967
+     "uptime_s": 1030
     },
     {
-     "id": "2d7b72a5-0001",
-     "name": "d1",
-     "platform": "linux",
+     "id": "256431ce-0002",
+     "name": "d2",
+     "platform": "android",
      "leader_eligible": true,
      "live": {
       "battery": 94,
       "charging": false,
       "thermal": "severe",
       "load_pct": 33,
-      "infer_ms": 1515,
-      "link": 97,
-      "still": true
-     },
-     "uptime_s": 820
-    },
-    {
-     "id": "f90d9402-0002",
-     "name": "d2",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 79,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 75,
-      "infer_ms": 982,
-      "link": 47,
-      "still": true
-     },
-     "uptime_s": 342
-    }
-   ],
-   "leader_scores": [
-    667,
-    890,
-    570
-   ],
-   "brain_scores": [
-    425,
-    455,
-    339
-   ],
-   "eligible": [
-    true,
-    true,
-    true
-   ],
-   "winner": "2d7b72a5-0001",
-   "claim": {
-    "claimant": "4be33177-0000",
-    "leader": "2d7b72a5-0001",
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "57c08991-0000",
-     "name": "d0",
-     "platform": "android",
-     "leader_eligible": false,
-     "live": {
-      "battery": 7,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 24,
-      "infer_ms": 1826,
-      "link": 89,
-      "still": false
-     },
-     "uptime_s": 1353
-    },
-    {
-     "id": "00e00ef4-0001",
-     "name": "d1",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 16,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 24,
-      "infer_ms": 1826,
-      "link": 89,
-      "still": false
-     },
-     "uptime_s": 1353
-    },
-    {
-     "id": "332bc402-0002",
-     "name": "d2",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 6,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 16,
-      "infer_ms": 2632,
-      "still": true
-     },
-     "uptime_s": 1216
-    },
-    {
-     "id": "b0c6a781-0003",
-     "name": "d3",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 7,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 13,
-      "infer_ms": 1824,
-      "link": 44,
+      "infer_ms": 2693,
+      "link": 56,
       "still": true,
-      "attended": true
+      "ram_gb": 4
      },
-     "uptime_s": 1272
-    }
-   ],
-   "leader_scores": [
-    504,
-    560,
-    484,
-    775
-   ],
-   "brain_scores": [
-    261,
-    301,
-    178,
-    272
-   ],
-   "eligible": [
-    false,
-    false,
-    false,
-    false
-   ],
-   "winner": "b0c6a781-0003",
-   "claim": {
-    "claimant": "57c08991-0000",
-    "leader": null,
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "9760d907-0000",
-     "name": "d0",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 56,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 77,
-      "infer_ms": 520,
-      "still": true
-     },
-     "uptime_s": 813
+     "uptime_s": 885
     },
     {
-     "id": "9ae7f7ed-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 17,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 40,
-      "infer_ms": 2879,
-      "link": 91,
-      "still": false
-     },
-     "uptime_s": 1429
-    },
-    {
-     "id": "9d550436-0002",
-     "name": "d2",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 32,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 58,
-      "infer_ms": 604,
-      "link": 14,
-      "still": false
-     },
-     "uptime_s": 922
-    },
-    {
-     "id": "cbdb3bb6-0003",
+     "id": "7c9e0bd7-0003",
      "name": "d3",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 25,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 22,
-      "infer_ms": 2782,
-      "link": 59,
-      "still": true
-     },
-     "uptime_s": 315
-    },
-    {
-     "id": "18ea2e65-0004",
-     "name": "d4",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 0,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 64,
-      "infer_ms": 1740,
-      "still": false
-     },
-     "uptime_s": 1136
-    },
-    {
-     "id": "594516aa-0005",
-     "name": "d5",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 43,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 43,
-      "infer_ms": 930,
-      "link": 52,
-      "still": true
-     },
-     "uptime_s": 997
-    },
-    {
-     "id": "425eec16-0006",
-     "name": "d6",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 80,
-      "charging": true,
-      "thermal": "none",
-      "load_pct": 32,
-      "infer_ms": 1886,
-      "link": 28,
-      "still": false
-     },
-     "uptime_s": 943
-    }
-   ],
-   "leader_scores": [
-    823,
-    551,
-    432,
-    458,
-    386,
-    611,
-    774
-   ],
-   "brain_scores": [
-    399,
-    282,
-    352,
-    363,
-    108,
-    334,
-    517
-   ],
-   "eligible": [
-    true,
-    false,
-    false,
-    true,
-    false,
-    false,
-    true
-   ],
-   "winner": "9760d907-0000",
-   "claim": {
-    "claimant": "9ae7f7ed-0001",
-    "leader": "425eec16-0006",
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "3d5f9124-0000",
-     "name": "d0",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 57,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 75,
-      "infer_ms": 514,
-      "link": 50,
-      "still": true
-     },
-     "uptime_s": 1344
-    },
-    {
-     "id": "f4b47d9c-0001",
-     "name": "d1",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 17,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 90,
-      "infer_ms": 565,
-      "link": 100,
-      "still": true
-     },
-     "uptime_s": 305
-    },
-    {
-     "id": "42b98507-0002",
-     "name": "d2",
      "platform": "android",
      "leader_eligible": true,
      "live": {
       "battery": 71,
       "charging": false,
-      "thermal": "critical",
-      "load_pct": 3,
-      "infer_ms": 319,
-      "link": 9,
-      "still": false
-     },
-     "uptime_s": 716
-    },
-    {
-     "id": "ece6b6c4-0003",
-     "name": "d3",
-     "platform": "linux",
-     "leader_eligible": false,
-     "live": {
-      "battery": 24,
-      "charging": true,
-      "thermal": "moderate",
-      "load_pct": 1,
-      "infer_ms": 1481,
-      "link": 71,
-      "still": false
-     },
-     "uptime_s": 1164
-    },
-    {
-     "id": "3d0277a3-0004",
-     "name": "d4",
-     "platform": "linux",
-     "leader_eligible": false,
-     "live": {
-      "battery": 30,
-      "charging": true,
       "thermal": "none",
-      "load_pct": 47,
-      "infer_ms": 2588,
-      "link": 86,
-      "still": true
-     },
-     "uptime_s": 1374
-    },
-    {
-     "id": "445cf288-0005",
-     "name": "d5",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 19,
-      "charging": true,
-      "thermal": "severe",
-      "load_pct": 44,
-      "infer_ms": 371,
-      "link": 78,
-      "still": false
-     },
-     "uptime_s": 956
-    },
-    {
-     "id": "f58d6e60-0006",
-     "name": "d6",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 61,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 87,
-      "infer_ms": 357,
-      "link": 93,
-      "still": false
-     },
-     "uptime_s": 1358
-    }
-   ],
-   "leader_scores": [
-    624,
-    444,
-    613,
-    891,
-    925,
-    862,
-    662
-   ],
-   "brain_scores": [
-    325,
-    222,
-    408,
-    521,
-    554,
-    521,
-    370
-   ],
-   "eligible": [
-    false,
-    false,
-    true,
-    false,
-    false,
-    true,
-    true
-   ],
-   "winner": "445cf288-0005",
-   "claim": {
-    "claimant": "42b98507-0002",
-    "leader": "445cf288-0005",
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "cca1444d-0000",
-     "name": "d0",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 19,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 70,
-      "infer_ms": 2152,
-      "link": 1,
-      "draining": true
-     },
-     "uptime_s": 1129
-    },
-    {
-     "id": "c487d9aa-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 74,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 60,
-      "infer_ms": 1679,
-      "still": true
-     },
-     "uptime_s": 204
-    },
-    {
-     "id": "2f861e44-0002",
-     "name": "d2",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 84,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 68,
-      "infer_ms": 1022,
-      "still": true
-     },
-     "uptime_s": 823
-    },
-    {
-     "id": "4fe09f07-0003",
-     "name": "d3",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 26,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 30,
-      "infer_ms": 632,
-      "link": 58,
-      "still": false
-     },
-     "uptime_s": 733
-    },
-    {
-     "id": "e846372e-0004",
-     "name": "d4",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 74,
-      "charging": true,
-      "thermal": "severe",
-      "load_pct": 72,
-      "infer_ms": 317,
-      "link": 3,
-      "still": false
-     },
-     "uptime_s": 571
-    },
-    {
-     "id": "61c3888e-0005",
-     "name": "d5",
-     "platform": "android",
-     "leader_eligible": false,
-     "live": {
-      "battery": 3,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 52,
-      "infer_ms": 2489,
-      "link": 51,
-      "still": true
-     },
-     "uptime_s": 882
-    },
-    {
-     "id": "3dacd967-0006",
-     "name": "d6",
-     "platform": "android",
-     "leader_eligible": false,
-     "live": {
-      "battery": 74,
-      "charging": true,
-      "thermal": "none",
-      "load_pct": 31,
-      "infer_ms": 2907,
-      "link": 97,
-      "still": true
-     },
-     "uptime_s": 1312
-    }
-   ],
-   "leader_scores": [
-    682,
-    524,
-    726,
-    836,
-    659,
-    450,
-    963
-   ],
-   "brain_scores": [
-    299,
-    298,
-    480,
-    441,
-    437,
-    190,
-    579
-   ],
-   "eligible": [
-    false,
-    true,
-    false,
-    true,
-    true,
-    false,
-    false
-   ],
-   "winner": "4fe09f07-0003",
-   "claim": {
-    "claimant": "c487d9aa-0001",
-    "leader": "cca1444d-0000",
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "9b9e4c5b-0000",
-     "name": "d0",
-     "platform": "python",
-     "leader_eligible": true,
-     "live": {
-      "battery": 81,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 90,
-      "infer_ms": 731,
-      "link": 17,
+      "load_pct": 46,
+      "infer_ms": 966,
+      "link": 52,
       "still": false,
-      "attended": true
+      "ram_gb": 4
      },
-     "uptime_s": 763
-    }
-   ],
-   "leader_scores": [
-    877
-   ],
-   "brain_scores": [
-    283
-   ],
-   "eligible": [
-    true
-   ],
-   "winner": "9b9e4c5b-0000",
-   "claim": {
-    "claimant": "9b9e4c5b-0000",
-    "leader": null,
-    "leader_alive": true,
-    "accept": true
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "fbe85d39-0000",
-     "name": "d0",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 96,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 70,
-      "infer_ms": 1831,
-      "link": 96,
-      "still": false
-     },
-     "uptime_s": 1197
+     "uptime_s": 1098
     },
     {
-     "id": "ef9053e3-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 96,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 70,
-      "infer_ms": 1831,
-      "link": 96,
-      "still": false
-     },
-     "uptime_s": 1197
-    },
-    {
-     "id": "682ac770-0002",
-     "name": "d2",
-     "platform": "python",
-     "leader_eligible": false,
-     "live": {
-      "battery": 89,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 28,
-      "infer_ms": 1719,
-      "link": 50,
-      "still": true
-     },
-     "uptime_s": 162
-    },
-    {
-     "id": "fb429243-0003",
-     "name": "d3",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 52,
-      "charging": true,
-      "thermal": "light",
-      "load_pct": 53,
-      "infer_ms": 43,
-      "link": 1,
-      "still": false
-     },
-     "uptime_s": 832
-    },
-    {
-     "id": "7c4c4599-0004",
+     "id": "02b1ace9-0004",
      "name": "d4",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 45,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 35,
-      "infer_ms": 745,
-      "link": 46,
-      "still": true
-     },
-     "uptime_s": 815
-    },
-    {
-     "id": "1802ff5f-0005",
-     "name": "d5",
      "platform": "esp32",
      "leader_eligible": true,
-     "live": {
-      "battery": 11,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 43,
-      "infer_ms": 421,
-      "still": true
-     },
-     "uptime_s": 364
-    }
-   ],
-   "leader_scores": [
-    872,
-    872,
-    583,
-    699,
-    614,
-    357
-   ],
-   "brain_scores": [
-    397,
-    397,
-    442,
-    818,
-    352,
-    231
-   ],
-   "eligible": [
-    true,
-    true,
-    false,
-    true,
-    true,
-    false
-   ],
-   "winner": "ef9053e3-0001",
-   "claim": {
-    "claimant": "7c4c4599-0004",
-    "leader": null,
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "a1dfa1e1-0000",
-     "name": "d0",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 93,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 2,
-      "infer_ms": 1386,
-      "link": 29,
-      "still": true
-     },
-     "uptime_s": 804
-    },
-    {
-     "id": "cdc4f847-0001",
-     "name": "d1",
-     "platform": "python",
-     "leader_eligible": true,
-     "live": {
-      "battery": 76,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 53,
-      "infer_ms": 2653,
-      "link": 25,
-      "still": false
-     },
-     "uptime_s": 1296
-    },
-    {
-     "id": "a8732d51-0002",
-     "name": "d2",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 43,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 82,
-      "infer_ms": 2876,
-      "link": 51,
-      "still": true
-     },
-     "uptime_s": 790
-    },
-    {
-     "id": "f19b69e6-0003",
-     "name": "d3",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 18,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 55,
-      "infer_ms": 2310,
-      "link": 82,
-      "still": true
-     },
-     "uptime_s": 269
-    },
-    {
-     "id": "9d67b47c-0004",
-     "name": "d4",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 68,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 16,
-      "infer_ms": 2217,
-      "link": 15,
-      "still": false
-     },
-     "uptime_s": 219
-    }
-   ],
-   "leader_scores": [
-    781,
-    613,
-    570,
-    759,
-    427
-   ],
-   "brain_scores": [
-    418,
-    426,
-    265,
-    394,
-    437
-   ],
-   "eligible": [
-    true,
-    true,
-    true,
-    true,
-    true
-   ],
-   "winner": "a1dfa1e1-0000",
-   "claim": {
-    "claimant": "f19b69e6-0003",
-    "leader": "9d67b47c-0004",
-    "leader_alive": false,
-    "accept": true
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "6cb11485-0000",
-     "name": "d0",
-     "platform": "python",
-     "leader_eligible": false,
-     "live": {
-      "battery": 13,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 67,
-      "infer_ms": 569,
-      "link": 83,
-      "still": false
-     },
-     "uptime_s": 920
-    },
-    {
-     "id": "9b7d4f7b-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 18,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 31,
-      "infer_ms": 2041,
-      "link": 63,
-      "still": false
-     },
-     "uptime_s": 644
-    },
-    {
-     "id": "f5320116-0002",
-     "name": "d2",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 19,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 27,
-      "infer_ms": 133,
-      "link": 78,
-      "still": false
-     },
-     "uptime_s": 144
-    }
-   ],
-   "leader_scores": [
-    449,
-    508,
-    345
-   ],
-   "brain_scores": [
-    216,
-    346,
-    618
-   ],
-   "eligible": [
-    false,
-    false,
-    false
-   ],
-   "winner": "9b7d4f7b-0001",
-   "claim": {
-    "claimant": "9b7d4f7b-0001",
-    "leader": "9b7d4f7b-0001",
-    "leader_alive": false,
-    "accept": true
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "554fadf8-0000",
-     "name": "d0",
-     "platform": "android",
-     "leader_eligible": false,
-     "live": {
-      "battery": 96,
-      "charging": true,
-      "thermal": "moderate",
-      "load_pct": 45,
-      "infer_ms": 864,
-      "link": 37,
-      "still": true
-     },
-     "uptime_s": 1441
-    },
-    {
-     "id": "67014735-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 90,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 53,
-      "infer_ms": 186,
-      "link": 73,
-      "still": true
-     },
-     "uptime_s": 1124
-    },
-    {
-     "id": "b7bda64d-0002",
-     "name": "d2",
-     "platform": "python",
-     "leader_eligible": true,
-     "live": {
-      "battery": 81,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 90,
-      "infer_ms": 2018,
-      "link": 9
-     },
-     "uptime_s": 1043
-    },
-    {
-     "id": "805c46f6-0003",
-     "name": "d3",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 24,
-      "charging": true,
-      "thermal": "none",
-      "load_pct": 26,
-      "infer_ms": 91,
-      "still": true
-     },
-     "uptime_s": 1082
-    },
-    {
-     "id": "600265e1-0004",
-     "name": "d4",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 49,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 86,
-      "infer_ms": 851,
-      "link": 50,
-      "still": true
-     },
-     "uptime_s": 109
-    },
-    {
-     "id": "f24bead9-0005",
-     "name": "d5",
-     "platform": "esp32",
-     "leader_eligible": false,
-     "live": {
-      "battery": 86,
-      "charging": true,
-      "thermal": "severe",
-      "load_pct": 91,
-      "infer_ms": 2259,
-      "link": 79,
-      "still": false
-     },
-     "uptime_s": 209
-    },
-    {
-     "id": "2c786270-0006",
-     "name": "d6",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 28,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 86,
-      "infer_ms": 2541,
-      "link": 29,
-      "still": false,
-      "attended": true
-     },
-     "uptime_s": 534
-    }
-   ],
-   "leader_scores": [
-    829,
-    808,
-    561,
-    874,
-    360,
-    642,
-    670
-   ],
-   "brain_scores": [
-    463,
-    559,
-    316,
-    924,
-    308,
-    385,
-    158
-   ],
-   "eligible": [
-    false,
-    true,
-    true,
-    true,
-    true,
-    false,
-    true
-   ],
-   "winner": "805c46f6-0003",
-   "claim": {
-    "claimant": "600265e1-0004",
-    "leader": "554fadf8-0000",
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "b8e67506-0000",
-     "name": "d0",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 49,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 98,
-      "infer_ms": 1578,
-      "link": 39,
-      "still": true,
-      "draining": true
-     },
-     "uptime_s": 863
-    },
-    {
-     "id": "db2f1d71-0001",
-     "name": "d1",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 64,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 2,
-      "infer_ms": 199,
-      "link": 34,
-      "still": false
-     },
-     "uptime_s": 27
-    },
-    {
-     "id": "87cbfa35-0002",
-     "name": "d2",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 69,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 8,
-      "infer_ms": 2320,
-      "link": 57,
-      "still": true
-     },
-     "uptime_s": 889
-    },
-    {
-     "id": "9abc8a24-0003",
-     "name": "d3",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 7,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 8,
-      "infer_ms": 103,
-      "link": 22,
-      "still": true
-     },
-     "uptime_s": 626
-    },
-    {
-     "id": "8769a5a7-0004",
-     "name": "d4",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 81,
-      "charging": true,
-      "thermal": "moderate",
-      "load_pct": 71,
-      "infer_ms": 2329,
-      "link": 61,
-      "still": true
-     },
-     "uptime_s": 699
-    },
-    {
-     "id": "b7ab090b-0005",
-     "name": "d5",
-     "platform": "python",
-     "leader_eligible": true,
-     "live": {
-      "battery": 49,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 47,
-      "infer_ms": 2553,
-      "still": true
-     },
-     "uptime_s": 430
-    },
-    {
-     "id": "32d61a82-0006",
-     "name": "d6",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 12,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 94,
-      "infer_ms": 396,
-      "link": 98,
-      "still": false
-     },
-     "uptime_s": 217
-    }
-   ],
-   "leader_scores": [
-    780,
-    390,
-    747,
-    436,
-    851,
-    549,
-    277
-   ],
-   "brain_scores": [
-    316,
-    522,
-    413,
-    652,
-    431,
-    361,
-    354
-   ],
-   "eligible": [
-    false,
-    false,
-    true,
-    false,
-    true,
-    true,
-    false
-   ],
-   "winner": "8769a5a7-0004",
-   "claim": {
-    "claimant": "b7ab090b-0005",
-    "leader": "b8e67506-0000",
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "a6d1dbfd-0000",
-     "name": "d0",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 41,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 85,
-      "infer_ms": 2233,
-      "link": 63,
-      "still": false
-     },
-     "uptime_s": 1317
-    },
-    {
-     "id": "9900c8ea-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 41,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 85,
-      "infer_ms": 2233,
-      "link": 63,
-      "still": false
-     },
-     "uptime_s": 1317
-    }
-   ],
-   "leader_scores": [
-    791,
-    791
-   ],
-   "brain_scores": [
-    345,
-    345
-   ],
-   "eligible": [
-    false,
-    true
-   ],
-   "winner": "9900c8ea-0001",
-   "claim": {
-    "claimant": "a6d1dbfd-0000",
-    "leader": "9900c8ea-0001",
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "e137ab18-0000",
-     "name": "d0",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 8,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 33,
-      "infer_ms": 2127,
-      "link": 67,
-      "still": false
-     },
-     "uptime_s": 405
-    },
-    {
-     "id": "d402ec67-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 91,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 54,
-      "infer_ms": 892,
-      "link": 32
-     },
-     "uptime_s": 736
-    },
-    {
-     "id": "812640b0-0002",
-     "name": "d2",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 7,
-      "charging": true,
-      "thermal": "moderate",
-      "load_pct": 5,
-      "infer_ms": 1375,
-      "link": 42,
-      "still": true
-     },
-     "uptime_s": 483
-    },
-    {
-     "id": "df6bf541-0003",
-     "name": "d3",
-     "platform": "android",
-     "leader_eligible": false,
      "live": {
       "battery": 15,
       "charging": false,
-      "thermal": "light",
-      "load_pct": 42,
-      "infer_ms": 1761,
-      "link": 75,
-      "still": false
-     },
-     "uptime_s": 1326
-    },
-    {
-     "id": "ed511ede-0004",
-     "name": "d4",
-     "platform": "python",
-     "leader_eligible": true,
-     "live": {
-      "battery": 100,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 29,
-      "infer_ms": 1475,
-      "link": 38,
-      "still": true
-     },
-     "uptime_s": 73
-    },
-    {
-     "id": "a86bb7c6-0005",
-     "name": "d5",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 24,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 62,
-      "infer_ms": 1968,
-      "link": 25
-     },
-     "uptime_s": 887
-    },
-    {
-     "id": "55636831-0006",
-     "name": "d6",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 76,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 36,
-      "infer_ms": 2010,
-      "link": 19,
-      "still": true
-     },
-     "uptime_s": 1047
-    }
-   ],
-   "leader_scores": [
-    351,
-    678,
-    829,
-    510,
-    572,
-    422,
-    668
-   ],
-   "brain_scores": [
-    227,
-    425,
-    490,
-    312,
-    415,
-    218,
-    412
-   ],
-   "eligible": [
-    false,
-    true,
-    true,
-    false,
-    true,
-    true,
-    true
-   ],
-   "winner": "812640b0-0002",
-   "claim": {
-    "claimant": "d402ec67-0001",
-    "leader": "ed511ede-0004",
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "156737ba-0000",
-     "name": "d0",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 32,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 90,
-      "infer_ms": 2886,
-      "link": 46,
-      "still": true
-     },
-     "uptime_s": 1243
-    },
-    {
-     "id": "43c0267c-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 45,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 32,
-      "infer_ms": 414,
-      "still": false
-     },
-     "uptime_s": 937
-    },
-    {
-     "id": "a1c93f24-0002",
-     "name": "d2",
-     "platform": "python",
-     "leader_eligible": true,
-     "live": {
-      "battery": 69,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 43,
-      "infer_ms": 2467,
-      "link": 100,
-      "still": false
-     },
-     "uptime_s": 1163
-    },
-    {
-     "id": "d562a18a-0003",
-     "name": "d3",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 30,
-      "charging": true,
-      "thermal": "severe",
-      "load_pct": 5,
-      "infer_ms": 2851,
-      "link": 41,
-      "attended": true
-     },
-     "uptime_s": 312
-    }
-   ],
-   "leader_scores": [
-    514,
-    575,
-    748,
-    1002
-   ],
-   "brain_scores": [
-    299,
-    476,
-    465,
-    430
-   ],
-   "eligible": [
-    true,
-    true,
-    true,
-    false
-   ],
-   "winner": "a1c93f24-0002",
-   "claim": {
-    "claimant": "d562a18a-0003",
-    "leader": "a1c93f24-0002",
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "bb255c22-0000",
-     "name": "d0",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 64,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 99,
-      "infer_ms": 1927,
-      "link": 9,
-      "still": true
-     },
-     "uptime_s": 252
-    },
-    {
-     "id": "1c413c41-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 20,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 42,
-      "infer_ms": 1842,
-      "link": 29,
-      "still": true
-     },
-     "uptime_s": 671
-    }
-   ],
-   "leader_scores": [
-    393,
-    486
-   ],
-   "brain_scores": [
-    310,
-    308
-   ],
-   "eligible": [
-    true,
-    false
-   ],
-   "winner": "bb255c22-0000",
-   "claim": {
-    "claimant": "bb255c22-0000",
-    "leader": "1c413c41-0001",
-    "leader_alive": true,
-    "accept": true
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "e4fc1028-0000",
-     "name": "d0",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 10,
-      "charging": false,
-      "thermal": "severe",
+      "thermal": "critical",
       "load_pct": 17,
-      "infer_ms": 2462,
-      "link": 20
-     },
-     "uptime_s": 157
-    },
-    {
-     "id": "6f6c4ec9-0001",
-     "name": "d1",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 19,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 23,
-      "infer_ms": 2167,
-      "link": 35
-     },
-     "uptime_s": 1448
-    },
-    {
-     "id": "b427c083-0002",
-     "name": "d2",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 2,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 64,
-      "infer_ms": 2248,
-      "link": 56
-     },
-     "uptime_s": 622
-    },
-    {
-     "id": "c6ae4b8c-0003",
-     "name": "d3",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 9,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 43,
-      "infer_ms": 2565,
-      "link": 72,
-      "still": true
-     },
-     "uptime_s": 73
-    },
-    {
-     "id": "94e95f82-0004",
-     "name": "d4",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 20,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 18,
-      "infer_ms": 2005,
-      "link": 2,
-      "still": false
-     },
-     "uptime_s": 1338
-    },
-    {
-     "id": "10e271ea-0005",
-     "name": "d5",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 20,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 34,
-      "infer_ms": 1398,
-      "link": 32,
-      "still": true
-     },
-     "uptime_s": 1458
-    }
-   ],
-   "leader_scores": [
-    173,
-    463,
-    398,
-    276,
-    406,
-    500
-   ],
-   "brain_scores": [
-    149,
-    327,
-    229,
-    219,
-    183,
-    326
-   ],
-   "eligible": [
-    false,
-    false,
-    false,
-    false,
-    false,
-    false
-   ],
-   "winner": "6f6c4ec9-0001",
-   "claim": {
-    "claimant": "b427c083-0002",
-    "leader": "10e271ea-0005",
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "648dfdcb-0000",
-     "name": "d0",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 90,
-      "charging": true,
-      "thermal": "moderate",
-      "load_pct": 12,
-      "infer_ms": 2330,
+      "infer_ms": 2538,
+      "link": 73,
       "still": true,
-      "draining": true
+      "ram_gb": 1
      },
-     "uptime_s": 757
+     "uptime_s": 274
     },
     {
-     "id": "7142a2c1-0001",
-     "name": "d1",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 90,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 12,
-      "infer_ms": 2330,
-      "still": true
-     },
-     "uptime_s": 757
-    },
-    {
-     "id": "6eeecf54-0002",
-     "name": "d2",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 96,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 50,
-      "infer_ms": 2125,
-      "link": 65
-     },
-     "uptime_s": 562
-    },
-    {
-     "id": "e18771e9-0003",
-     "name": "d3",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 54,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 60,
-      "infer_ms": 1690,
-      "link": 48,
-      "still": true
-     },
-     "uptime_s": 525
-    },
-    {
-     "id": "53e13ed1-0004",
-     "name": "d4",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 71,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 57,
-      "infer_ms": 1220,
-      "link": 97,
-      "still": false
-     },
-     "uptime_s": 1305
-    },
-    {
-     "id": "e3760621-0005",
+     "id": "3e9aac4e-0005",
      "name": "d5",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 79,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 55,
-      "infer_ms": 1740,
-      "link": 35,
-      "still": true
-     },
-     "uptime_s": 839
-    }
-   ],
-   "leader_scores": [
-    888,
-    803,
-    805,
-    575,
-    735,
-    691
-   ],
-   "brain_scores": [
-    479,
-    454,
-    383,
-    396,
-    469,
-    375
-   ],
-   "eligible": [
-    false,
-    false,
-    true,
-    true,
-    true,
-    false
-   ],
-   "winner": "6eeecf54-0002",
-   "claim": {
-    "claimant": "53e13ed1-0004",
-    "leader": null,
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "cfbf7ece-0000",
-     "name": "d0",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 53,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 43,
-      "infer_ms": 767,
-      "link": 40
-     },
-     "uptime_s": 954
-    },
-    {
-     "id": "770e33b7-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 16,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 5,
-      "infer_ms": 1646,
-      "link": 9,
-      "still": true
-     },
-     "uptime_s": 831
-    },
-    {
-     "id": "14e3772d-0002",
-     "name": "d2",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 64,
-      "charging": true,
-      "thermal": "moderate",
-      "load_pct": 88,
-      "infer_ms": 2867,
-      "link": 4,
-      "still": true
-     },
-     "uptime_s": 192
-    },
-    {
-     "id": "a8e97c29-0003",
-     "name": "d3",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 9,
-      "charging": true,
-      "thermal": "none",
-      "load_pct": 87,
-      "infer_ms": 317,
-      "link": 28,
-      "still": false
-     },
-     "uptime_s": 629
-    },
-    {
-     "id": "978c41f4-0004",
-     "name": "d4",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 51,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 86,
-      "infer_ms": 1174,
-      "link": 22,
-      "still": false
-     },
-     "uptime_s": 645
-    },
-    {
-     "id": "b7d47727-0005",
-     "name": "d5",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 76,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 0,
-      "infer_ms": 1398,
-      "link": 100,
-      "still": false,
-      "attended": true
-     },
-     "uptime_s": 585
-    }
-   ],
-   "leader_scores": [
-    572,
-    469,
-    545,
-    719,
-    486,
-    1225
-   ],
-   "brain_scores": [
-    356,
-    168,
-    354,
-    567,
-    227,
-    478
-   ],
-   "eligible": [
-    true,
-    false,
-    true,
-    false,
-    true,
-    false
-   ],
-   "winner": "cfbf7ece-0000",
-   "claim": {
-    "claimant": "cfbf7ece-0000",
-    "leader": "a8e97c29-0003",
-    "leader_alive": false,
-    "accept": true
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "5f6406d6-0000",
-     "name": "d0",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 80,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 9,
-      "infer_ms": 1666,
-      "link": 96,
-      "still": false
-     },
-     "uptime_s": 69
-    },
-    {
-     "id": "c3eb15c2-0001",
-     "name": "d1",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 88,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 52,
-      "infer_ms": 1374,
-      "link": 22,
-      "still": false
-     },
-     "uptime_s": 17
-    },
-    {
-     "id": "b8dba5b5-0002",
-     "name": "d2",
-     "platform": "esp32",
+     "platform": "python",
      "leader_eligible": true,
      "live": {
       "battery": 83,
       "charging": false,
       "thermal": "none",
+      "load_pct": 42,
+      "infer_ms": 2449,
+      "link": 54,
+      "still": true,
+      "ram_gb": 1
+     },
+     "uptime_s": 1241
+    },
+    {
+     "id": "9cb3bf74-0006",
+     "name": "d6",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 78,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 77,
+      "infer_ms": 1011,
+      "link": 64,
+      "still": false,
+      "ram_gb": 1
+     },
+     "uptime_s": 241
+    }
+   ],
+   "leader_scores": [
+    841,
+    841,
+    808,
+    656,
+    431,
+    756,
+    524
+   ],
+   "brain_scores": [
+    508,
+    508,
+    402,
+    474,
+    209,
+    485,
+    441
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    true,
+    false,
+    false,
+    false
+   ],
+   "winner": "7c9e0bd7-0003",
+   "claim": {
+    "claimant": "466c5501-0001",
+    "leader": "9cb3bf74-0006",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "06cbb4c6-0000",
+     "name": "d0",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 75,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 57,
+      "infer_ms": 1495,
+      "link": 45,
+      "still": true,
+      "ram_gb": 2
+     },
+     "uptime_s": 1452
+    },
+    {
+     "id": "27cff47c-0001",
+     "name": "d1",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 13,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 53,
+      "infer_ms": 186,
+      "link": 73,
+      "still": true,
+      "ram_gb": 2
+     },
+     "uptime_s": 658
+    },
+    {
+     "id": "3db787c5-0002",
+     "name": "d2",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 90,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 56,
+      "infer_ms": 2585,
+      "link": 11,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 35
+    },
+    {
+     "id": "c0f6d1ec-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 99,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 0,
+      "infer_ms": 1478,
+      "link": 63,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 805
+    },
+    {
+     "id": "b79aa3d7-0004",
+     "name": "d4",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 9,
+      "charging": true,
+      "thermal": "severe",
       "load_pct": 14,
-      "infer_ms": 581,
-      "link": 8,
+      "infer_ms": 1030,
+      "link": 48,
+      "ram_gb": 2
+     },
+     "uptime_s": 1274
+    }
+   ],
+   "leader_scores": [
+    695,
+    493,
+    381,
+    822,
+    832
+   ],
+   "brain_scores": [
+    451,
+    484,
+    445,
+    587,
+    452
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "c0f6d1ec-0003",
+   "claim": {
+    "claimant": "c0f6d1ec-0003",
+    "leader": null,
+    "leader_alive": false,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "f8dac63b-0000",
+     "name": "d0",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 9,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 43,
+      "infer_ms": 1589,
+      "link": 33,
+      "still": false
+     },
+     "uptime_s": 1106
+    },
+    {
+     "id": "e042697e-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 13,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 33,
+      "infer_ms": 1283,
+      "link": 33,
+      "still": false,
+      "ram_gb": 6
+     },
+     "uptime_s": 89
+    },
+    {
+     "id": "1046790f-0002",
+     "name": "d2",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 10,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 30,
+      "infer_ms": 2980,
+      "link": 41
+     },
+     "uptime_s": 609
+    },
+    {
+     "id": "175f86bd-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 11,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 67,
+      "infer_ms": 2206,
       "still": true
      },
-     "uptime_s": 236
+     "uptime_s": 363
+    },
+    {
+     "id": "7b4f2c05-0004",
+     "name": "d4",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 13,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 36,
+      "infer_ms": 2495,
+      "link": 77,
+      "still": true,
+      "ram_gb": 4
+     },
+     "uptime_s": 1083
+    }
+   ],
+   "leader_scores": [
+    373,
+    158,
+    402,
+    333,
+    518
+   ],
+   "brain_scores": [
+    234,
+    205,
+    124,
+    131,
+    232
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "1046790f-0002",
+   "claim": {
+    "claimant": "175f86bd-0003",
+    "leader": "f8dac63b-0000",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "f4e08ea3-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 79,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 88,
+      "infer_ms": 2909,
+      "link": 41,
+      "still": false
+     },
+     "uptime_s": 143
+    },
+    {
+     "id": "2a90e304-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 94,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 63,
+      "infer_ms": 2730,
+      "link": 47,
+      "still": true,
+      "ram_gb": 4
+     },
+     "uptime_s": 418
+    },
+    {
+     "id": "b8c57d5f-0002",
+     "name": "d2",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 71,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 25,
+      "infer_ms": 2162,
+      "link": 83,
+      "still": false,
+      "ram_gb": 8,
+      "attended": true
+     },
+     "uptime_s": 241
+    }
+   ],
+   "leader_scores": [
+    544,
+    660,
+    889
+   ],
+   "brain_scores": [
+    466,
+    333,
+    383
+   ],
+   "eligible": [
+    true,
+    false,
+    false
+   ],
+   "winner": "f4e08ea3-0000",
+   "claim": {
+    "claimant": "f4e08ea3-0000",
+    "leader": "b8c57d5f-0002",
+    "leader_alive": true,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "e0612542-0000",
+     "name": "d0",
+     "platform": "linux",
+     "leader_eligible": false,
+     "live": {
+      "battery": 64,
+      "charging": true,
+      "thermal": "light",
+      "load_pct": 41,
+      "infer_ms": 675,
+      "link": 38,
+      "still": true,
+      "ram_gb": 6,
+      "draining": true
+     },
+     "uptime_s": 1475
+    }
+   ],
+   "leader_scores": [
+    835
+   ],
+   "brain_scores": [
+    526
+   ],
+   "eligible": [
+    false
+   ],
+   "winner": null,
+   "claim": {
+    "claimant": "e0612542-0000",
+    "leader": null,
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "d402ec67-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 27,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 91,
+      "infer_ms": 2700,
+      "link": 44,
+      "still": true,
+      "ram_gb": 4
+     },
+     "uptime_s": 736
+    },
+    {
+     "id": "7c081327-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 27,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 91,
+      "infer_ms": 2700,
+      "link": 44,
+      "still": true,
+      "ram_gb": 4
+     },
+     "uptime_s": 736
+    },
+    {
+     "id": "c862df2e-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 2,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 75,
+      "infer_ms": 500,
+      "link": 64
+     },
+     "uptime_s": 727
+    }
+   ],
+   "leader_scores": [
+    491,
+    491,
+    803
+   ],
+   "brain_scores": [
+    255,
+    255,
+    449
+   ],
+   "eligible": [
+    true,
+    true,
+    false
+   ],
+   "winner": "7c081327-0001",
+   "claim": {
+    "claimant": "7c081327-0001",
+    "leader": "7c081327-0001",
+    "leader_alive": false,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "fc98eef3-0000",
+     "name": "d0",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 63,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 11,
+      "infer_ms": 167,
+      "link": 24,
+      "still": true,
+      "ram_gb": 1
+     },
+     "uptime_s": 1347
+    },
+    {
+     "id": "91e146bb-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 40,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 76,
+      "infer_ms": 1983,
+      "link": 49,
+      "ram_gb": 3
+     },
+     "uptime_s": 442
+    },
+    {
+     "id": "9983ac4a-0002",
+     "name": "d2",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 65,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 63,
+      "infer_ms": 1071,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 1184
+    },
+    {
+     "id": "2f5b7945-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 13,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 75,
+      "infer_ms": 97,
+      "still": true,
+      "ram_gb": 8
+     },
+     "uptime_s": 790
+    },
+    {
+     "id": "8bd93ddb-0004",
+     "name": "d4",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 86,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 64,
+      "infer_ms": 2140,
+      "link": 22,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 973
+    },
+    {
+     "id": "d562a18a-0005",
+     "name": "d5",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 59,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 8,
+      "infer_ms": 47,
+      "link": 58,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 312
+    },
+    {
+     "id": "1264241e-0006",
+     "name": "d6",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 56,
+      "charging": true,
+      "thermal": "critical",
+      "load_pct": 23,
+      "infer_ms": 2094,
+      "link": 87,
+      "still": true
+     },
+     "uptime_s": 701
+    }
+   ],
+   "leader_scores": [
+    657,
+    437,
+    787,
+    425,
+    631,
+    589,
+    951
+   ],
+   "brain_scores": [
+    539,
+    223,
+    524,
+    550,
+    291,
+    817,
+    432
+   ],
+   "eligible": [
+    false,
+    false,
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "9983ac4a-0002",
+   "claim": {
+    "claimant": "1264241e-0006",
+    "leader": "2f5b7945-0003",
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "596dac3b-0000",
+     "name": "d0",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 23,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 7,
+      "infer_ms": 1386,
+      "link": 56,
+      "still": true,
+      "ram_gb": 1
+     },
+     "uptime_s": 478
+    },
+    {
+     "id": "cd65e71c-0001",
+     "name": "d1",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 58,
+      "charging": true,
+      "thermal": "moderate",
+      "load_pct": 52,
+      "infer_ms": 1778,
+      "link": 17,
+      "still": false,
+      "ram_gb": 6
+     },
+     "uptime_s": 834
+    },
+    {
+     "id": "d699de70-0002",
+     "name": "d2",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 20,
+      "charging": true,
+      "thermal": "light",
+      "load_pct": 67,
+      "infer_ms": 1165,
+      "still": true
+     },
+     "uptime_s": 525
+    },
+    {
+     "id": "9f6cbb75-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 20,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 98,
+      "infer_ms": 2471,
+      "link": 69,
+      "still": false,
+      "ram_gb": 4,
+      "attended": true,
+      "pinned": true
+     },
+     "uptime_s": 694
+    }
+   ],
+   "leader_scores": [
+    830,
+    732,
+    783,
+    2760
+   ],
+   "brain_scores": [
+    457,
+    412,
+    487,
+    167
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "596dac3b-0000",
+   "claim": {
+    "claimant": "9f6cbb75-0003",
+    "leader": "cd65e71c-0001",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "2a3ece3e-0000",
+     "name": "d0",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 0,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 18,
+      "infer_ms": 2005,
+      "link": 2,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 1251
+    }
+   ],
+   "leader_scores": [
+    336
+   ],
+   "brain_scores": [
+    133
+   ],
+   "eligible": [
+    false
+   ],
+   "winner": null,
+   "claim": {
+    "claimant": "2a3ece3e-0000",
+    "leader": null,
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "911a9229-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 1,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 87,
+      "infer_ms": 2313,
+      "link": 8,
+      "still": false
+     },
+     "uptime_s": 1254
+    },
+    {
+     "id": "18301711-0001",
+     "name": "d1",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 17,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 80,
+      "infer_ms": 2900,
+      "link": 95,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 804
+    },
+    {
+     "id": "d2329ecd-0002",
+     "name": "d2",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 13,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 30,
+      "infer_ms": 1165,
+      "link": 90,
+      "still": true,
+      "ram_gb": 4
+     },
+     "uptime_s": 109
+    }
+   ],
+   "leader_scores": [
+    279,
+    519,
+    325
+   ],
+   "brain_scores": [
+    158,
+    321,
+    269
+   ],
+   "eligible": [
+    false,
+    false,
+    false
+   ],
+   "winner": "18301711-0001",
+   "claim": {
+    "claimant": "d2329ecd-0002",
+    "leader": "d2329ecd-0002",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "cfd61a28-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 89,
+      "charging": true,
+      "thermal": "light",
+      "load_pct": 35,
+      "infer_ms": 1761,
+      "link": 89,
+      "still": true,
+      "ram_gb": 2,
+      "draining": true
+     },
+     "uptime_s": 525
+    }
+   ],
+   "leader_scores": [
+    893
+   ],
+   "brain_scores": [
+    546
+   ],
+   "eligible": [
+    false
+   ],
+   "winner": "cfd61a28-0000",
+   "claim": {
+    "claimant": "cfd61a28-0000",
+    "leader": null,
+    "leader_alive": true,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "6b8bb748-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 58,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 41,
+      "infer_ms": 876,
+      "link": 40,
+      "still": false,
+      "ram_gb": 4
+     },
+     "uptime_s": 339
+    },
+    {
+     "id": "d702e7ab-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 21,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 63,
+      "infer_ms": 1698,
+      "link": 72,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 680
+    },
+    {
+     "id": "1330619a-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 38,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 17,
+      "infer_ms": 1608,
+      "link": 76,
+      "ram_gb": 4
+     },
+     "uptime_s": 1316
+    },
+    {
+     "id": "61286c63-0003",
+     "name": "d3",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 68,
+      "charging": true,
+      "thermal": "light",
+      "load_pct": 85,
+      "infer_ms": 819,
+      "link": 51,
+      "still": false,
+      "ram_gb": 1
+     },
+     "uptime_s": 1500
+    },
+    {
+     "id": "0b18e571-0004",
+     "name": "d4",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 10,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 21,
+      "infer_ms": 405,
+      "link": 9,
+      "ram_gb": 6
+     },
+     "uptime_s": 1444
+    },
+    {
+     "id": "304b37e8-0005",
+     "name": "d5",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 83,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 86,
+      "infer_ms": 1174,
+      "link": 22,
+      "still": false,
+      "ram_gb": 4,
+      "attended": true
+     },
+     "uptime_s": 97
+    }
+   ],
+   "leader_scores": [
+    467,
+    504,
+    618,
+    767,
+    347,
+    673
+   ],
+   "brain_scores": [
+    319,
+    214,
+    398,
+    484,
+    336,
+    307
+   ],
+   "eligible": [
+    false,
+    false,
+    true,
+    false,
+    false,
+    false
+   ],
+   "winner": "1330619a-0002",
+   "claim": {
+    "claimant": "0b18e571-0004",
+    "leader": "6b8bb748-0000",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "a1cdd76a-0000",
+     "name": "d0",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 49,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 91,
+      "infer_ms": 2710,
+      "link": 31,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 148
+    },
+    {
+     "id": "e201ec4e-0001",
+     "name": "d1",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 51,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 21,
+      "infer_ms": 2494,
+      "link": 71,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 843
+    },
+    {
+     "id": "f07cac60-0002",
+     "name": "d2",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 42,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 81,
+      "infer_ms": 1711,
+      "link": 76,
+      "ram_gb": 2
+     },
+     "uptime_s": 831
     },
     {
      "id": "f9c765c5-0003",
@@ -2949,39 +2664,99 @@
      "platform": "linux",
      "leader_eligible": true,
      "live": {
-      "battery": 99,
+      "battery": 92,
       "charging": false,
-      "thermal": "critical",
-      "load_pct": 33,
-      "infer_ms": 1609,
-      "link": 34,
-      "still": true
+      "thermal": "severe",
+      "load_pct": 14,
+      "infer_ms": 2466,
+      "link": 33,
+      "still": true,
+      "ram_gb": 2
      },
      "uptime_s": 822
+    },
+    {
+     "id": "39a6207a-0004",
+     "name": "d4",
+     "platform": "python",
+     "leader_eligible": false,
+     "live": {
+      "battery": 26,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 26,
+      "infer_ms": 531,
+      "link": 60,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 1290
+    },
+    {
+     "id": "68625fd5-0005",
+     "name": "d5",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 35,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 62,
+      "infer_ms": 2710,
+      "link": 22,
+      "still": true,
+      "ram_gb": 2
+     },
+     "uptime_s": 134
+    },
+    {
+     "id": "32eeb879-0006",
+     "name": "d6",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 79,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 71,
+      "infer_ms": 526,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 1082
     }
    ],
    "leader_scores": [
-    588,
-    400,
-    517,
-    781
+    292,
+    649,
+    821,
+    774,
+    535,
+    582,
+    779
    ],
    "brain_scores": [
-    486,
-    318,
-    520,
-    373
+    326,
+    443,
+    518,
+    395,
+    304,
+    474,
+    435
    ],
    "eligible": [
-    true,
     false,
     false,
-    true
+    false,
+    false,
+    false,
+    false,
+    false
    ],
-   "winner": "f9c765c5-0003",
+   "winner": "f07cac60-0002",
    "claim": {
-    "claimant": "c3eb15c2-0001",
-    "leader": null,
+    "claimant": "68625fd5-0005",
+    "leader": "a1cdd76a-0000",
     "leader_alive": true,
     "accept": false
    }
@@ -2989,91 +2764,73 @@
   {
    "candidates": [
     {
-     "id": "5be8a681-0000",
+     "id": "aa30b2be-0000",
      "name": "d0",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 36,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 64,
+      "infer_ms": 833,
+      "link": 11,
+      "still": true
+     },
+     "uptime_s": 260
+    },
+    {
+     "id": "3a019711-0001",
+     "name": "d1",
      "platform": "web",
      "leader_eligible": true,
      "live": {
-      "battery": 95,
-      "charging": true,
-      "thermal": "critical",
-      "load_pct": 69,
-      "infer_ms": 2815,
-      "link": 50,
+      "battery": 30,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 38,
+      "infer_ms": 2083,
+      "link": 34,
       "still": false
      },
-     "uptime_s": 542
+     "uptime_s": 665
     },
     {
-     "id": "be28c951-0001",
-     "name": "d1",
-     "platform": "python",
+     "id": "ce2602d7-0002",
+     "name": "d2",
+     "platform": "linux",
      "leader_eligible": true,
      "live": {
       "battery": 70,
       "charging": false,
       "thermal": "light",
-      "load_pct": 28,
-      "infer_ms": 575,
-      "link": 45,
+      "load_pct": 12,
+      "infer_ms": 277,
+      "link": 51,
       "still": true
      },
-     "uptime_s": 134
-    },
-    {
-     "id": "2d5140b8-0002",
-     "name": "d2",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 79,
-      "charging": true,
-      "thermal": "light",
-      "load_pct": 71,
-      "infer_ms": 526,
-      "still": false
-     },
-     "uptime_s": 65
-    },
-    {
-     "id": "8fcd2f02-0003",
-     "name": "d3",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 14,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 67,
-      "infer_ms": 702,
-      "link": 11,
-      "still": false
-     },
-     "uptime_s": 560
+     "uptime_s": 1092
     }
    ],
    "leader_scores": [
-    756,
-    507,
-    554,
-    280
+    334,
+    485,
+    735
    ],
    "brain_scores": [
-    345,
-    481,
-    525,
-    100
+    305,
+    310,
+    578
    ],
    "eligible": [
-    false,
     true,
     false,
-    false
+    true
    ],
-   "winner": "be28c951-0001",
+   "winner": "ce2602d7-0002",
    "claim": {
-    "claimant": "be28c951-0001",
-    "leader": "8fcd2f02-0003",
+    "claimant": "ce2602d7-0002",
+    "leader": "ce2602d7-0002",
     "leader_alive": false,
     "accept": true
    }
@@ -3081,205 +2838,119 @@
   {
    "candidates": [
     {
-     "id": "b99ae5f7-0000",
+     "id": "06eeb7b5-0000",
      "name": "d0",
-     "platform": "android",
+     "platform": "python",
      "leader_eligible": true,
      "live": {
-      "battery": 32,
-      "charging": true,
-      "thermal": "moderate",
-      "load_pct": 81,
-      "infer_ms": 739,
-      "still": true
-     },
-     "uptime_s": 1361
-    },
-    {
-     "id": "325083c1-0001",
-     "name": "d1",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 20,
-      "charging": true,
-      "thermal": "light",
-      "load_pct": 30,
-      "infer_ms": 2975,
-      "link": 11,
-      "still": true
-     },
-     "uptime_s": 464
-    },
-    {
-     "id": "4e2c0e03-0002",
-     "name": "d2",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 91,
+      "battery": 24,
       "charging": false,
-      "thermal": "moderate",
-      "load_pct": 70,
-      "infer_ms": 1661,
-      "still": false
-     },
-     "uptime_s": 1263
-    }
-   ],
-   "leader_scores": [
-    819,
-    717,
-    698
-   ],
-   "brain_scores": [
-    448,
-    464,
-    406
-   ],
-   "eligible": [
-    true,
-    false,
-    false
-   ],
-   "winner": "b99ae5f7-0000",
-   "claim": {
-    "claimant": "4e2c0e03-0002",
-    "leader": null,
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "b3b42e09-0000",
-     "name": "d0",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 69,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 71,
-      "infer_ms": 59,
-      "link": 54
-     },
-     "uptime_s": 710
-    },
-    {
-     "id": "2dbe96b4-0001",
-     "name": "d1",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 69,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 71,
-      "infer_ms": 59,
-      "link": 54
-     },
-     "uptime_s": 710
-    },
-    {
-     "id": "89724b5f-0002",
-     "name": "d2",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 18,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 49,
-      "infer_ms": 953,
-      "link": 21,
+      "thermal": "none",
+      "load_pct": 54,
+      "infer_ms": 1231,
       "still": false,
-      "attended": true
+      "ram_gb": 3
      },
-     "uptime_s": 461
-    }
-   ],
-   "leader_scores": [
-    628,
-    628,
-    631
-   ],
-   "brain_scores": [
-    775,
-    775,
-    158
-   ],
-   "eligible": [
-    false,
-    true,
-    false
-   ],
-   "winner": "2dbe96b4-0001",
-   "claim": {
-    "claimant": "b3b42e09-0000",
-    "leader": "2dbe96b4-0001",
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
+     "uptime_s": 938
+    },
     {
-     "id": "d5c60fe7-0000",
-     "name": "d0",
+     "id": "d22c1e37-0001",
+     "name": "d1",
      "platform": "android",
      "leader_eligible": false,
      "live": {
-      "battery": 13,
+      "battery": 97,
       "charging": true,
-      "thermal": "none",
-      "load_pct": 44,
-      "infer_ms": 932,
-      "link": 50,
-      "still": false,
-      "draining": true
+      "thermal": "moderate",
+      "load_pct": 19,
+      "infer_ms": 751,
+      "link": 78,
+      "still": true,
+      "ram_gb": 2
      },
-     "uptime_s": 31
+     "uptime_s": 896
+    }
+   ],
+   "leader_scores": [
+    480,
+    937
+   ],
+   "brain_scores": [
+    338,
+    537
+   ],
+   "eligible": [
+    true,
+    false
+   ],
+   "winner": "06eeb7b5-0000",
+   "claim": {
+    "claimant": "06eeb7b5-0000",
+    "leader": "d22c1e37-0001",
+    "leader_alive": false,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "64e0490c-0000",
+     "name": "d0",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 48,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 25,
+      "infer_ms": 1013,
+      "link": 62,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 244
     },
     {
-     "id": "83370185-0001",
+     "id": "9195118b-0001",
      "name": "d1",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 48,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 25,
+      "infer_ms": 1013,
+      "link": 62,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 244
+    },
+    {
+     "id": "28aa2da0-0002",
+     "name": "d2",
      "platform": "android",
      "leader_eligible": true,
      "live": {
-      "battery": 9,
+      "battery": 28,
       "charging": false,
       "thermal": "moderate",
-      "load_pct": 46,
-      "infer_ms": 1235,
-      "still": false
-     },
-     "uptime_s": 735
-    },
-    {
-     "id": "1876421d-0002",
-     "name": "d2",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 2,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 85,
-      "infer_ms": 2334,
-      "link": 6,
-      "still": true
+      "load_pct": 9,
+      "infer_ms": 609,
+      "link": 84,
+      "still": false,
+      "ram_gb": 4
      },
      "uptime_s": 536
     },
     {
-     "id": "ce9ec100-0003",
+     "id": "37bd6988-0003",
      "name": "d3",
-     "platform": "esp32",
+     "platform": "android",
      "leader_eligible": true,
      "live": {
-      "battery": 18,
+      "battery": 10,
       "charging": false,
       "thermal": "light",
       "load_pct": 47,
@@ -3287,569 +2958,148 @@
       "link": 80,
       "still": false
      },
-     "uptime_s": 970
+     "uptime_s": 1215
     },
     {
-     "id": "0f29ebd0-0004",
+     "id": "2e6cab1a-0004",
      "name": "d4",
      "platform": "android",
      "leader_eligible": true,
      "live": {
-      "battery": 3,
+      "battery": 23,
       "charging": false,
       "thermal": "none",
       "load_pct": 80,
       "infer_ms": 203,
       "link": 42,
-      "still": true
+      "still": true,
+      "ram_gb": 8
      },
-     "uptime_s": 521
-    }
-   ],
-   "leader_scores": [
-    556,
-    404,
-    277,
-    526,
-    354
-   ],
-   "brain_scores": [
-    548,
-    211,
-    37,
-    698,
-    408
-   ],
-   "eligible": [
-    false,
-    false,
-    false,
-    false,
-    false
-   ],
-   "winner": "83370185-0001",
-   "claim": {
-    "claimant": "0f29ebd0-0004",
-    "leader": "83370185-0001",
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "5eabf3cb-0000",
-     "name": "d0",
-     "platform": "android",
-     "leader_eligible": false,
-     "live": {
-      "battery": 98,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 69,
-      "infer_ms": 316,
-      "link": 94,
-      "still": true
-     },
-     "uptime_s": 128
-    }
-   ],
-   "leader_scores": [
-    662
-   ],
-   "brain_scores": [
-    616
-   ],
-   "eligible": [
-    false
-   ],
-   "winner": null,
-   "claim": {
-    "claimant": "5eabf3cb-0000",
-    "leader": "5eabf3cb-0000",
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "d2e4397a-0000",
-     "name": "d0",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 71,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 62,
-      "infer_ms": 1841,
-      "link": 27,
-      "still": true
-     },
-     "uptime_s": 1250
+     "uptime_s": 772
     },
     {
-     "id": "0247a2d8-0001",
-     "name": "d1",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 12,
-      "charging": true,
-      "thermal": "light",
-      "load_pct": 22,
-      "infer_ms": 1602,
-      "link": 49,
-      "still": false
-     },
-     "uptime_s": 1281
-    },
-    {
-     "id": "d8ffd388-0002",
-     "name": "d2",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 34,
-      "charging": true,
-      "thermal": "none",
-      "load_pct": 71,
-      "infer_ms": 611,
-      "link": 61,
-      "still": false
-     },
-     "uptime_s": 927
-    },
-    {
-     "id": "05f34ab3-0003",
-     "name": "d3",
-     "platform": "web",
-     "leader_eligible": true,
-     "live": {
-      "battery": 84,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 81,
-      "infer_ms": 1983,
-      "link": 51
-     },
-     "uptime_s": 1135
-    },
-    {
-     "id": "e79e8c71-0004",
-     "name": "d4",
-     "platform": "linux",
-     "leader_eligible": true,
-     "live": {
-      "battery": 83,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 89,
-      "infer_ms": 1926,
-      "link": 64,
-      "still": false
-     },
-     "uptime_s": 1002
-    }
-   ],
-   "leader_scores": [
-    640,
-    826,
-    801,
-    665,
-    679
-   ],
-   "brain_scores": [
-    339,
-    521,
-    555,
-    420,
-    332
-   ],
-   "eligible": [
-    true,
-    true,
-    true,
-    false,
-    true
-   ],
-   "winner": "0247a2d8-0001",
-   "claim": {
-    "claimant": "e79e8c71-0004",
-    "leader": "e79e8c71-0004",
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "96af4e32-0000",
-     "name": "d0",
-     "platform": "web",
-     "leader_eligible": false,
-     "live": {
-      "battery": 54,
-      "charging": true,
-      "thermal": "none",
-      "load_pct": 23,
-      "infer_ms": 64,
-      "link": 0,
-      "still": true
-     },
-     "uptime_s": 756
-    },
-    {
-     "id": "63317955-0001",
-     "name": "d1",
-     "platform": "python",
-     "leader_eligible": true,
-     "live": {
-      "battery": 14,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 2,
-      "infer_ms": 2781,
-      "link": 11,
-      "still": false
-     },
-     "uptime_s": 880
-    },
-    {
-     "id": "93ed66a5-0002",
-     "name": "d2",
-     "platform": "linux",
-     "leader_eligible": false,
-     "live": {
-      "battery": 7,
-      "charging": false,
-      "thermal": "severe",
-      "load_pct": 21,
-      "infer_ms": 1675,
-      "link": 65,
-      "still": false
-     },
-     "uptime_s": 405
-    },
-    {
-     "id": "6ee44c07-0003",
-     "name": "d3",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 66,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 24,
-      "infer_ms": 2203,
-      "link": 60,
-      "still": false
-     },
-     "uptime_s": 1144
-    },
-    {
-     "id": "6707e428-0004",
-     "name": "d4",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 79,
-      "charging": true,
-      "thermal": "light",
-      "load_pct": 1,
-      "infer_ms": 1730,
-      "link": 51,
-      "still": false
-     },
-     "uptime_s": 1219
-    },
-    {
-     "id": "909856c3-0005",
+     "id": "d3cc2b2d-0005",
      "name": "d5",
-     "platform": "esp32",
-     "leader_eligible": false,
+     "platform": "android",
+     "leader_eligible": true,
      "live": {
-      "battery": 13,
+      "battery": 33,
+      "charging": true,
+      "thermal": "critical",
+      "load_pct": 11,
+      "infer_ms": 2167,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 1216
+    },
+    {
+     "id": "954c3b7b-0006",
+     "name": "d6",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 33,
       "charging": false,
-      "thermal": "moderate",
-      "load_pct": 85,
-      "infer_ms": 2565,
-      "link": 28,
+      "thermal": "critical",
+      "load_pct": 47,
+      "infer_ms": 952,
       "still": false,
+      "ram_gb": 1,
       "attended": true
      },
-     "uptime_s": 1386
+     "uptime_s": 663
     }
    ],
    "leader_scores": [
-    777,
-    370,
-    359,
-    677,
-    851,
-    621
+    467,
+    467,
+    557,
+    463,
+    484,
+    889,
+    818
    ],
    "brain_scores": [
-    877,
-    153,
-    197,
-    469,
-    542,
-    133
+    416,
+    416,
+    385,
+    653,
+    466,
+    407,
+    227
    ],
    "eligible": [
     false,
     false,
     false,
     false,
+    true,
     false,
     false
    ],
-   "winner": "63317955-0001",
+   "winner": "2e6cab1a-0004",
    "claim": {
-    "claimant": "63317955-0001",
-    "leader": "93ed66a5-0002",
+    "claimant": "37bd6988-0003",
+    "leader": null,
     "leader_alive": true,
-    "accept": true
+    "accept": false
    }
   },
   {
    "candidates": [
     {
-     "id": "b9419152-0000",
+     "id": "63319a6e-0000",
      "name": "d0",
-     "platform": "esp32",
+     "platform": "linux",
      "leader_eligible": true,
      "live": {
-      "battery": 38,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 9,
-      "infer_ms": 2650,
-      "link": 46,
-      "still": true
-     },
-     "uptime_s": 1226
-    }
-   ],
-   "leader_scores": [
-    616
-   ],
-   "brain_scores": [
-    321
-   ],
-   "eligible": [
-    false
-   ],
-   "winner": null,
-   "claim": {
-    "claimant": "b9419152-0000",
-    "leader": "b9419152-0000",
-    "leader_alive": true,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "e9c6cbb8-0000",
-     "name": "d0",
-     "platform": "web",
-     "leader_eligible": false,
-     "live": {
-      "battery": 4,
-      "charging": false,
-      "thermal": "critical",
-      "load_pct": 35,
-      "infer_ms": 206,
-      "link": 48,
-      "still": true
-     },
-     "uptime_s": 421
-    },
-    {
-     "id": "d227a3bd-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": false,
-     "live": {
-      "battery": 34,
+      "battery": 2,
       "charging": true,
       "thermal": "critical",
-      "load_pct": 71,
-      "infer_ms": 1187,
-      "link": 31,
-      "still": true
-     },
-     "uptime_s": 657
-    }
-   ],
-   "leader_scores": [
-    386,
-    791
-   ],
-   "brain_scores": [
-    307,
-    343
-   ],
-   "eligible": [
-    false,
-    false
-   ],
-   "winner": null,
-   "claim": {
-    "claimant": "e9c6cbb8-0000",
-    "leader": "e9c6cbb8-0000",
-    "leader_alive": false,
-    "accept": false
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "1e17f338-0000",
-     "name": "d0",
-     "platform": "android",
-     "leader_eligible": false,
-     "live": {
-      "battery": 50,
-      "charging": true,
-      "thermal": "severe",
-      "load_pct": 18,
-      "infer_ms": 2379,
-      "link": 95,
+      "load_pct": 25,
+      "infer_ms": 953,
+      "link": 78,
       "still": true,
+      "ram_gb": 4,
       "draining": true
      },
-     "uptime_s": 873
+     "uptime_s": 1190
     },
     {
-     "id": "6f2a5a92-0001",
+     "id": "a75f7695-0001",
      "name": "d1",
-     "platform": "android",
-     "leader_eligible": false,
+     "platform": "linux",
+     "leader_eligible": true,
      "live": {
-      "battery": 19,
+      "battery": 20,
       "charging": false,
       "thermal": "critical",
-      "load_pct": 49,
-      "infer_ms": 2487,
-      "link": 11,
-      "still": false
+      "load_pct": 38,
+      "infer_ms": 2696,
+      "link": 80,
+      "still": true,
+      "ram_gb": 4,
+      "pinned": true
      },
-     "uptime_s": 198
-    },
-    {
-     "id": "4b98183a-0002",
-     "name": "d2",
-     "platform": "esp32",
-     "leader_eligible": true,
-     "live": {
-      "battery": 58,
-      "charging": false,
-      "thermal": "moderate",
-      "load_pct": 99,
-      "infer_ms": 1716,
-      "link": 82,
-      "still": false
-     },
-     "uptime_s": 1334
-    },
-    {
-     "id": "add0190b-0003",
-     "name": "d3",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 73,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 81,
-      "infer_ms": 2512,
-      "link": 61,
-      "still": true
-     },
-     "uptime_s": 655
+     "uptime_s": 592
     }
    ],
    "leader_scores": [
-    972,
-    214,
-    618,
-    696
+    931,
+    2567
    ],
    "brain_scores": [
-    473,
-    125,
-    326,
-    398
-   ],
-   "eligible": [
-    false,
-    false,
-    false,
-    true
-   ],
-   "winner": "add0190b-0003",
-   "claim": {
-    "claimant": "add0190b-0003",
-    "leader": "1e17f338-0000",
-    "leader_alive": true,
-    "accept": true
-   }
-  },
-  {
-   "candidates": [
-    {
-     "id": "0c860f3e-0000",
-     "name": "d0",
-     "platform": "linux",
-     "leader_eligible": false,
-     "live": {
-      "battery": 15,
-      "charging": false,
-      "thermal": "none",
-      "load_pct": 88,
-      "infer_ms": 2095,
-      "link": 57,
-      "still": true
-     },
-     "uptime_s": 202
-    },
-    {
-     "id": "11ba6714-0001",
-     "name": "d1",
-     "platform": "android",
-     "leader_eligible": true,
-     "live": {
-      "battery": 14,
-      "charging": false,
-      "thermal": "light",
-      "load_pct": 32,
-      "infer_ms": 724,
-      "link": 73,
-      "still": false,
-      "attended": true
-     },
-     "uptime_s": 884
-    }
-   ],
-   "leader_scores": [
-    303,
-    764
-   ],
-   "brain_scores": [
-    275,
-    316
+    444,
+    206
    ],
    "eligible": [
     false,
     false
    ],
-   "winner": "11ba6714-0001",
+   "winner": "a75f7695-0001",
    "claim": {
-    "claimant": "11ba6714-0001",
+    "claimant": "a75f7695-0001",
     "leader": null,
     "leader_alive": false,
     "accept": true
@@ -3858,54 +3108,2655 @@
   {
    "candidates": [
     {
-     "id": "bb7f0e0a-0000",
+     "id": "700604f5-0000",
+     "name": "d0",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 81,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 92,
+      "infer_ms": 416,
+      "link": 2,
+      "still": false,
+      "ram_gb": 4
+     },
+     "uptime_s": 1205
+    },
+    {
+     "id": "3148508f-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 23,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 93,
+      "infer_ms": 710,
+      "link": 62,
+      "still": false,
+      "ram_gb": 4
+     },
+     "uptime_s": 12
+    }
+   ],
+   "leader_scores": [
+    545,
+    211
+   ],
+   "brain_scores": [
+    428,
+    182
+   ],
+   "eligible": [
+    false,
+    false
+   ],
+   "winner": "3148508f-0001",
+   "claim": {
+    "claimant": "700604f5-0000",
+    "leader": null,
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "6d980799-0000",
+     "name": "d0",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 44,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 47,
+      "infer_ms": 479,
+      "link": 22,
+      "still": false,
+      "ram_gb": 4
+     },
+     "uptime_s": 793
+    },
+    {
+     "id": "93ed66a5-0001",
+     "name": "d1",
+     "platform": "linux",
+     "leader_eligible": false,
+     "live": {
+      "battery": 58,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 7,
+      "infer_ms": 1849,
+      "link": 76,
+      "still": true,
+      "ram_gb": 4
+     },
+     "uptime_s": 405
+    },
+    {
+     "id": "1603dc98-0002",
+     "name": "d2",
+     "platform": "linux",
+     "leader_eligible": false,
+     "live": {
+      "battery": 66,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 24,
+      "infer_ms": 2203,
+      "link": 60,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 426
+    }
+   ],
+   "leader_scores": [
+    501,
+    648,
+    602
+   ],
+   "brain_scores": [
+    388,
+    365,
+    469
+   ],
+   "eligible": [
+    false,
+    false,
+    false
+   ],
+   "winner": null,
+   "claim": {
+    "claimant": "1603dc98-0002",
+    "leader": "93ed66a5-0001",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "9f132317-0000",
      "name": "d0",
      "platform": "android",
      "leader_eligible": true,
      "live": {
-      "battery": 19,
+      "battery": 98,
       "charging": true,
-      "thermal": "severe",
-      "load_pct": 69,
-      "infer_ms": 1855,
-      "link": 13,
-      "still": true
+      "thermal": "moderate",
+      "load_pct": 55,
+      "infer_ms": 2009,
+      "link": 51,
+      "still": false,
+      "ram_gb": 8
      },
-     "uptime_s": 1294
+     "uptime_s": 1191
     },
     {
-     "id": "96d903cd-0001",
+     "id": "411336f8-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 35,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 42,
+      "infer_ms": 2793,
+      "link": 20,
+      "still": true
+     },
+     "uptime_s": 1315
+    },
+    {
+     "id": "3bbaf897-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 46,
+      "charging": true,
+      "thermal": "moderate",
+      "load_pct": 35,
+      "infer_ms": 2183,
+      "link": 97,
+      "still": false
+     },
+     "uptime_s": 314
+    },
+    {
+     "id": "fb04725c-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 4,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 35,
+      "infer_ms": 206,
+      "link": 48,
+      "still": true,
+      "attended": true
+     },
+     "uptime_s": 297
+    }
+   ],
+   "leader_scores": [
+    797,
+    520,
+    784,
+    611
+   ],
+   "brain_scores": [
+    440,
+    179,
+    505,
+    307
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "9f132317-0000",
+   "claim": {
+    "claimant": "fb04725c-0003",
+    "leader": null,
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "6450436e-0000",
+     "name": "d0",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 36,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 46,
+      "infer_ms": 1132,
+      "link": 42,
+      "still": false,
+      "ram_gb": 4
+     },
+     "uptime_s": 297
+    },
+    {
+     "id": "9e650bfa-0001",
+     "name": "d1",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 36,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 46,
+      "infer_ms": 1132,
+      "link": 42,
+      "still": false,
+      "ram_gb": 4
+     },
+     "uptime_s": 297
+    },
+    {
+     "id": "dae10a91-0002",
+     "name": "d2",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 97,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 83,
+      "infer_ms": 83,
+      "link": 98,
+      "ram_gb": 3
+     },
+     "uptime_s": 1113
+    },
+    {
+     "id": "785ef0e7-0003",
+     "name": "d3",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 70,
+      "charging": true,
+      "thermal": "moderate",
+      "load_pct": 66,
+      "infer_ms": 1625,
+      "link": 83,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 679
+    },
+    {
+     "id": "b04c567b-0004",
+     "name": "d4",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 45,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 62,
+      "infer_ms": 354,
+      "link": 45,
+      "still": true,
+      "ram_gb": 1
+     },
+     "uptime_s": 154
+    },
+    {
+     "id": "3efa0ac7-0005",
+     "name": "d5",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 94,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 64,
+      "infer_ms": 985,
+      "link": 12,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 141
+    },
+    {
+     "id": "384d20c6-0006",
+     "name": "d6",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 41,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 58,
+      "infer_ms": 1710,
+      "link": 50,
+      "still": false
+     },
+     "uptime_s": 1117
+    }
+   ],
+   "leader_scores": [
+    638,
+    638,
+    802,
+    850,
+    385,
+    439,
+    792
+   ],
+   "brain_scores": [
+    411,
+    411,
+    907,
+    466,
+    383,
+    473,
+    395
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "winner": "3efa0ac7-0005",
+   "claim": {
+    "claimant": "785ef0e7-0003",
+    "leader": "9e650bfa-0001",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "a019a416-0000",
+     "name": "d0",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 43,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 34,
+      "infer_ms": 1779,
+      "link": 80,
+      "still": true
+     },
+     "uptime_s": 1321
+    },
+    {
+     "id": "743f2384-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 94,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 75,
+      "infer_ms": 1025,
+      "link": 78,
+      "still": true,
+      "ram_gb": 8
+     },
+     "uptime_s": 1073
+    },
+    {
+     "id": "6dec4ada-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 47,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 51,
+      "infer_ms": 1103,
+      "link": 54,
+      "still": true,
+      "ram_gb": 4
+     },
+     "uptime_s": 505
+    },
+    {
+     "id": "1d8a15bb-0003",
+     "name": "d3",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 76,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 27,
+      "infer_ms": 203,
+      "link": 0,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 281
+    },
+    {
+     "id": "61253d1c-0004",
+     "name": "d4",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 3,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 72,
+      "infer_ms": 46,
+      "link": 77,
+      "still": false
+     },
+     "uptime_s": 1398
+    },
+    {
+     "id": "a74141f2-0005",
+     "name": "d5",
+     "platform": "web",
+     "leader_eligible": false,
+     "live": {
+      "battery": 49,
+      "charging": true,
+      "thermal": "moderate",
+      "load_pct": 49,
+      "infer_ms": 1738,
+      "link": 96,
+      "still": true
+     },
+     "uptime_s": 1027
+    },
+    {
+     "id": "a6b42735-0006",
+     "name": "d6",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 55,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 11,
+      "infer_ms": 900,
+      "link": 92,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 1056
+    }
+   ],
+   "leader_scores": [
+    676,
+    881,
+    807,
+    489,
+    832,
+    943,
+    715
+   ],
+   "brain_scores": [
+    425,
+    541,
+    539,
+    459,
+    785,
+    494,
+    392
+   ],
+   "eligible": [
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "743f2384-0001",
+   "claim": {
+    "claimant": "6dec4ada-0002",
+    "leader": "6dec4ada-0002",
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "17a34db3-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 86,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 45,
+      "infer_ms": 1238,
+      "link": 22,
+      "still": true,
+      "draining": true
+     },
+     "uptime_s": 810
+    },
+    {
+     "id": "865feca1-0001",
      "name": "d1",
      "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 44,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 40,
+      "infer_ms": 1840,
+      "link": 77,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 823
+    },
+    {
+     "id": "d201c070-0002",
+     "name": "d2",
+     "platform": "android",
      "leader_eligible": true,
      "live": {
       "battery": 2,
       "charging": true,
       "thermal": "severe",
-      "load_pct": 2,
-      "infer_ms": 1101,
-      "link": 82
+      "load_pct": 66,
+      "infer_ms": 1634,
+      "link": 42,
+      "still": false,
+      "ram_gb": 3
      },
-     "uptime_s": 701
+     "uptime_s": 809
+    },
+    {
+     "id": "d26c55f5-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 57,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 30,
+      "infer_ms": 141,
+      "link": 45,
+      "still": false
+     },
+     "uptime_s": 200
+    },
+    {
+     "id": "f5138d32-0004",
+     "name": "d4",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 17,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 72,
+      "infer_ms": 422,
+      "link": 70,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 1190
+    },
+    {
+     "id": "b174ef10-0005",
+     "name": "d5",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 54,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 32,
+      "infer_ms": 713,
+      "link": 1,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 1258
     }
    ],
    "leader_scores": [
-    757,
-    912
+    799,
+    668,
+    768,
+    434,
+    527,
+    509
    ],
    "brain_scores": [
-    345,
-    496
+    389,
+    298,
+    380,
+    661,
+    309,
+    410
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    true,
+    false,
+    true
+   ],
+   "winner": "b174ef10-0005",
+   "claim": {
+    "claimant": "f5138d32-0004",
+    "leader": "d26c55f5-0003",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "ebb6441a-0000",
+     "name": "d0",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 18,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 51,
+      "infer_ms": 46,
+      "link": 63,
+      "ram_gb": 2
+     },
+     "uptime_s": 1201
+    },
+    {
+     "id": "642ca388-0001",
+     "name": "d1",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 9,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 25,
+      "infer_ms": 1740,
+      "link": 56,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 852
+    },
+    {
+     "id": "42f3e219-0002",
+     "name": "d2",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 17,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 26,
+      "infer_ms": 1732,
+      "link": 2,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 1451
+    },
+    {
+     "id": "8c781d6a-0003",
+     "name": "d3",
+     "platform": "esp32",
+     "leader_eligible": false,
+     "live": {
+      "battery": 16,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 12,
+      "infer_ms": 1627,
+      "link": 86,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 337
+    },
+    {
+     "id": "fabb0e75-0004",
+     "name": "d4",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 4,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 86,
+      "infer_ms": 800,
+      "link": 51,
+      "still": true,
+      "ram_gb": 2,
+      "attended": true
+     },
+     "uptime_s": 632
+    }
+   ],
+   "leader_scores": [
+    488,
+    437,
+    387,
+    441,
+    716
+   ],
+   "brain_scores": [
+    707,
+    183,
+    171,
+    268,
+    145
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "fabb0e75-0004",
+   "claim": {
+    "claimant": "642ca388-0001",
+    "leader": "ebb6441a-0000",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "dc3681fd-0000",
+     "name": "d0",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 94,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 3,
+      "infer_ms": 822,
+      "link": 23,
+      "still": false,
+      "ram_gb": 6
+     },
+     "uptime_s": 918
+    }
+   ],
+   "leader_scores": [
+    722
+   ],
+   "brain_scores": [
+    478
+   ],
+   "eligible": [
+    false
+   ],
+   "winner": null,
+   "claim": {
+    "claimant": "dc3681fd-0000",
+    "leader": null,
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "3d0a517e-0000",
+     "name": "d0",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 54,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 31,
+      "infer_ms": 233,
+      "link": 97,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 334
+    },
+    {
+     "id": "52c0a72a-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 54,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 31,
+      "infer_ms": 233,
+      "link": 97,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 334
+    },
+    {
+     "id": "d774f826-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 50,
+      "charging": true,
+      "thermal": "critical",
+      "load_pct": 41,
+      "infer_ms": 892,
+      "link": 19,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 492
+    },
+    {
+     "id": "d2481b31-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 35,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 10,
+      "infer_ms": 1489,
+      "link": 90,
+      "still": true,
+      "ram_gb": 8
+     },
+     "uptime_s": 482
+    },
+    {
+     "id": "a6cc6555-0004",
+     "name": "d4",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 72,
+      "charging": true,
+      "thermal": "moderate",
+      "load_pct": 90,
+      "infer_ms": 548,
+      "link": 16,
+      "still": false,
+      "ram_gb": 2,
+      "pinned": true
+     },
+     "uptime_s": 385
+    },
+    {
+     "id": "f565f424-0005",
+     "name": "d5",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 19,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 65,
+      "infer_ms": 2139,
+      "link": 70,
+      "still": true,
+      "ram_gb": 4
+     },
+     "uptime_s": 1046
+    },
+    {
+     "id": "399e049d-0006",
+     "name": "d6",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 6,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 29,
+      "infer_ms": 1498,
+      "link": 34,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 278
+    }
+   ],
+   "leader_scores": [
+    838,
+    838,
+    697,
+    642,
+    2592,
+    875,
+    289
+   ],
+   "brain_scores": [
+    737,
+    737,
+    372,
+    324,
+    423,
+    523,
+    161
+   ],
+   "eligible": [
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "3d0a517e-0000",
+   "claim": {
+    "claimant": "3d0a517e-0000",
+    "leader": "f565f424-0005",
+    "leader_alive": false,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "c29b5e5e-0000",
+     "name": "d0",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 61,
+      "charging": true,
+      "thermal": "light",
+      "load_pct": 58,
+      "infer_ms": 726,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 1032
+    },
+    {
+     "id": "cd6f1829-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 44,
+      "charging": true,
+      "thermal": "moderate",
+      "load_pct": 80,
+      "infer_ms": 212,
+      "link": 4,
+      "ram_gb": 1
+     },
+     "uptime_s": 912
+    }
+   ],
+   "leader_scores": [
+    792,
+    678
+   ],
+   "brain_scores": [
+    516,
+    537
    ],
    "eligible": [
     true,
     false
    ],
-   "winner": "bb7f0e0a-0000",
+   "winner": "c29b5e5e-0000",
    "claim": {
-    "claimant": "bb7f0e0a-0000",
-    "leader": "bb7f0e0a-0000",
+    "claimant": "cd6f1829-0001",
+    "leader": "c29b5e5e-0000",
     "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "7e2eb2ce-0000",
+     "name": "d0",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 13,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 97,
+      "infer_ms": 2676,
+      "link": 82,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 548
+    },
+    {
+     "id": "0d674124-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 1,
+      "charging": true,
+      "thermal": "moderate",
+      "load_pct": 54,
+      "infer_ms": 2996,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 60
+    },
+    {
+     "id": "84d7beb2-0002",
+     "name": "d2",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 86,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 83,
+      "infer_ms": 105,
+      "still": false,
+      "attended": true
+     },
+     "uptime_s": 1213
+    }
+   ],
+   "leader_scores": [
+    442,
+    621,
+    968
+   ],
+   "brain_scores": [
+    174,
+    434,
+    692
+   ],
+   "eligible": [
+    false,
+    false,
+    false
+   ],
+   "winner": "84d7beb2-0002",
+   "claim": {
+    "claimant": "84d7beb2-0002",
+    "leader": "7e2eb2ce-0000",
+    "leader_alive": false,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "c1d74e79-0000",
+     "name": "d0",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 85,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 10,
+      "infer_ms": 2414,
+      "link": 41,
+      "still": false,
+      "ram_gb": 3,
+      "draining": true
+     },
+     "uptime_s": 350
+    }
+   ],
+   "leader_scores": [
+    697
+   ],
+   "brain_scores": [
+    427
+   ],
+   "eligible": [
+    false
+   ],
+   "winner": "c1d74e79-0000",
+   "claim": {
+    "claimant": "c1d74e79-0000",
+    "leader": null,
+    "leader_alive": true,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "d0580a67-0000",
+     "name": "d0",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 67,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 80,
+      "infer_ms": 867,
+      "link": 80,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 577
+    },
+    {
+     "id": "c9aa03ef-0001",
+     "name": "d1",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 99,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 19,
+      "infer_ms": 2456,
+      "link": 67,
+      "still": true,
+      "ram_gb": 4
+     },
+     "uptime_s": 107
+    },
+    {
+     "id": "0fa968bc-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 33,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 81,
+      "infer_ms": 579,
+      "link": 86,
+      "still": false,
+      "ram_gb": 4
+     },
+     "uptime_s": 806
+    },
+    {
+     "id": "d46b0272-0003",
+     "name": "d3",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 47,
+      "charging": true,
+      "thermal": "light",
+      "load_pct": 69,
+      "infer_ms": 2571,
+      "link": 9,
+      "still": false,
+      "ram_gb": 6
+     },
+     "uptime_s": 575
+    },
+    {
+     "id": "fac88446-0004",
+     "name": "d4",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 83,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 95,
+      "infer_ms": 1298,
+      "link": 97,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 278
+    }
+   ],
+   "leader_scores": [
+    639,
+    636,
+    556,
+    674,
+    639
+   ],
+   "brain_scores": [
+    433,
+    411,
+    406,
+    425,
+    370
+   ],
+   "eligible": [
+    true,
+    false,
+    true,
+    false,
+    false
+   ],
+   "winner": "d0580a67-0000",
+   "claim": {
+    "claimant": "fac88446-0004",
+    "leader": "d0580a67-0000",
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "3d0ddbcb-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 1,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 19,
+      "infer_ms": 1943,
+      "link": 34,
+      "still": true
+     },
+     "uptime_s": 1365
+    },
+    {
+     "id": "485f3445-0001",
+     "name": "d1",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 2,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 19,
+      "infer_ms": 1943,
+      "link": 34,
+      "still": true
+     },
+     "uptime_s": 1365
+    },
+    {
+     "id": "68a7a61e-0002",
+     "name": "d2",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 4,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 72,
+      "infer_ms": 774,
+      "link": 41,
+      "still": false,
+      "ram_gb": 6
+     },
+     "uptime_s": 983
+    }
+   ],
+   "leader_scores": [
+    449,
+    449,
+    360
+   ],
+   "brain_scores": [
+    210,
+    210,
+    150
+   ],
+   "eligible": [
+    false,
+    false,
+    false
+   ],
+   "winner": "3d0ddbcb-0000",
+   "claim": {
+    "claimant": "3d0ddbcb-0000",
+    "leader": "68a7a61e-0002",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "8914eb36-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 70,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 10,
+      "infer_ms": 1953,
+      "link": 74,
+      "still": true,
+      "ram_gb": 2,
+      "attended": true
+     },
+     "uptime_s": 1411
+    }
+   ],
+   "leader_scores": [
+    1083
+   ],
+   "brain_scores": [
+    389
+   ],
+   "eligible": [
+    false
+   ],
+   "winner": null,
+   "claim": {
+    "claimant": "8914eb36-0000",
+    "leader": null,
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "77fb4477-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 21,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 20,
+      "infer_ms": 1827,
+      "ram_gb": 1
+     },
+     "uptime_s": 281
+    },
+    {
+     "id": "4f73199e-0001",
+     "name": "d1",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 6,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 39,
+      "infer_ms": 2044,
+      "link": 98,
+      "still": true
+     },
+     "uptime_s": 758
+    },
+    {
+     "id": "50fceb22-0002",
+     "name": "d2",
+     "platform": "esp32",
+     "leader_eligible": false,
+     "live": {
+      "battery": 33,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 42,
+      "infer_ms": 1371,
+      "link": 53,
+      "ram_gb": 6
+     },
+     "uptime_s": 160
+    },
+    {
+     "id": "371d00b7-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 28,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 94,
+      "infer_ms": 2990,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 340
+    },
+    {
+     "id": "ca96d143-0004",
+     "name": "d4",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 24,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 40,
+      "infer_ms": 615,
+      "link": 64,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 395
+    }
+   ],
+   "leader_scores": [
+    353,
+    557,
+    329,
+    379,
+    422
+   ],
+   "brain_scores": [
+    234,
+    298,
+    297,
+    289,
+    398
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "winner": "371d00b7-0003",
+   "claim": {
+    "claimant": "50fceb22-0002",
+    "leader": "50fceb22-0002",
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "3dca4f0e-0000",
+     "name": "d0",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 5,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 42,
+      "infer_ms": 146,
+      "link": 6,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 568
+    }
+   ],
+   "leader_scores": [
+    295
+   ],
+   "brain_scores": [
+    412
+   ],
+   "eligible": [
+    false
+   ],
+   "winner": null,
+   "claim": {
+    "claimant": "3dca4f0e-0000",
+    "leader": "3dca4f0e-0000",
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "2c51ebcd-0000",
+     "name": "d0",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 56,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 97,
+      "infer_ms": 2686,
+      "link": 99,
+      "still": false,
+      "pinned": true,
+      "ram_gb": 2,
+      "draining": true
+     },
+     "uptime_s": 1101
+    }
+   ],
+   "leader_scores": [
+    2851
+   ],
+   "brain_scores": [
+    396
+   ],
+   "eligible": [
+    false
+   ],
+   "winner": null,
+   "claim": {
+    "claimant": "2c51ebcd-0000",
+    "leader": null,
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "4ebc0774-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 64,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 38,
+      "infer_ms": 671,
+      "link": 56,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 728
+    },
+    {
+     "id": "139022f8-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 64,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 38,
+      "infer_ms": 671,
+      "link": 56,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 728
+    },
+    {
+     "id": "ece9297c-0002",
+     "name": "d2",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 82,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 76,
+      "infer_ms": 1125,
+      "link": 44,
+      "still": true,
+      "ram_gb": 1
+     },
+     "uptime_s": 1349
+    },
+    {
+     "id": "9bc9845d-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 66,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 69,
+      "infer_ms": 1102,
+      "link": 100,
+      "still": false,
+      "ram_gb": 1
+     },
+     "uptime_s": 220
+    },
+    {
+     "id": "2121c135-0004",
+     "name": "d4",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 12,
+      "charging": true,
+      "thermal": "light",
+      "load_pct": 98,
+      "infer_ms": 1019,
+      "link": 10,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 1107
+    },
+    {
+     "id": "18abe37d-0005",
+     "name": "d5",
+     "platform": "esp32",
+     "leader_eligible": false,
+     "live": {
+      "battery": 82,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 13,
+      "infer_ms": 1496,
+      "ram_gb": 4
+     },
+     "uptime_s": 855
+    },
+    {
+     "id": "5899c120-0006",
+     "name": "d6",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 27,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 1,
+      "infer_ms": 642,
+      "link": 53,
+      "still": true,
+      "ram_gb": 3,
+      "attended": true
+     },
+     "uptime_s": 129
+    }
+   ],
+   "leader_scores": [
+    698,
+    698,
+    699,
+    537,
+    722,
+    724,
+    699
+   ],
+   "brain_scores": [
+    337,
+    337,
+    428,
+    452,
+    421,
+    488,
+    401
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false,
+    true,
+    false,
+    true
+   ],
+   "winner": "2121c135-0004",
+   "claim": {
+    "claimant": "18abe37d-0005",
+    "leader": "ece9297c-0002",
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "6689bf31-0000",
+     "name": "d0",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 5,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 60,
+      "infer_ms": 137,
+      "link": 53,
+      "ram_gb": 3
+     },
+     "uptime_s": 30
+    },
+    {
+     "id": "a9353846-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 61,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 88,
+      "infer_ms": 1894,
+      "link": 23,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 811
+    },
+    {
+     "id": "89461c61-0002",
+     "name": "d2",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 69,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 67,
+      "infer_ms": 2881,
+      "link": 14,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 1211
+    }
+   ],
+   "leader_scores": [
+    146,
+    521,
+    552
+   ],
+   "brain_scores": [
+    534,
+    208,
+    383
+   ],
+   "eligible": [
+    false,
+    false,
+    true
+   ],
+   "winner": "89461c61-0002",
+   "claim": {
+    "claimant": "6689bf31-0000",
+    "leader": "6689bf31-0000",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "e9296b82-0000",
+     "name": "d0",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 18,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 62,
+      "infer_ms": 1732,
+      "link": 42,
+      "still": true
+     },
+     "uptime_s": 608
+    },
+    {
+     "id": "1a581e0a-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 19,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 15,
+      "infer_ms": 2210,
+      "link": 39,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 1122
+    },
+    {
+     "id": "60b6e8f1-0002",
+     "name": "d2",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 7,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 24,
+      "infer_ms": 2066,
+      "link": 82,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 231
+    },
+    {
+     "id": "3afb242a-0003",
+     "name": "d3",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 16,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 29,
+      "infer_ms": 1972,
+      "link": 90,
+      "ram_gb": 3
+     },
+     "uptime_s": 1361
+    },
+    {
+     "id": "ba2dce1c-0004",
+     "name": "d4",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 18,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 30,
+      "infer_ms": 600,
+      "link": 70,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 308
+    },
+    {
+     "id": "3ea5d6e1-0005",
+     "name": "d5",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 3,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 8,
+      "infer_ms": 1210,
+      "link": 94,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 1473
+    }
+   ],
+   "leader_scores": [
+    485,
+    479,
+    315,
+    557,
+    398,
+    530
+   ],
+   "brain_scores": [
+    267,
+    309,
+    207,
+    341,
+    401,
+    338
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "3ea5d6e1-0005",
+   "claim": {
+    "claimant": "e9296b82-0000",
+    "leader": null,
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "80b3068e-0000",
+     "name": "d0",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 2,
+      "charging": true,
+      "thermal": "critical",
+      "load_pct": 39,
+      "infer_ms": 483,
+      "link": 99,
+      "ram_gb": 3
+     },
+     "uptime_s": 110
+    },
+    {
+     "id": "5de70910-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 81,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 67,
+      "infer_ms": 1293,
+      "link": 65,
+      "still": false,
+      "ram_gb": 4
+     },
+     "uptime_s": 135
+    },
+    {
+     "id": "fc7157e2-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 61,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 13,
+      "infer_ms": 845,
+      "link": 71,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 386
+    },
+    {
+     "id": "2ca39d0f-0003",
+     "name": "d3",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 51,
+      "charging": true,
+      "thermal": "critical",
+      "load_pct": 34,
+      "infer_ms": 2135,
+      "link": 44,
+      "still": true,
+      "ram_gb": 1
+     },
+     "uptime_s": 1089
+    }
+   ],
+   "leader_scores": [
+    684,
+    496,
+    592,
+    854
+   ],
+   "brain_scores": [
+    492,
+    361,
+    432,
+    378
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "2ca39d0f-0003",
+   "claim": {
+    "claimant": "80b3068e-0000",
+    "leader": "5de70910-0001",
+    "leader_alive": true,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "d10d055b-0000",
+     "name": "d0",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 27,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 0,
+      "infer_ms": 211,
+      "link": 66,
+      "still": false,
+      "ram_gb": 8,
+      "attended": true
+     },
+     "uptime_s": 1138
+    }
+   ],
+   "leader_scores": [
+    876
+   ],
+   "brain_scores": [
+    542
+   ],
+   "eligible": [
+    true
+   ],
+   "winner": "d10d055b-0000",
+   "claim": {
+    "claimant": "d10d055b-0000",
+    "leader": null,
+    "leader_alive": true,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "f0280aaa-0000",
+     "name": "d0",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 42,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 34,
+      "infer_ms": 22,
+      "link": 56,
+      "still": false,
+      "ram_gb": 2,
+      "draining": true
+     },
+     "uptime_s": 471
+    },
+    {
+     "id": "9aef12fd-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 42,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 34,
+      "infer_ms": 22,
+      "link": 56,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 471
+    },
+    {
+     "id": "eea2e82a-0002",
+     "name": "d2",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 91,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 48,
+      "infer_ms": 1341,
+      "link": 7,
+      "still": false
+     },
+     "uptime_s": 331
+    },
+    {
+     "id": "ba88bb35-0003",
+     "name": "d3",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 21,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 66,
+      "infer_ms": 1080,
+      "link": 92,
+      "still": false,
+      "ram_gb": 1
+     },
+     "uptime_s": 913
+    }
+   ],
+   "leader_scores": [
+    753,
+    500,
+    509,
+    541
+   ],
+   "brain_scores": [
+    922,
+    777,
+    436,
+    335
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "9aef12fd-0001",
+   "claim": {
+    "claimant": "eea2e82a-0002",
+    "leader": "eea2e82a-0002",
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "34a2f46f-0000",
+     "name": "d0",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 28,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 20,
+      "infer_ms": 253,
+      "link": 0,
+      "still": true,
+      "ram_gb": 8
+     },
+     "uptime_s": 158
+    },
+    {
+     "id": "d9db4ad6-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 33,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 1,
+      "infer_ms": 2813,
+      "link": 4,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 805
+    },
+    {
+     "id": "ffd215c6-0002",
+     "name": "d2",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 82,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 2,
+      "infer_ms": 531,
+      "link": 96,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 488
+    },
+    {
+     "id": "d240b844-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 27,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 80,
+      "infer_ms": 467,
+      "link": 21,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 886
+    },
+    {
+     "id": "54ba61bc-0004",
+     "name": "d4",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 62,
+      "charging": false,
+      "thermal": "severe",
+      "load_pct": 98,
+      "infer_ms": 766,
+      "link": 43,
+      "still": true,
+      "ram_gb": 2
+     },
+     "uptime_s": 494
+    },
+    {
+     "id": "9131e18d-0005",
+     "name": "d5",
+     "platform": "esp32",
+     "leader_eligible": false,
+     "live": {
+      "battery": 41,
+      "charging": false,
+      "thermal": "none",
+      "load_pct": 51,
+      "infer_ms": 2018,
+      "link": 23,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 1027
+    }
+   ],
+   "leader_scores": [
+    278,
+    472,
+    777,
+    456,
+    555,
+    488
+   ],
+   "brain_scores": [
+    338,
+    349,
+    549,
+    269,
+    282,
+    344
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "winner": "ffd215c6-0002",
+   "claim": {
+    "claimant": "d9db4ad6-0001",
+    "leader": "54ba61bc-0004",
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "2eb4c5e9-0000",
+     "name": "d0",
+     "platform": "esp32",
+     "leader_eligible": true,
+     "live": {
+      "battery": 74,
+      "charging": true,
+      "thermal": "none",
+      "load_pct": 22,
+      "infer_ms": 208,
+      "link": 85,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 1447
+    },
+    {
+     "id": "b20cef20-0001",
+     "name": "d1",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 31,
+      "charging": true,
+      "thermal": "moderate",
+      "load_pct": 12,
+      "infer_ms": 1913,
+      "link": 35,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 914
+    },
+    {
+     "id": "90764620-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 87,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 36,
+      "infer_ms": 1196,
+      "link": 21,
+      "still": true
+     },
+     "uptime_s": 1123
+    },
+    {
+     "id": "8a62330d-0003",
+     "name": "d3",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 100,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 4,
+      "infer_ms": 1324,
+      "link": 16,
+      "still": false,
+      "ram_gb": 6
+     },
+     "uptime_s": 1173
+    },
+    {
+     "id": "45da28c7-0004",
+     "name": "d4",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 50,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 27,
+      "infer_ms": 2509,
+      "link": 27,
+      "still": true,
+      "ram_gb": 8
+     },
+     "uptime_s": 182
+    },
+    {
+     "id": "08d2642e-0005",
+     "name": "d5",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 57,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 32,
+      "infer_ms": 2976,
+      "link": 95,
+      "still": false,
+      "ram_gb": 6
+     },
+     "uptime_s": 1323
+    }
+   ],
+   "leader_scores": [
+    898,
+    858,
+    710,
+    728,
+    427,
+    707
+   ],
+   "brain_scores": [
+    755,
+    468,
+    455,
+    467,
+    315,
+    438
+   ],
+   "eligible": [
+    false,
+    false,
+    true,
+    false,
+    false,
+    true
+   ],
+   "winner": "90764620-0002",
+   "claim": {
+    "claimant": "08d2642e-0005",
+    "leader": "08d2642e-0005",
+    "leader_alive": true,
+    "accept": true
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "d68cbecf-0000",
+     "name": "d0",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 7,
+      "charging": true,
+      "thermal": "moderate",
+      "load_pct": 0,
+      "infer_ms": 446,
+      "link": 11,
+      "still": true,
+      "ram_gb": 3
+     },
+     "uptime_s": 1360
+    },
+    {
+     "id": "07e81608-0001",
+     "name": "d1",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 9,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 52,
+      "infer_ms": 2495,
+      "link": 80,
+      "still": true,
+      "ram_gb": 8,
+      "pinned": true
+     },
+     "uptime_s": 712
+    },
+    {
+     "id": "414ed1dc-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": false,
+     "live": {
+      "battery": 48,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 42,
+      "infer_ms": 1758,
+      "link": 20,
+      "still": false,
+      "ram_gb": 8
+     },
+     "uptime_s": 723
+    },
+    {
+     "id": "1924924e-0003",
+     "name": "d3",
+     "platform": "linux",
+     "leader_eligible": true,
+     "live": {
+      "battery": 12,
+      "charging": true,
+      "thermal": "light",
+      "load_pct": 79,
+      "infer_ms": 775,
+      "link": 65,
+      "ram_gb": 6
+     },
+     "uptime_s": 901
+    },
+    {
+     "id": "58172abd-0004",
+     "name": "d4",
+     "platform": "python",
+     "leader_eligible": true,
+     "live": {
+      "battery": 1,
+      "charging": true,
+      "thermal": "severe",
+      "load_pct": 3,
+      "infer_ms": 225,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 976
+    },
+    {
+     "id": "c758ed83-0005",
+     "name": "d5",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 16,
+      "charging": false,
+      "thermal": "light",
+      "load_pct": 34,
+      "infer_ms": 1707,
+      "link": 26,
+      "still": true,
+      "attended": true
+     },
+     "uptime_s": 62
+    }
+   ],
+   "leader_scores": [
+    822,
+    2908,
+    516,
+    801,
+    847,
+    549
+   ],
+   "brain_scores": [
+    525,
+    424,
+    220,
+    507,
+    604,
+    275
+   ],
+   "eligible": [
+    false,
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "winner": "1924924e-0003",
+   "claim": {
+    "claimant": "c758ed83-0005",
+    "leader": null,
+    "leader_alive": false,
+    "accept": false
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "c9154f4b-0000",
+     "name": "d0",
+     "platform": "web",
+     "leader_eligible": true,
+     "live": {
+      "battery": 1,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 39,
+      "infer_ms": 2021,
+      "still": true,
+      "ram_gb": 6
+     },
+     "uptime_s": 536
+    },
+    {
+     "id": "3baeb8d6-0001",
+     "name": "d1",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 14,
+      "charging": false,
+      "thermal": "critical",
+      "load_pct": 55,
+      "infer_ms": 1410,
+      "link": 85,
+      "still": false,
+      "ram_gb": 2
+     },
+     "uptime_s": 1036
+    },
+    {
+     "id": "19b95814-0002",
+     "name": "d2",
+     "platform": "android",
+     "leader_eligible": true,
+     "live": {
+      "battery": 4,
+      "charging": false,
+      "thermal": "moderate",
+      "load_pct": 20,
+      "infer_ms": 2517,
+      "link": 58,
+      "still": false,
+      "ram_gb": 3
+     },
+     "uptime_s": 702
+    }
+   ],
+   "leader_scores": [
+    411,
+    465,
+    446
+   ],
+   "brain_scores": [
+    205,
+    158,
+    228
+   ],
+   "eligible": [
+    false,
+    false,
+    false
+   ],
+   "winner": "3baeb8d6-0001",
+   "claim": {
+    "claimant": "3baeb8d6-0001",
+    "leader": "c9154f4b-0000",
+    "leader_alive": false,
     "accept": true
    }
   }

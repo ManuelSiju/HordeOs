@@ -124,6 +124,11 @@ class Drone {
   final DrainPredictor drain = DrainPredictor();
   int handoffBeforeS = 120;
 
+  /// Filming profile (D20, `make demo-reset`): never take over from a healthy
+  /// leader just because this drone scores better. Leadership still moves when
+  /// the leader dies, leaves or hands off (predictive drain).
+  bool noPreempt = false;
+
   /// Last predictive handoff as measured by the leader ("A73 predicted empty in
   /// ~2 min → Brain moved to J7 Max · 0 s downtime"). [handoffN] bumps on each
   /// one so every screen can toast it; followers get both from `state`.
@@ -847,7 +852,7 @@ class Drone {
     final current = candidate(leader);
     if (_leaderAlive(t) && current != null && canLead(current, pool)) {
       // Healthy leader. Replace it only if we beat it clearly for a while (no flapping).
-      if (canLead(m, pool) && m.leaderScore > current.leaderScore + preemptMargin) {
+      if (!noPreempt && canLead(m, pool) && m.leaderScore > current.leaderScore + preemptMargin) {
         preemptSince ??= t;
         if (t - preemptSince! >= preemptHoldS) {
           _claim('preempted ${current.name}: score ${m.leaderScore} vs ${current.leaderScore} for ${preemptHoldS.round()} s');

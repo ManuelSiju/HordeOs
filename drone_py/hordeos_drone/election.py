@@ -25,6 +25,9 @@ LEADER_TIMEOUT_S = 3    # 3 missed 1 Hz heartbeats
 CLAIM_ROUND_S = 2       # wait this long for the expected winner before skipping it
 STARTUP_WAIT_S = 3      # listen for beacons before the first claim
 NOT_ELIGIBLE_PLATFORMS = {"esp32", "web"}
+MIN_LEADER_RAM_GB = 3   # D20: a 2 GB phone runs the horde too slowly to lead
+# D20: Android thermal status at or past "moderate" = throttled.
+THROTTLED_THERMAL = {"moderate", "severe", "critical", "emergency", "shutdown"}
 
 
 @dataclass
@@ -59,10 +62,16 @@ def platform_ok(c: Candidate) -> bool:
 
 def eligible(c: Candidate) -> bool:
     """Leader-eligible: platform ok, not predicted to fail soon (live.draining,
-    see drone_app/lib/core/drain.dart), and battery > 20 % or charging."""
+    see drone_app/lib/core/drain.dart), at least 3 GB RAM (unknown RAM is not held
+    against it), not thermal-throttled, and battery > 20 % or charging (D20)."""
     if not platform_ok(c):
         return False
     if c.live.get("draining") is True:
+        return False
+    ram = c.live.get("ram_gb")
+    if isinstance(ram, int) and not isinstance(ram, bool) and 0 < ram < MIN_LEADER_RAM_GB:
+        return False
+    if c.live.get("thermal") in THROTTLED_THERMAL:
         return False
     if c.live.get("charging") is True:
         return True
@@ -71,8 +80,9 @@ def eligible(c: Candidate) -> bool:
 
 
 def can_lead(c: Candidate | None, candidates) -> bool:
-    """Eligible, or (fallback) no known drone has the battery to lead: then the best
-    platform-ok drone leads anyway, so a horde of low-battery phones still works."""
+    """Eligible, or (fallback) no known drone is eligible (low battery, small RAM,
+    hot): then the best platform-ok drone leads anyway, so a horde of weak or
+    tired phones still has a leader."""
     if c is None:
         return False
     if eligible(c):

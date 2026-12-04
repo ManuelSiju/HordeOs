@@ -37,6 +37,8 @@ class DeviceProfile extends Profile {
             for (final e in h.entries)
               '${e.key}': e.value is List ? [for (final x in e.value as List) '$x'] : e.value,
           };
+          // Leader eligibility (D20) reads live, which every peer sees in beacons.
+          if (hw['ram_gb'] is int) live['ram_gb'] = hw['ram_gb'];
         }
       } catch (_) {}
     }

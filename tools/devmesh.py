@@ -753,23 +753,30 @@ def cmd_seek_calibrate(a):
 
 
 # ----------------------------------------------------------------------------- demo reset
-# The demo cast (CLAUDE.md section 3), matched by ro.product.model prefix: name shown in
-# the horde and the consent preset (what the owner lends; everything else stays OFF).
+# The DEMO profile for filming (D20), matched by ro.product.model prefix: name shown in
+# the horde, the consent preset (what the owner lends; everything else stays OFF), and
+# extras. Roles fall out of consent: only the A73 lends compute (Brain), only the J7 Max
+# a camera (Eyes, back camera), only the J7 Prime SMS/internet (Gateway). The A73's
+# leader score is pinned (it wins every election it is eligible for) and no phone takes
+# over from a healthy leader; leadership still moves on kill, leave or predictive handoff.
+# The Oppo stays OUT of the horde, on the Join screen, as the SOS phone (Beacon).
+# The iPhone (Commander) opens the web app from the checklist URL by hand.
 DEMO_CAST = [
-    # bluetooth everywhere: every phone is a Beacon rescuer (Finder) when that mission runs.
-    ("SM-A736", "A73", {"compute": True, "bluetooth": True}),                    # Leader + Brain (on a charger)
-    ("SM-G615", "J7 Max", {"compute": True, "camera": True, "bluetooth": True}), # Eyes, second Brain
-    ("CPH2083", "Oppo A11k", {"camera": True, "bluetooth": True}),               # Eyes
-    ("SM-G610", "J7 Prime", {"internet": True, "sms": True, "bluetooth": True}), # Gateway
+    # bluetooth on every horde phone: each is a Finder when the Beacon mission runs.
+    ("SM-A736", "A73", {"compute": True, "bluetooth": True}, {"pin_leader": True}),     # Leader + Brain (charger)
+    ("SM-G615", "J7 Max", {"camera": True, "bluetooth": True}, {}),                     # Eyes (back camera)
+    ("SM-G610", "J7 Prime", {"internet": True, "sms": True, "bluetooth": True}, {}),    # Gateway (SIM)
+    ("CPH2083", "Oppo A11k", {}, {"join": False}),                                      # Beacon only: SOS
 ]
 PROVISION_PATH = "/sdcard/Android/data/{pkg}/files/provision.json"
 
 
 def cast_of(d):
-    for prefix, name, consent in DEMO_CAST:
+    """(name, consent, extras) of a connected phone; (None, {}, {}) if not in the cast."""
+    for prefix, name, consent, extras in DEMO_CAST:
         if d.model.startswith(prefix):
-            return name, consent
-    return None, {}
+            return name, consent, extras
+    return None, {}, {}
 
 
 def join_string(key, peers):
@@ -809,18 +816,24 @@ def cmd_demo_reset(a):
     import os
     devs = devices(a.dev)
     cast = {d.serial: cast_of(d) for d in devs}
-    lead = next((d for d in devs if cast[d.serial][0] == "A73"), None)
+    # SOS phone(s): set up, but left on the Join screen, out of the horde.
+    outside = [d for d in devs if cast[d.serial][2].get("join") is False]
+    members = [d for d in devs if d not in outside]
+    if not members:
+        raise Fail("no phone to form the horde (only the SOS phone is connected)")
+    lead = next((d for d in members if cast[d.serial][0] == "A73"), None)
     if lead is None:
-        lead = devs[0]
-        print(f"!! no Galaxy A73 connected: {lead.tag} creates the horde instead")
-    order = [lead] + [d for d in devs if d is not lead]
+        lead = members[0]
+        print(f"!! no Galaxy A73 connected: {lead.tag} creates the horde instead (not pinned)")
+    order = [lead] + [d for d in members if d is not lead]
+    everyone = order + outside
     names = {d.serial: cast[d.serial][0] or d.model for d in devs}
     for d in devs:
         if cast[d.serial][0] is None:
             print(f"!! {d.tag}: not in the demo cast: joins with nothing lent")
 
     print("\n== 1/6 install the current build")
-    for d in order:
+    for d in everyone:
         try:
             cmd_install(argparse.Namespace(pkg=a.pkg, dev=d.serial))
         except Fail as e:
@@ -832,12 +845,12 @@ def cmd_demo_reset(a):
             d.adb("uninstall", a.pkg)
             cmd_install(argparse.Namespace(pkg=a.pkg, dev=d.serial))
     print("\n== 2/6 clear app state (horde, name, consent, ids)")
-    for d in order:
+    for d in everyone:
         d.adb("shell", "am", "force-stop", a.pkg)
         _, out = d.adb("shell", "pm", "clear", a.pkg)
         print(f"{d.tag}: {out or 'cleared'}")
     print("\n== 3/6 permissions + keep awake on USB")
-    for d in order:
+    for d in everyone:
         cmd_grant(argparse.Namespace(pkg=a.pkg, dev=d.serial))
         cmd_prep(argparse.Namespace(pkg=a.pkg, dev=d.serial))
 
@@ -854,11 +867,18 @@ def cmd_demo_reset(a):
     key = os.urandom(32)  # fresh mesh key; never printed (Invite sheet shows the code)
     code = join_string(key, [f"{ips[d.serial]}:{CONTROL_PORT}" for d in order])
     for d in order:
-        name, consent = cast[d.serial]
-        push_provision(d, a.pkg, {"v": 1, "join": code, "name": name or d.model, "consent": consent})
+        name, consent, extras = cast[d.serial]
+        # profile "demo" = no voluntary leader moves (D20); pin_leader only on the A73.
+        pin = bool(extras.get("pin_leader")) and d is lead
+        push_provision(d, a.pkg, {"v": 1, "join": code, "name": name or d.model, "consent": consent,
+                                  "profile": "demo", "pin_leader": pin})
         lent = ", ".join(k for k, v in consent.items() if v) or "nothing"
-        print(f"{d.tag}: setup pushed: name {names[d.serial]}, lends {lent}")
+        print(f"{d.tag}: setup pushed: name {names[d.serial]}, lends {lent}{', leader pinned' if pin else ''}")
     del key, code
+    for d in outside:
+        # No join code: the app only takes the name and stays on the Join screen (SOS button).
+        push_provision(d, a.pkg, {"v": 1, "name": names[d.serial]})
+        print(f"{d.tag}: setup pushed: name {names[d.serial]}, stays OUT of the horde (SOS phone)")
 
     print("\n== 5/6 start: the horde's first phone, then the others")
     ports = {d.serial: forward(d) for d in order}
@@ -868,7 +888,7 @@ def cmd_demo_reset(a):
         raise Fail(f"{lead.tag}: not leading 25 s after launch (is the app on the Join screen? "
                    f"the setup file needs the demo build)")
     print(f"{lead.tag}: leading {first.get('mesh_name', '')} (term {first.get('term')})")
-    for d in order[1:]:
+    for d in order[1:] + outside:
         cmd_launch(argparse.Namespace(pkg=a.pkg, dev=d.serial))
     want = len(order)
 
@@ -917,7 +937,7 @@ def cmd_demo_reset(a):
 
     for d in order:
         s = states.get(d.serial)
-        name, consent = cast[d.serial]
+        name, consent, _ = cast[d.serial]
         lent = sorted(k for k, v in consent.items() if v)
         if s is None:
             line(False, f"{names[d.serial]:<10} {d.model:<10} {ips[d.serial]:<15} app not answering")
@@ -930,10 +950,16 @@ def cmd_demo_reset(a):
         line(in_horde and shown == lent,
              f"{names[d.serial]:<10} {d.model:<10} {ips[d.serial]:<15} {'leader' if d is lead else 'in horde' if in_horde else 'NO LINK' if s.get('leader') == first['me'] else 'NOT in horde':<12} "
              f"lends {', '.join(shown) or 'nothing'}{'' if shown == lent else ' (expected ' + (', '.join(lent) or 'nothing') + ')'} · {batt}")
+    for d in outside:
+        running = bool(d.shell(f"pidof {a.pkg}").strip())
+        line(running, f"{names[d.serial]:<10} {d.model:<10} {'':<15} {'SOS phone':<12} "
+                      f"{'app open on the Join screen (tap SOS when filming)' if running else 'app not running'}")
     lead_state = states.get(lead.serial) or {}
     if not lead_state.get("charging"):
         print("[ ] A73 on a charger (charging + still = steadiest leader)")
     line(bool(states and all(states.values())), f"{len(order)} phones online in one horde")
+    if lead_state.get("leader") != lead_state.get("me"):
+        line(False, f"{names[lead.serial]} is the leader")
     print(f"    Dashboard (any browser):   {url}")
     print(f"    Console web app (iPhone):  {url}/app/")
     print("    Manual: router internet OFF · iPhone on the same Wi-Fi · Bluetooth ON (Beacon) ·")

@@ -11,6 +11,9 @@ const double leaderTimeoutS = 3; // 3 missed 1 Hz heartbeats
 const double claimRoundS = 2; // wait this long for the expected winner, then skip it
 const double startupWaitS = 3; // listen for beacons before the first claim
 const Set<String> notEligiblePlatforms = {'esp32', 'web'};
+const int minLeaderRamGb = 3; // D20: a 2 GB phone runs the horde too slowly to lead
+// D20: Android thermal status at or past "moderate" = throttled (drain.dart thermalLevels).
+const Set<String> throttledThermal = {'moderate', 'severe', 'critical', 'emergency', 'shutdown'};
 
 class Candidate {
   Candidate({
@@ -43,17 +46,22 @@ bool platformOk(Candidate c) =>
     c.leaderEligible && !notEligiblePlatforms.contains(c.platform) && c.v == protocolVersion;
 
 /// Leader-eligible: platform ok, not predicted to fail soon (`live.draining`,
-/// drain.dart), and battery > 20 % or charging.
+/// drain.dart), at least 3 GB RAM (unknown RAM is not held against it), not
+/// thermal-throttled, and battery > 20 % or charging (D20).
 bool eligible(Candidate c) {
   if (!platformOk(c)) return false;
   if (c.live['draining'] == true) return false;
+  final ram = c.live['ram_gb'];
+  if (ram is int && ram > 0 && ram < minLeaderRamGb) return false;
+  if (throttledThermal.contains(c.live['thermal'])) return false;
   if (c.live['charging'] == true) return true;
   final battery = c.live['battery'];
   return battery is int && battery > 20;
 }
 
-/// Eligible, or (fallback) no known drone has the battery to lead: then the best
-/// platform-ok drone leads anyway, so a horde of low-battery phones still works.
+/// Eligible, or (fallback) no known drone is eligible (low battery, small RAM,
+/// hot): then the best platform-ok drone leads anyway, so a horde of weak or
+/// tired phones still has a leader.
 bool canLead(Candidate? c, Iterable<Candidate> pool) {
   if (c == null) return false;
   if (eligible(c)) return true;

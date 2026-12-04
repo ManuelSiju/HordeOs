@@ -53,9 +53,16 @@ int sStable(Map<String, Object?> live) => (live['still'] == true ? 500 : 0) + (l
 /// attending, the plain score decides.
 const int attendedBonus = 300;
 
+/// Filming profile (D20): `make demo-reset` pins the leader on one phone
+/// (`live.pinned`). Bigger than any other score, so that phone wins every
+/// election it is eligible for; it still fails over like any leader when it
+/// dies, drains or leaves.
+const int pinBonus = 2000;
+
 int leaderScore(Map<String, Object?> live, int uptimeS) =>
     (35 * sEnergy(live) + 25 * sUptime(uptimeS) + 20 * sLink(live) + 10 * sIdle(live) + 10 * sStable(live)) ~/ 100 +
-    (live['attended'] == true ? attendedBonus : 0);
+    (live['attended'] == true ? attendedBonus : 0) +
+    (live['pinned'] == true ? pinBonus : 0);
 
 int brainScore(Map<String, Object?> live) =>
     (40 * sSpeed(live) + 25 * sEnergy(live) + 15 * sThermal(live) + 10 * sLink(live) + 10 * sIdle(live)) ~/ 100;
