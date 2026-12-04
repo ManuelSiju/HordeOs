@@ -68,6 +68,11 @@ class _JoinScreenState extends State<JoinScreen> {
             ],
             // A browser can't see Wi-Fi, Bluetooth or battery: say what it is instead.
             if (kIsWeb) const _BrowserCard() else _DeviceCheckCard(check: app.check),
+            // SOS first: someone in trouble must see it without scrolling (small phones).
+            if (!kIsWeb) ...[
+              const SizedBox(height: 14),
+              _SosButton(app: app),
+            ],
             const SizedBox(height: 20),
             ShadInput(controller: _name, placeholder: const Text("This phone's name")),
             const SizedBox(height: 16),
@@ -124,10 +129,6 @@ class _JoinScreenState extends State<JoinScreen> {
             if (app.starting) ...[
               const SizedBox(height: 16),
               const ShadProgress(),
-            ],
-            if (!kIsWeb) ...[
-              const SizedBox(height: 20),
-              _SosButton(app: app),
             ],
             const SizedBox(height: 24),
             const Divider(color: HordeColors.border, height: 1),
@@ -202,45 +203,27 @@ class _DeviceCheckCard extends StatelessWidget {
     final onWifi = c != null && c.ips.isNotEmpty;
     final status = c == null ? 'Checking…' : (onWifi ? 'Ready' : 'No Wi-Fi');
     final statusColor = c == null ? HordeColors.muted : (onWifi ? HordeColors.ok : HordeColors.warn);
+    // One line: what matters to join (Wi-Fi) and to SOS (Bluetooth). Details
+    // (IP, advertising support) are in the event log, not on this screen.
+    final bleOk = c != null && c.ble == 'yes';
+    final detail = c == null
+        ? 'Checking Wi-Fi and Bluetooth…'
+        : onWifi
+            ? 'Wi-Fi connected${bleOk ? ' · Bluetooth ready' : ''}'
+            : "No Wi-Fi: connect to the horde's Wi-Fi or hotspot (no internet needed)";
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: HordeColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: HordeColors.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Text('Device check', style: HordeType.body.copyWith(fontWeight: FontWeight.w600)),
-            const Spacer(),
-            Text(status, style: HordeType.meta.copyWith(fontSize: 16, color: statusColor)),
-          ]),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: c == null ? null : 1,
-              minHeight: 6,
-              color: statusColor,
-              backgroundColor: HordeColors.elevated,
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (c != null)
-            Text(
-              'WI-FI ${onWifi ? c.ips.first : 'none'} · BLE ADV ${c.ble.toUpperCase()} · '
-              '${c.battery}%${c.charging ? ' CHARGING' : ''}',
-              style: HordeType.meta,
-            ),
-          if (c != null && !onWifi)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text("Connect to the horde's Wi-Fi or hotspot (internet not needed).", style: HordeType.bodyMuted),
-            ),
-        ],
-      ),
+      child: Row(children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)),
+        const SizedBox(width: 10),
+        Expanded(child: Text(detail, style: HordeType.body)),
+        Text(status, style: HordeType.meta.copyWith(fontSize: 16, color: statusColor)),
+      ]),
     );
   }
 }

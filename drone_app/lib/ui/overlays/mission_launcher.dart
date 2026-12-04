@@ -69,7 +69,7 @@ Future<void> showMissionLauncher(BuildContext context, AppState app, {String? pr
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
-              childAspectRatio: 2.0,
+              childAspectRatio: 1.6, // room for a two-line subtitle
               children: [
                 for (final x in d.missions.missions)
                   MissionTile(

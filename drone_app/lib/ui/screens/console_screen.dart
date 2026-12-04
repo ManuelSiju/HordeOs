@@ -60,8 +60,8 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
-    showReasonToast(context, 'Planner suggests ${m.title}', 'Matched mission keywords. Confirm to start.',
-        color: HordeColors.brain);
+    showReasonToast(context, 'Suggested: ${m.title}', 'Check it and tap Start.', color: HordeColors.brain);
+    _goal.clear(); // the goal became a mission choice; don't leave stale text behind
     showMissionLauncher(context, widget.app, preselect: m.id);
   }
 

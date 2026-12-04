@@ -195,6 +195,17 @@ class _DroneScreenState extends State<DroneScreen> {
                     child: LendingPill(text: _lendingText(d, roleKey), onTap: () => showConsentSheet(context, app)),
                   ),
                   const SizedBox(width: 10),
+                  // A role surface (camera, signal finder...) hides the horde panel and
+                  // its Console button: keep a way to the Findings and their actions.
+                  if (surface != 'none') ...[
+                    ShadButton.outline(
+                      height: 48,
+                      width: 52,
+                      onPressed: () => app.showConsole(true),
+                      child: const Icon(LucideIcons.layoutDashboard, size: 20, semanticLabel: 'Console'),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
                   ShadButton.outline(
                     height: 48,
                     leading: const Icon(LucideIcons.logOut, size: 18),

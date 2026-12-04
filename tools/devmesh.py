@@ -756,10 +756,11 @@ def cmd_seek_calibrate(a):
 # The demo cast (CLAUDE.md section 3), matched by ro.product.model prefix: name shown in
 # the horde and the consent preset (what the owner lends; everything else stays OFF).
 DEMO_CAST = [
-    ("SM-A736", "A73", {"compute": True}),                      # Leader + Brain (on a charger)
-    ("SM-G615", "J7 Max", {"compute": True, "camera": True}),   # Eyes, second Brain
-    ("CPH2083", "Oppo A11k", {"camera": True}),                 # Eyes
-    ("SM-G610", "J7 Prime", {"internet": True, "sms": True}),   # Gateway
+    # bluetooth everywhere: every phone is a Beacon rescuer (Finder) when that mission runs.
+    ("SM-A736", "A73", {"compute": True, "bluetooth": True}),                    # Leader + Brain (on a charger)
+    ("SM-G615", "J7 Max", {"compute": True, "camera": True, "bluetooth": True}), # Eyes, second Brain
+    ("CPH2083", "Oppo A11k", {"camera": True, "bluetooth": True}),               # Eyes
+    ("SM-G610", "J7 Prime", {"internet": True, "sms": True, "bluetooth": True}), # Gateway
 ]
 PROVISION_PATH = "/sdcard/Android/data/{pkg}/files/provision.json"
 

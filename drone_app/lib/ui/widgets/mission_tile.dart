@@ -35,7 +35,7 @@ class MissionTile extends StatelessWidget {
                 Text('COMING', style: HordeType.label.copyWith(color: HordeColors.warn)),
               ],
             ]),
-            Text(mission.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: HordeType.meta),
+            Text(mission.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: HordeType.meta),
           ]),
         ),
       ),

@@ -113,7 +113,7 @@ class Scheduler {
         if (qualified.isEmpty && entry.value.optional) continue;
         task = table.create(mission: mission.id, role: role, tool: tool, needs: [?consentFor(tool)]);
         mine.add(task);
-        out.add(TaskChange(task, '${task.id} $tool created for role ${_cap(role)}'));
+        out.add(TaskChange(task, '${task.id} $tool created for role ${_roleName(mission, role)}'));
       }
       if (task.active) continue;
       if (qualified.isEmpty) {
@@ -136,7 +136,7 @@ class Scheduler {
       if (task.reason.startsWith('moved off ')) reason = 'moved from ${task.reason.substring(10)}; $reason';
       table.assign(task, pick.id, now, reason);
       if (entry.value.exclusive) singularHolders.add(pick.id);
-      out.add(TaskChange(task, '${task.id} $tool → ${pick.name} (${_cap(role)}): $reason'));
+      out.add(TaskChange(task, '${task.id} $tool → ${pick.name} (${_roleName(mission, role)}): $reason'));
     }
 
     // 3. Multi roles: one task per qualified drone.
@@ -169,7 +169,7 @@ class Scheduler {
         final reason = '${consentFor(tool) ?? tool} lent${brainTask != null && tool == 'camera.stream' ? ', frames go to the Brain' : ''}';
         table.assign(task, d.id, now, reason);
         holding.add(d.id);
-        out.add(TaskChange(task, '${task.id} $tool → ${d.name} (${_cap(role)}): $reason'));
+        out.add(TaskChange(task, '${task.id} $tool → ${d.name} (${_roleName(mission, role)}): $reason'));
       }
       if (roleTasks.isEmpty && !entry.value.optional) {
         final task = table.create(mission: mission.id, role: role, tool: tool, needs: [?consentFor(tool)]);
@@ -217,4 +217,7 @@ class Scheduler {
   }
 
   static String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+  /// The name people see (Beacon's `default` role is "Finder"), not the YAML key.
+  static String _roleName(Mission m, String role) => m.roles[role]?.label ?? _cap(role);
 }
