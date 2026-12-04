@@ -81,6 +81,35 @@ class CameraStreamTool implements ToolInstance {
     _boxesTimer = Timer(const Duration(milliseconds: 1500), () => EyesView.boxes.value = const []);
   }
 
+  int? _darkSinceMs;
+  bool _darkWarned = false;
+
+  /// Found filming: the back camera faced the table, every frame was black and
+  /// Sweep silently found nobody. After 4 s of near-black frames, say so on the
+  /// camera view (and once in the log); clear it when there is light again.
+  void _checkDark(Uint8List grid) {
+    var sum = 0;
+    for (final v in grid) {
+      sum += v;
+    }
+    final dark = sum / grid.length < 18; // mean luma 0-255
+    final now = _clock.elapsedMilliseconds;
+    if (!dark) {
+      _darkSinceMs = null;
+      if (_darkWarned) {
+        _darkWarned = false;
+        EyesView.status.value = _linkState.isEmpty ? 'Camera sees again' : _linkState;
+      }
+      return;
+    }
+    _darkSinceMs ??= now;
+    if (!_darkWarned && now - _darkSinceMs! > 4000) {
+      _darkWarned = true;
+      EyesView.status.value = 'Camera sees only darkness: point the BACK camera at the area, or add light';
+      drone.log('task', 'Eyes ${ctx.task.id}: camera sees only darkness (back camera covered or no light)', 'warn');
+    }
+  }
+
   bool _motion(CameraImage img) {
     // 32 x 24 luma samples; mean absolute difference vs the previous frame.
     final y = img.planes[0];
@@ -92,6 +121,7 @@ class CameraStreamTool implements ToolInstance {
         grid[gy * 32 + gx] = i < y.bytes.length ? y.bytes[i] : 0;
       }
     }
+    _checkDark(grid);
     final prev = _prevGrid;
     _prevGrid = grid;
     if (prev == null) return true;

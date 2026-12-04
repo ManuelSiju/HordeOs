@@ -75,6 +75,7 @@ class _Chip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(6)),
       child: Text(text,
+          maxLines: 3, // warnings (dark camera, no Brain) must be readable in full
           overflow: TextOverflow.ellipsis,
           style: HordeType.label.copyWith(color: color, fontWeight: FontWeight.w700)),
     );
