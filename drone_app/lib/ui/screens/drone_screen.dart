@@ -12,6 +12,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../app_state.dart';
 import '../../tools/ble_view.dart';
 import '../../core/drone.dart';
+import '../overlays/confirm_sheet.dart';
+import '../plain_event.dart';
 import '../theme.dart';
 import '../overlays/consent_sheet.dart';
 import '../widgets/event_row.dart';
@@ -57,14 +59,6 @@ class _DroneScreenState extends State<DroneScreen> {
         color: HordeColors.alert);
   }
 
-  /// Latest election event text = the human-readable reason for the current leader.
-  String _leaderReason(Drone d) {
-    for (final e in d.events.all.reversed) {
-      if (e.kind == 'election') return e.text;
-    }
-    return 'Electing a leader…';
-  }
-
   void _maybeToast(Drone d) {
     final leader = d.leader;
     if (_lastLeader == null) {
@@ -74,7 +68,9 @@ class _DroneScreenState extends State<DroneScreen> {
     if (leader == _lastLeader || leader.isEmpty) return;
     _lastLeader = leader;
     final mine = leader == d.id;
-    final reason = _leaderReason(d).replaceFirst(RegExp(r'^Leader is now [^,]+, term \d+: '), '');
+    final last = d.events.all.reversed.where((e) => e.kind == 'election').firstOrNull;
+    final p = last == null ? null : plainEvent(last);
+    final reason = p == null ? '' : [p.why, p.effect].where((x) => x.isNotEmpty).join(' · ');
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       showReasonToast(
@@ -209,7 +205,11 @@ class _DroneScreenState extends State<DroneScreen> {
                   ShadButton.outline(
                     height: 48,
                     leading: const Icon(LucideIcons.logOut, size: 18),
-                    onPressed: app.leave,
+                    onPressed: () async {
+                      final go = await confirmSheet(context,
+                          title: 'Leave ${app.hordeName}?', effects: leaveEffects(d), action: 'Leave');
+                      if (go) await app.leave();
+                    },
                     child: const Text('Leave', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
                 ],
@@ -413,11 +413,7 @@ class _HordeSurface extends StatelessWidget {
         ),
         Expanded(
           child: showEvents
-              ? ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  itemCount: events.length,
-                  itemBuilder: (_, i) => EventRow(event: events[i], nowMs: nowMs),
-                )
+              ? EventList(events: events, nowMs: nowMs)
               : ListView(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   children: [
@@ -431,10 +427,13 @@ class _HordeSurface extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: MetricTile(
-                          label: 'Blocked', // forged / replayed messages dropped (same word as the Console)
-                          value: '$rejected',
-                          color: rejected > 0 ? HordeColors.warn : HordeColors.text,
+                        child: GestureDetector(
+                          onTap: () => showRejected(context, drone),
+                          child: MetricTile(
+                            label: 'Rejected messages', // forged / replayed (same words as the Console)
+                            value: '$rejected',
+                            color: rejected > 0 ? HordeColors.warn : HordeColors.text,
+                          ),
                         ),
                       ),
                     ]),
@@ -451,7 +450,7 @@ class _HordeSurface extends StatelessWidget {
                     if (rows.length == 1)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: Text('Looking for other drones on this Wi-Fi… Tap the QR icon to invite.',
+                        child: Text('Looking for other phones on this Wi-Fi… Tap the QR icon to invite.',
                             style: HordeType.bodyMuted, textAlign: TextAlign.center),
                       ),
                     if (!multicastOk)

@@ -13,6 +13,7 @@ import '../../app_state.dart';
 import '../../core/drone.dart';
 import '../../core/missions.dart';
 import '../local_reference.dart';
+import 'confirm_sheet.dart';
 import '../theme.dart';
 import '../widgets/form_fields.dart';
 import '../widgets/mission_tile.dart';
@@ -55,11 +56,14 @@ Future<void> showMissionLauncher(BuildContext context, AppState app, {String? pr
             if (running != null) ...[
               ShadButton.destructive(
                 height: 48,
-                onPressed: () {
+                onPressed: () async {
+                  final go = await confirmSheet(ctx,
+                      title: 'End ${running.title}?', effects: endMissionEffects(d), action: 'End mission');
+                  if (!go) return;
                   d.stopMission();
-                  Navigator.of(ctx).pop();
+                  if (ctx.mounted) Navigator.of(ctx).pop();
                 },
-                child: Text('Stop ${running.title}'),
+                child: Text('End ${running.title}'),
               ),
               const SizedBox(height: 12),
             ],

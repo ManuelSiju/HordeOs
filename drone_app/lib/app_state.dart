@@ -486,7 +486,7 @@ class AppState extends ChangeNotifier {
       multicastOk = await acquireMulticastLock();
       await d.start();
     } catch (e) {
-      error = 'Could not start the drone: $e';
+      error = 'Could not start HordeOS on this phone: $e';
       starting = false;
       notifyListeners();
       return;

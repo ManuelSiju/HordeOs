@@ -3,7 +3,7 @@
 // Relay never animates and is dimmed; reduced-motion settings are respected.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../theme.dart';
 
@@ -48,7 +48,15 @@ class RoleCard extends StatelessWidget {
               ),
             ],
           ),
-          Text(role.name, style: HordeType.roleName.copyWith(color: role.color)),
+          // Tap the role name: one line on what this role means.
+          GestureDetector(
+            onTap: () => ShadToaster.maybeOf(context)?.show(ShadToast(
+              alignment: Alignment.topCenter,
+              title: Text(role.name, style: HordeType.heading.copyWith(fontSize: 16, color: role.color)),
+              description: Text(role.desc, style: HordeType.bodyMuted),
+            )),
+            child: Text(role.name, style: HordeType.roleName.copyWith(color: role.color)),
+          ),
           const SizedBox(height: 6),
           Text(reason, style: HordeType.bodyMuted),
           if (metrics.isNotEmpty) ...[

@@ -80,10 +80,10 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     final wide = MediaQuery.sizeOf(context).width >= 900;
 
     final nodes = _Panel(
-      title: 'Horde nodes',
+      title: 'Phones in the horde',
       trailing: Text(
-          'Failover ${d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms'}'
-          '${d.lastMigrationMs == null ? '' : ' · task moved ${d.lastMigrationMs} ms'}',
+          'Leader changed: recovery ${d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms'}'
+          '${d.lastMigrationMs == null ? '' : ' · work moved in ${d.lastMigrationMs} ms'}',
           style: HordeType.meta.copyWith(color: HordeColors.ok)),
       child: GridView.count(
         crossAxisCount: 3,
@@ -160,18 +160,21 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
         children: [
           MetricTile(label: 'AI fps', value: fps(mm['det_fps10'])),
           MetricTile(label: 'Findings', value: '${mm['findings']}', color: (mm['findings'] as int) > 0 ? HordeColors.alert : HordeColors.text),
-          MetricTile(label: 'Blocked', value: '$rejected', color: rejected > 0 ? HordeColors.warn : HordeColors.text),
+          GestureDetector(
+            onTap: () => showRejected(context, d),
+            child: MetricTile(label: 'Rejected messages', value: '$rejected', color: rejected > 0 ? HordeColors.warn : HordeColors.text),
+          ),
         ],
       ),
     );
   }
 
   Widget _events(Drone d) {
-    final events = d.events.all.reversed.take(40).toList();
+    final events = d.events.all.reversed.toList();
     final nowMs = (d.now() * 1000).round();
     return _Panel(
-      title: 'Live event log',
-      child: Column(children: [for (final e in events) EventRow(event: e, nowMs: nowMs)]),
+      title: 'Events',
+      child: EventList(events: events, nowMs: nowMs, shrink: true, limit: 40),
     );
   }
 }

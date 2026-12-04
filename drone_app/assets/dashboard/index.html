@@ -113,10 +113,10 @@
     <div class="tiles">
       <div class="tile"><div class="v" id="tOnline">–</div><div class="l">Devices online</div></div>
       <div class="tile"><div class="v" id="tFps">–</div><div class="l">AI frames/s</div></div>
-      <div class="tile"><div class="v" id="tFailover">–</div><div class="l">Last failover</div></div>
-      <div class="tile" id="tileMove"><div class="v" id="tMoved">–</div><div class="l">Task moved</div></div>
+      <div class="tile"><div class="v" id="tFailover">–</div><div class="l">Recovery time</div></div>
+      <div class="tile" id="tileMove"><div class="v" id="tMoved">–</div><div class="l">Work moved in</div></div>
       <div class="tile" id="tileFind"><div class="v" id="tFindings">–</div><div class="l">Findings</div></div>
-      <div class="tile" id="tileBlock"><div class="v" id="tRejected">–</div><div class="l">Blocked msgs</div></div>
+      <div class="tile" id="tileBlock" title="Tap for reasons" style="cursor:pointer"><div class="v" id="tRejected">–</div><div class="l">Rejected messages</div></div>
     </div>
     <section id="graphBox">
       <svg id="graph"></svg>
@@ -144,6 +144,24 @@
   </div>
 </main>
 <script>
+// Plain words for people (same vocabulary as the app): "drone" -> "phone",
+// "failover" -> "leader change"; rejected-message reasons in words.
+function plain(t) {
+  return String(t).replace(/\bdrones\b/g, "phones").replace(/\bdrone\b/g, "phone")
+    .replace(/\bDrone\b/g, "Phone").replace(/\bfailover\b/g, "leader change");
+}
+const REJECT_WORDS = {sig: "not signed by this horde", format: "not signed by this horde", json: "not signed by this horde",
+  replay: "old message replayed", term: "from an outdated leader", oldkey: "signed with the old horde key",
+  mesh: "from another horde", size: "too big", version: "from an older app version"};
+let rejectedBy = {};
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("tileBlock").addEventListener("click", () => {
+    const rows = Object.entries(rejectedBy).sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => n + " x " + (REJECT_WORDS[k] || k));
+    alert("Rejected messages (signed protocol; they changed nothing):\n\n" + (rows.join("\n") || "None so far."));
+  });
+});
+
 "use strict";
 // ---------------------------------------------------------------- connection
 // candidates: list of "host:port" we can try. Starts with the drone that served this page
@@ -237,6 +255,7 @@ function render(v) {
   $("tileMove").title = m.last_migration || "";
   $("tFindings").textContent = m.findings == null ? "–" : m.findings;
   $("tRejected").textContent = m.rejected;
+  rejectedBy = m.rejected_by || {};
   $("tileFind").classList.toggle("alert", m.findings > 0);
   $("tileBlock").classList.toggle("warn", m.rejected > 0);
   $("empty").style.display = m.online <= 1 ? "block" : "none";
@@ -318,7 +337,7 @@ function renderEvents(v) {
     const li = h("li");
     const cls = e.kind === "security" ? "security" : e.level === "alert" ? "alertc" : e.level === "warn" ? "warn"
       : e.kind === "election" ? "election" : "";
-    li.append(h("span", "t", (e.t_ms / 1000).toFixed(1) + "s"), h("span", cls, e.text));
+    li.append(h("span", "t", (e.t_ms / 1000).toFixed(1) + "s"), h("span", cls, plain(e.text)));
     ul.append(li);
   }
 }

@@ -53,26 +53,30 @@ class HordeRole {
   final String desc;
 
   static const all = <String, HordeRole>{
-    'leader': HordeRole('leader', 'Leader', HordeColors.leader, LucideIcons.crown, 'Coordinates the horde'),
-    'brain': HordeRole('brain', 'Brain', HordeColors.brain, LucideIcons.cpu, 'Runs the heavy AI'),
-    'eyes': HordeRole('eyes', 'Eyes', HordeColors.eyes, LucideIcons.eye, 'Lends its camera'),
-    'ears': HordeRole('ears', 'Ears', HordeColors.ears, LucideIcons.mic, 'Lends its microphone'),
-    'gateway': HordeRole('gateway', 'Gateway', HordeColors.gateway, LucideIcons.globe, 'Reaches the outside world'),
-    'relay': HordeRole('relay', 'Relay', HordeColors.relay, LucideIcons.repeat2, 'Low power: passes messages only'),
-    'sentinel': HordeRole('sentinel', 'Sentinel', HordeColors.sentinel, LucideIcons.shield, 'Fixed sensor device'),
-    'commander': HordeRole('commander', 'Commander', HordeColors.commander, LucideIcons.terminal, 'The human coordinator'),
-    'beacon': HordeRole('beacon', 'Beacon', HordeColors.beacon, LucideIcons.radio, 'Sending an SOS'),
-    'standby': HordeRole('standby', 'Standby', HordeColors.muted, LucideIcons.circleDot, 'Waiting for a mission'),
+    'leader': HordeRole('leader', 'Leader', HordeColors.leader, LucideIcons.crown, 'Coordinates the horde: hands out work and moves it when a phone fails'),
+    'brain': HordeRole('brain', 'Brain', HordeColors.brain, LucideIcons.cpu, 'Runs the AI: looks at camera frames for people or faces'),
+    'eyes': HordeRole('eyes', 'Eyes', HordeColors.eyes, LucideIcons.eye, 'Lends its camera: sends frames to the Brain, keeps none'),
+    'ears': HordeRole('ears', 'Ears', HordeColors.ears, LucideIcons.mic, 'Listens for calls for help; audio never leaves this phone'),
+    'gateway': HordeRole('gateway', 'Gateway', HordeColors.gateway, LucideIcons.globe, 'Gets messages out of the horde by SMS or internet'),
+    'relay': HordeRole('relay', 'Relay', HordeColors.relay, LucideIcons.repeat2, 'Low battery: stays in the horde but does no heavy work'),
+    'sentinel': HordeRole('sentinel', 'Sentinel', HordeColors.sentinel, LucideIcons.shield, 'A fixed device watching one place'),
+    'commander': HordeRole('commander', 'Commander', HordeColors.commander, LucideIcons.terminal, 'The person in charge: sees findings and acts on them'),
+    'beacon': HordeRole('beacon', 'Beacon', HordeColors.beacon, LucideIcons.radio, 'Sending an SOS: a Bluetooth signal rescuers can find'),
+    'standby': HordeRole('standby', 'Standby', HordeColors.muted, LucideIcons.circleDot, 'In the horde, waiting for a mission'),
   };
 
   static HordeRole of(String key) => all[key] ?? all['standby']!;
+
+  /// Meanings of mission role labels (missions/*.yaml `label`).
+  static const _labelDesc = {'Finder': 'Listens for SOS beacons and guides you to the person'};
 
   /// A mission may rename a role on the RoleCard (label) and colour it like
   /// another role (hue), e.g. Beacon rescuers = "Finder" in Beacon orange.
   static HordeRole display(String key, {String? label, String? hue}) {
     if (label == null) return of(key);
     final look = of(hue ?? key);
-    return HordeRole(key, label, look.color, look.icon, look.desc);
+    final desc = _labelDesc[label] ?? of(key).desc;
+    return HordeRole(key, label, look.color, look.icon, desc);
   }
 }
 
