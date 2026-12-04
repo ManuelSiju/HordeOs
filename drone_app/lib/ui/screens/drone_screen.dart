@@ -239,13 +239,13 @@ class _DroneScreenState extends State<DroneScreen> {
       case 'eyes':
         return [
           RoleMetric(fps(live['cam_fps10']), 'FPS SENT'),
-          RoleMetric('${live['cam_skipped'] ?? 0}', 'STILL, SKIPPED'),
+          RoleMetric('${live['cam_skipped'] ?? 0}', 'NO MOTION, SKIPPED'),
         ];
       case 'default' when d.activeMission?.id == 'beacon':
         final heard = BleView.beacons.value;
         return [
           RoleMetric('${heard.length}', 'SOS HEARD'),
-          RoleMetric(heard.isEmpty ? '—' : '${heard.first.rssi.round()}', 'BEST DBM'),
+          RoleMetric(heard.isEmpty ? '—' : '${heard.first.rssi.round()} dBm', 'STRONGEST'),
         ];
       default:
         return [
