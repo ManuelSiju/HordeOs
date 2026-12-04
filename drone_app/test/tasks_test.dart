@@ -291,5 +291,17 @@ void main() {
       expect(add(80, 20), isNot(same(a)));
       expect(book.items.length, 3);
     });
+
+    test('a new leader keeps merging into the open Finding after failover (no duplicate)', () {
+      final old = FindingBook()
+        ..apply(mission: sweep, inputs: const {}, tool: 'vision.detect', result: result(70), brain: 'a73', now: 100, clock: 'x');
+      // Follower with a different monotonic clock (its t=5000 is the leader's t=103).
+      final heir = FindingBook()..adopt(old.toJson(now: 103), now: 5000);
+      final (f, isNew) = heir.apply(
+          mission: sweep, inputs: const {}, tool: 'vision.detect', result: result(75), brain: 'j7', now: 5004, clock: 'x')!;
+      expect(isNew, isFalse);
+      expect(heir.items.length, 1);
+      expect(f.hits, 2);
+    });
   });
 }

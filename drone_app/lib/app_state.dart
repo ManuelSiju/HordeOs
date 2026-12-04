@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show AssetManifest, HapticFeedback, rootBundle;
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 
 import 'core/crypto.dart';
 import 'core/drone.dart';
@@ -124,6 +125,76 @@ class AppState extends ChangeNotifier {
     Motion.steady(true);
   }
 
+  // ------------------------------------------------------------- attended
+  // Leader score (D16) prefers a phone with a person behind it: live.attended =
+  // touched in the last [attendedForS] s and the app is on screen.
+  static const int attendedForS = 600;
+  final Stopwatch _sinceTouch = Stopwatch();
+  bool _onScreen = true;
+  Timer? _attendTimer;
+
+  /// Any touch on any screen (main.dart).
+  /// Test hooks for tools/devmesh.py `torture` (demo build, localhost only; see
+  /// ServerHandlers.dev). `leave` = graceful leave, back after `down` s with the
+  /// saved horde; `drain` toggles the simulated fast drain (same as long-pressing
+  /// the battery); `mission` starts (`id`) or stops (`id` empty) a mission.
+  Future<Map<String, Object?>> _dev(String cmd, Map<String, String> args) async {
+    final d = drone;
+    if (d == null) return {'ok': false, 'why': 'no drone'};
+    switch (cmd) {
+      case 'status':
+        return d.devStatus();
+      case 'leave':
+        final down = int.tryParse(args['down'] ?? '') ?? 6;
+        unawaited(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 300)); // let this reply go out
+          if (drone != d) return;
+          platformLog('info', 'dev', 'test: graceful leave, back in $down s');
+          drone = null;
+          notifyListeners();
+          await d.stop(graceful: true);
+          await Future<void>.delayed(Duration(seconds: down));
+          final h = _storage!.horde;
+          if (h != null && drone == null) await _start(h.key, h.seeds);
+        }());
+        return {'ok': true};
+      case 'drain':
+        return {'ok': true, 'simulating': d.toggleSimulatedDrain()};
+      case 'mission':
+        final id = args['id'] ?? '';
+        id.isEmpty ? d.stopMission() : d.startMission(id, const {});
+        return {'ok': true};
+      case 'touch':
+        touched();
+        return {'ok': true};
+    }
+    return {'ok': false, 'why': 'unknown command $cmd'};
+  }
+
+  void touched() {
+    _sinceTouch
+      ..reset()
+      ..start();
+    _updateAttended();
+  }
+
+  void _watchAttended() {
+    if (_attendTimer == null) WidgetsBinding.instance.addObserver(_Lifecycle(this));
+    _attendTimer ??= Timer.periodic(const Duration(seconds: 5), (_) => _updateAttended());
+  }
+
+  void _updateAttended() {
+    final d = drone;
+    if (d == null || d.profile.platform == 'web') return; // browsers never lead anyway
+    final now = _onScreen && _sinceTouch.isRunning && _sinceTouch.elapsed.inSeconds < attendedForS;
+    if (d.profile.live['attended'] == now) return;
+    d.profile.live['attended'] = now;
+    d.log('device', now
+        ? 'Someone is using this phone: preferred as leader'
+        : (_onScreen ? 'Not touched for ${attendedForS ~/ 60} min: no longer counted as attended'
+            : 'App left the screen: no longer counted as attended'));
+  }
+
   // ------------------------------------------------------------ Fall check
   // The owner's choice (default off). A fall, or no movement for [stillAfterS],
   // shows "Are you OK?" for [okSeconds]; no answer -> SOS starts by itself.
@@ -162,7 +233,21 @@ class AppState extends ChangeNotifier {
     if (sosOn || okReason.isNotEmpty) return;
     _okStill = kind == 'still';
     if (kind == 'fall') _askOk('A fall was detected');
-    if (kind == 'still') _askOk('No movement for ${stillAfterS ~/ 60} min');
+    if (kind == 'still' && !_stillIsNormal()) _askOk('No movement for ${stillAfterS ~/ 60} min');
+  }
+
+  /// Lying still is normal (no "Are you OK?") for a phone on a charger or one doing
+  /// horde work (a camera on a table or tripod, a Brain). Found in the bug bash: both
+  /// demo phones went into auto-SOS on the table and left the horde. Falls still count.
+  bool _stillIsNormal() {
+    final d = drone;
+    final charging = (d?.profile.live['charging'] ?? check?.charging) == true;
+    final working = d != null && d.runner.running.isNotEmpty;
+    if (charging || working) {
+      platformLog('info', 'safety', 'No movement for ${stillAfterS ~/ 60} min, but '
+          '${charging ? 'charging' : 'working for the horde'}: not asking');
+    }
+    return charging || working;
   }
 
   void _askOk(String reason) {
@@ -359,6 +444,7 @@ class AppState extends ChangeNotifier {
         newFinding.value = f.id;
         if (f.high) takeover.value = f.id;
       };
+    if ((await Sms.info()).direct) d.onDev = _dev; // demo build only (Sms.info().direct = demo flavor)
     try {
       multicastOk = await acquireMulticastLock();
       await d.start();
@@ -371,6 +457,9 @@ class AppState extends ChangeNotifier {
     drone = d;
     if (kIsWeb) console = true; // a browser is the Commander's screen: Console first
     _watchSteady(d);
+    d.profile.live['attended'] = false;
+    _watchAttended();
+    _updateAttended();
     unawaited(_recheckPermissions(d));
     myIps = await transport.localIps();
     if (check != null) d.log('info', 'BLE advertising: ${check!.ble} (Beacon SOS ${check!.ble == 'yes' ? 'can broadcast' : 'would use the scan fallback'})');
@@ -499,4 +588,16 @@ Future<MissionLibrary> loadMissions() async {
     }
   }
   return MissionLibrary(out);
+}
+
+/// App on screen or not (attended, D16).
+class _Lifecycle with WidgetsBindingObserver {
+  _Lifecycle(this.app);
+  final AppState app;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    app._onScreen = state == AppLifecycleState.resumed;
+    app._updateAttended();
+  }
 }

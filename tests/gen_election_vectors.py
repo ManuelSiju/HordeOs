@@ -45,6 +45,8 @@ def main():
         if n % 7 == 3:                      # every phone low on battery: fallback leader (can_lead)
             for c in pool:
                 c.live["battery"], c.live["charging"] = rng.randint(1, 20), False
+        if n % 4 == 2:                      # a person is using this phone (D16)
+            pool[-1].live["attended"] = True
         if n % 6 == 1:                      # predicted to fail soon (drain.dart): never leader-eligible
             pool[0].live["draining"] = True
             pool[0].live["charging"] = True

@@ -490,6 +490,191 @@ def cmd_failover_test(a):
         sys.exit(1)
 
 
+# ----------------------------------------------------------------------------- torture (phones)
+def http_post(url, timeout=1.5):
+    """POST to a drone's localhost-only test hook (demo build); JSON reply or None."""
+    try:
+        req = urllib.request.Request(url, data=b"", method="POST")
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
+def cmd_torture(a):
+    """Leader-switching torture on phones: kills (force-stop), graceful leaves and
+    predictive handoffs (simulated drain) on whichever phone leads, in a fixed
+    shuffled order. Per event it asserts: a new leader every phone agrees on within
+    --max-failover s; exactly one leader and no flip-back for --hold s; with a mission
+    running, no task left on the phone that went away and no duplicate Finding.
+    Needs the demo build (test hooks answer only through adb forward)."""
+    import random
+    devs = devices(None)
+    if len(devs) < 2:
+        raise Fail("Torture needs at least 2 phones.")
+    base = {}
+    for d in devs:
+        require_installed(d, a.pkg)
+        base[d.tag] = f"http://127.0.0.1:{forward(d)}"
+    by_tag = {d.tag: d for d in devs}
+
+    def state(tag, timeout=0.4):
+        return http_json(base[tag] + "/api/state", timeout=timeout)
+
+    def states():
+        return {t: state(t) for t in base}
+
+    def dev(tag, cmd, **q):
+        qs = "&".join(f"{k}={v}" for k, v in q.items())
+        return http_post(f"{base[tag]}/api/dev/{cmd}" + (f"?{qs}" if qs else ""))
+
+    def agreed(sts, need=None):
+        """Leader id if every answering phone agrees and exactly one of them leads."""
+        up = {t: s for t, s in sts.items() if s}
+        if need is not None and len(up) < need:
+            return None
+        views = {(s["leader"], s["term"]) for s in up.values()}
+        if len(up) < 1 or len(views) != 1:
+            return None
+        (lid, _), = views
+        leaders = [t for t, s in up.items() if s["me"] == s["leader"]]
+        return lid if lid and len(leaders) == 1 else None
+
+    # Every phone up, on one leader, and answering the test hooks (demo build).
+    for t, s in states().items():
+        if s is None:
+            print(f"{t}: app not answering, launching")
+            cmd_launch(argparse.Namespace(pkg=a.pkg, dev=by_tag[t].serial))
+    if not wait_for(lambda: agreed(states(), need=len(base)), 40, 0.5):
+        raise Fail("Phones do not agree on one leader within 40 s (same horde and Wi-Fi?).")
+    for t in base:
+        if dev(t, "status") is None:
+            raise Fail(f"{t}: no test hooks. Install the demo build of this version (make install).")
+    lead = agreed(states())
+    lead_tag = next(t for t, s in states().items() if s and s["me"] == lead)
+    if a.mission:
+        dev(lead_tag, "mission", id=a.mission)
+        print(f"mission {a.mission} started from {lead_tag}")
+        time.sleep(4)
+
+    events = ["kill"] * a.kills + ["leave"] * a.leaves + ["handoff"] * a.handoffs
+    random.Random(a.seed).shuffle(events)
+    times = {"kill": [], "leave": [], "handoff": []}
+    failures, preempts = [], 0
+    for n, ev in enumerate(events, 1):
+        lid = wait_for(lambda: agreed(states(), need=len(base)), 40, 0.3)
+        if not lid:
+            failures.append(f"#{n} {ev}: no agreed leader before the event")
+            print(f"FAIL #{n} no agreed leader before the event; stopping")
+            break
+        sts = states()
+        victim = next(t for t, s in sts.items() if s and s["me"] == lid)
+        old_name = sts[victim]["name"]
+        others = [t for t in base if t != victim]
+        problem = ""
+
+        if ev == "kill":
+            by_tag[victim].adb("shell", "am", "force-stop", a.pkg)
+            t0 = time.monotonic()  # the process is dead once force-stop returns
+        elif ev == "leave":
+            dev(victim, "leave", down=a.down)
+            time.sleep(0.3)  # the hook replies, then leaves 300 ms later
+            t0 = time.monotonic()
+        else:
+            dev(victim, "drain")
+            # The handoff clock starts when the leader gives up (prediction crosses
+            # HANDOFF_S, then <= 8 s for its own tasks); wait for that moment.
+            if not wait_for(lambda: (s := state(victim)) and s["leader"] != s["me"], 40, 0.1):
+                problem = "leader never handed off (no drain prediction?)"
+            t0 = time.monotonic()
+
+        def new_leader():
+            # Survivors (and for a handoff the old leader too) agree on someone else.
+            sts2 = {t: state(t, 0.3) for t in (base if ev == "handoff" else others)}
+            x = agreed(sts2, need=len(sts2))
+            return x if x and x != lid else None
+
+        nid = None if problem else wait_for(new_leader, a.max_failover + 4, 0.1)
+        took = time.monotonic() - t0
+        if not problem and not nid:
+            problem = f"no new agreed leader within {a.max_failover + 4:.1f} s"
+        if nid:
+            times[ev].append(took)
+            if took > a.max_failover:
+                problem = f"failover {took:.2f} s > {a.max_failover} s"
+            # Hold: one leader, the same one, sampled for --hold s.
+            end = time.monotonic() + a.hold
+            while time.monotonic() < end and not problem:
+                sts2 = {t: state(t, 0.3) for t in (base if ev == "handoff" else others)}
+                up = {t: s for t, s in sts2.items() if s}
+                n_lead = sum(1 for s in up.values() if s["me"] == s["leader"])
+                if n_lead != 1:
+                    problem = f"{n_lead} leaders at once"
+                elif any(s["leader"] != nid for s in up.values()):
+                    problem = "leader flipped back during the hold"
+                time.sleep(0.15)
+        new_tag = next((t for t in base if (s := state(t)) and s["me"] == nid), None) if nid else None
+        # Tasks: none left on the phone that went away (kill/leave) or is draining (handoff).
+        if not problem and a.mission and new_tag:
+            def tasks_ok():
+                st = dev(new_tag, "status")
+                if not st:
+                    return None
+                bad = [x for x in st["tasks"] if x["status"] in ("assigned", "running") and
+                       (x["assigned"] == sts[victim]["me"] or
+                        x["assigned"] not in set(st["alive"]) | {st["me"]})]
+                return "ok" if not bad else None
+            if not wait_for(tasks_ok, 8, 0.5):
+                st = dev(new_tag, "status") or {"tasks": []}
+                problem = "tasks still on a gone/draining phone: " + ", ".join(
+                    f"{x['tool']}@{x['assigned'][:8]}" for x in st["tasks"] if x["status"] in ("assigned", "running"))
+
+        # Restore the phone that went away.
+        if ev == "kill":
+            cmd_launch(argparse.Namespace(pkg=a.pkg, dev=by_tag[victim].serial))
+        elif ev == "handoff":
+            dev(victim, "drain")  # stop the simulation
+        back = wait_for(lambda: agreed(states(), need=len(base)), 45, 0.5)
+        if not back and not problem:
+            problem = f"{old_name} did not come back into one agreed horde within 45 s"
+        elif back and back != nid and nid:
+            preempts += 1  # designed (CLAUDE.md section 6 rule 4): a clearly better phone takes back over after 10 s
+        if a.mission and new_tag and not problem:
+            st = dev(next(t for t in base if (s := state(t)) and s["me"] == back), "status") or {"findings": []}
+            seen = {}
+            for f in st["findings"]:
+                seen.setdefault((f["label"], f["source"]), []).append(f["id"])
+            dups = {k: v for k, v in seen.items() if len(v) > 1}
+            if dups and not a.allow_repeat_findings:
+                problem = f"duplicate Findings: {dups}"
+            elif dups:
+                print(f"     note: same camera + label in several Findings {dups} (person left and came back?)")
+        status = "ok  " if not problem else "FAIL"
+        name_new = (state(new_tag) or {}).get("name", "?") if new_tag else "-"
+        print(f"{status} #{n:>2} {ev:<8} {old_name:<10} -> {name_new:<10} {took * 1000:6.0f} ms  {problem}", flush=True)
+        if problem:
+            failures.append(f"#{n} {ev}: {problem}")
+        time.sleep(a.settle)
+
+    if a.mission:
+        lid = agreed(states())
+        t = next((t for t, s in states().items() if s and s["me"] == lid), None)
+        if t:
+            st = dev(t, "status") or {}
+            print(f"\nFindings at the end: {len(st.get('findings', []))}")
+            dev(t, "mission", id="")
+    print()
+    for ev, ts in times.items():
+        if ts:
+            print(f"{ev:<8} n={len(ts):>2}  median {statistics.median(ts) * 1000:.0f} ms  max {max(ts) * 1000:.0f} ms")
+    print(f"designed preemptions after a phone came back: {preempts}")
+    print(f"\n{len(events) - len(failures)}/{len(events)} events passed")
+    for f in failures:
+        print("  -", f)
+    if failures:
+        sys.exit(1)
+
+
 # ----------------------------------------------------------------------------- demo reset
 # The demo cast (CLAUDE.md section 3), matched by ro.product.model prefix: name shown in
 # the horde and the consent preset (what the owner lends; everything else stays OFF).
@@ -821,6 +1006,18 @@ def main():
     f.add_argument("--timeout", type=float, default=15.0, help="seconds to wait for a new leader")
     f.add_argument("--settle", type=float, default=5.0, help="seconds to wait between runs")
     f.add_argument("--watch", action="append", help="extra drone base URL to observe, e.g. http://127.0.0.1:7700")
+    t = sub.add_parser("torture")
+    t.add_argument("--kills", type=int, default=20)
+    t.add_argument("--leaves", type=int, default=10)
+    t.add_argument("--handoffs", type=int, default=10)
+    t.add_argument("--max-failover", type=float, default=3.5)
+    t.add_argument("--hold", type=float, default=3.0)
+    t.add_argument("--down", type=int, default=6, help="seconds a leaving phone stays out")
+    t.add_argument("--settle", type=float, default=2.0)
+    t.add_argument("--seed", type=int, default=7)
+    t.add_argument("--mission", default="sweep", help="mission to run during the test ('' = none)")
+    t.add_argument("--allow-repeat-findings", action="store_true",
+                   help="only warn on a repeated camera+label Finding (people walking in and out)")
     k = sub.add_parser("soak")
     k.add_argument("--minutes", type=float, default=30)
     k.add_argument("--every", type=float, default=30, help="seconds between samples")

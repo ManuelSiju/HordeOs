@@ -42,7 +42,12 @@ class HordeApp extends StatelessWidget {
         title: 'HordeOS',
         debugShowCheckedModeBanner: false,
         theme: hordeTheme(),
-        builder: (context, child) => ShadAppBuilder(child: child!),
+        // Every touch counts as "a person is using this phone" (leader score, D16).
+        builder: (context, child) => Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => app.touched(),
+          child: ShadAppBuilder(child: child!),
+        ),
         home: ListenableBuilder(
           listenable: app,
           // System Back: Console -> Drone screen; on a root screen the app is

@@ -55,9 +55,15 @@ def s_stable(live: dict) -> int:
     return (500 if live.get("still") is True else 0) + (500 if live.get("charging") is True else 0)
 
 
+# A person is using this phone (D16): owner touched the app in the last 10 min and
+# it is on screen. On top of the 0..1000 score, more than PREEMPT_MARGIN (200), so a
+# phone with someone behind it leads over one nobody watches. A preference only.
+ATTENDED_BONUS = 300
+
+
 def leader_score(live: dict, uptime_s: int) -> int:
-    return (35 * s_energy(live) + 25 * s_uptime(uptime_s) + 20 * s_link(live) + 10 * s_idle(live)
-            + 10 * s_stable(live)) // 100
+    return ((35 * s_energy(live) + 25 * s_uptime(uptime_s) + 20 * s_link(live) + 10 * s_idle(live)
+             + 10 * s_stable(live)) // 100 + (ATTENDED_BONUS if live.get("attended") is True else 0))
 
 
 def brain_score(live: dict) -> int:

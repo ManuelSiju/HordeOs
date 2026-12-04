@@ -19,7 +19,7 @@ import aiohttp
 from aiohttp import web
 
 from .crypto import mesh_id
-from .election import (CLAIM_ROUND_S, LEADER_TIMEOUT_S, PREEMPT_HOLD_S, PREEMPT_MARGIN,
+from .election import (CLAIM_ROUND_S, LEADER_TIMEOUT_S, PREEMPT_HOLD_S, PREEMPT_MARGIN, TOLERANCE,
                        STARTUP_WAIT_S, Candidate, better, eligible, can_lead, expected_winner, judge_claim,
                        leader_reason)
 from .envelope import Drop, check_fresh, open_envelope, seal, wire_mesh
@@ -309,6 +309,9 @@ class Drone:
                 return
             if peer is not None and not live:
                 return   # a stale report of a leader we know is gone
+            if self._outranks(leader):
+                self._reclaim(term, leader)
+                return
             self._set_leader(term, leader, f"{self.display(source)} reports term {term}")
         elif term == self.term and leader != self.leader and live:
             # A stale report naming me (I just stepped down) must not make me leader
@@ -328,6 +331,9 @@ class Drone:
         term, claimant = env["term"], env["from"]
         now = mono()
         if term < self.term or (term == self.term and claimant == self.leader):
+            return
+        if term > self.term and self._outranks(claimant):
+            self._reclaim(term, claimant)
             return
         if term == self.term:   # two claims for the same term: keep the better one
             if not self._leader_alive(now) or better(self.candidate(claimant), self.candidate(self.leader)):
@@ -367,6 +373,22 @@ class Drone:
                 continue
             out.append(peer.candidate())
         return out
+
+    def _outranks(self, other: str) -> bool:
+        """I lead, may lead, and clearly beat `other` (by more than TOLERANCE)."""
+        if not self.is_leader() or other == self.id:
+            return False
+        me, cand = self.me(), self.candidate(other)
+        pool = self._candidates(mono(), exclude_leader=False)
+        return cand is not None and can_lead(me, pool) and me.leader_score > cand.leader_score + TOLERANCE
+
+    def _reclaim(self, their_term: int, other: str) -> None:
+        """A clearly worse drone claims a higher term (e.g. it rejoined and could not hear
+        me yet). Instead of stepping down to it, claim the next term: every drone,
+        that one included, accepts the expected winner. Found by tools/leader_torture.py."""
+        self.term = max(self.term, their_term)
+        self._claim(f"still the best leader: {self.display(other)} claimed term {their_term} "
+                    f"with a lower score ({self.candidate(other).leader_score} vs {self.me().leader_score})")
 
     def _claim(self, reason: str) -> None:
         self.term += 1
@@ -414,6 +436,11 @@ class Drone:
                                 f"for {PREEMPT_HOLD_S} s")
             else:
                 self.preempt_since = None
+            return
+
+        if leader is None and self.leader and self._leader_alive(now):
+            # Leader known only from others' reports (we just joined): give it the
+            # usual 3 s to be heard directly before calling it lost.
             return
 
         # No usable leader: start (or continue) an election.

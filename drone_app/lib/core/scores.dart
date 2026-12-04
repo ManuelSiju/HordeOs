@@ -46,8 +46,16 @@ int sThermal(Map<String, Object?> live) => thermalScore[live['thermal'] ?? 'none
 /// Stability (D11): 500 if still (no movement for 60 s), + 500 if charging.
 int sStable(Map<String, Object?> live) => (live['still'] == true ? 500 : 0) + (live['charging'] == true ? 500 : 0);
 
+/// A person is using this phone (D16): its owner touched the app in the last
+/// 10 min and the app is on screen. Added on top of the 0..1000 score, more than
+/// the preemption margin (200), so a phone with someone behind it leads (after the
+/// usual 10 s hold) over one nobody is watching. Only a preference: with nobody
+/// attending, the plain score decides.
+const int attendedBonus = 300;
+
 int leaderScore(Map<String, Object?> live, int uptimeS) =>
-    (35 * sEnergy(live) + 25 * sUptime(uptimeS) + 20 * sLink(live) + 10 * sIdle(live) + 10 * sStable(live)) ~/ 100;
+    (35 * sEnergy(live) + 25 * sUptime(uptimeS) + 20 * sLink(live) + 10 * sIdle(live) + 10 * sStable(live)) ~/ 100 +
+    (live['attended'] == true ? attendedBonus : 0);
 
 int brainScore(Map<String, Object?> live) =>
     (40 * sSpeed(live) + 25 * sEnergy(live) + 15 * sThermal(live) + 10 * sLink(live) + 10 * sIdle(live)) ~/ 100;

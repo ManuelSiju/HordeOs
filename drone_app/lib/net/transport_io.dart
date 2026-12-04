@@ -97,6 +97,9 @@ class IoTransport implements Transport {
       if (dg == null) return;
       if (_sentHashes.contains(md5.convert(dg.data).toString())) return;
       onDatagram(dg.data, dg.address.address);
+    }, onError: (Object _) {
+      // A failed send (Wi-Fi gone: "Network is unreachable") is reported here, not
+      // at send(). Ignore it: the next beacon tries again (it used to be an uncaught error).
     });
     _udp = sock;
     await _refreshTargets();
@@ -143,6 +146,14 @@ class IoTransport implements Transport {
     final ip = req.connectionInfo?.remoteAddress.address ?? '';
     try {
       if (req.uri.path == '/app' || req.uri.path.startsWith('/app/')) return await _webApp(req, handlers);
+      final dev = handlers.dev;
+      if (req.uri.path.startsWith('/api/dev/') && dev != null && ip == '127.0.0.1' && req.method == 'POST') {
+        final out = await dev(req.uri.path.substring(9), req.uri.queryParameters);
+        req.response.headers.contentType = ContentType.json;
+        req.response.write(jsonEncode(out));
+        await req.response.close();
+        return;
+      }
       switch (req.uri.path) {
         case '/ws':
           if (!WebSocketTransformer.isUpgradeRequest(req)) break;

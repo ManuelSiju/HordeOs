@@ -31,6 +31,7 @@ class ServerHandlers {
     required this.state,
     required this.dashboardHtml,
     this.webApp,
+    this.dev,
   });
 
   /// A drone connected to /ws (signed control channel).
@@ -52,6 +53,11 @@ class ServerHandlers {
   /// The Flutter web build (served at /app/ for browsers, e.g. the iPhone
   /// Commander): bytes of one file by its path inside the build, null if absent.
   final Future<Uint8List?> Function(String path)? webApp;
+
+  /// Test hooks for tools/devmesh.py (`POST /api/dev/<cmd>?k=v`): demo build only,
+  /// and the server answers them only from 127.0.0.1, i.e. through `adb forward`
+  /// from the laptop, never from the Wi-Fi. Null = no test hooks.
+  final Future<Map<String, Object?>> Function(String cmd, Map<String, String> args)? dev;
 }
 
 abstract class Transport {

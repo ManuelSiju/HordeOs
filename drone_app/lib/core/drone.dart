@@ -94,6 +94,9 @@ class Drone {
 
   /// Mirrors every event to the platform log (Android tag "HordeOS", see `make logs`).
   void Function(String level, String kind, String text)? onLog;
+
+  /// Test hooks (`POST /api/dev/<cmd>`, localhost only, demo build): set by AppState.
+  Future<Map<String, Object?>> Function(String cmd, Map<String, String> args)? onDev;
   final void Function(String newId)? onNewId; // persist a regenerated UUID
   final EventLog events;
 
@@ -258,6 +261,7 @@ class Drone {
           state: apiState,
           dashboardHtml: dashboardHtml,
           webApp: webApp,
+          dev: onDev,
         ),
       );
       await transport.startUdp(onDatagram);
@@ -650,6 +654,10 @@ class Drone {
     if (announcedTerm > term) {
       if (cand != null && !canLead(cand, _candidates(t))) return;
       if (peer != null && !live) return; // stale report of a leader we know is gone
+      if (_outranks(announced)) {
+        _reclaim(announcedTerm, announced);
+        return;
+      }
       _setLeader(announcedTerm, announced, '${display(source)} reports term $announcedTerm');
     } else if (announcedTerm == term && announced != leader && live) {
       // A stale report naming me (I just stepped down) must not make me leader again;
@@ -671,6 +679,10 @@ class Drone {
     final claimant = env['from'] as String;
     final t = now();
     if (claimTerm < term || (claimTerm == term && claimant == leader)) return;
+    if (claimTerm > term && _outranks(claimant)) {
+      _reclaim(claimTerm, claimant);
+      return;
+    }
     if (claimTerm == term) {
       // Two claims for the same term: keep the better one.
       if (!_leaderAlive(t) || better(candidate(claimant), candidate(leader))) {
@@ -740,6 +752,22 @@ class Drone {
     }
   }
 
+  /// I lead, may lead, and clearly beat [other] (by more than the tolerance).
+  bool _outranks(String other) {
+    if (!isLeader || other == id) return false;
+    final m = me(), c = candidate(other);
+    return c != null && canLead(m, _candidates(now())) && m.leaderScore > c.leaderScore + tolerance;
+  }
+
+  /// A clearly worse drone claims a higher term (e.g. it rejoined and could not hear
+  /// me yet). Instead of stepping down to it, claim the next term: every drone, that
+  /// one included, accepts the expected winner.
+  void _reclaim(int theirTerm, String other) {
+    if (theirTerm > term) term = theirTerm;
+    _claim('still the best leader: ${display(other)} claimed term $theirTerm with a lower score '
+        '(${candidate(other)?.leaderScore} vs ${me().leaderScore})');
+  }
+
   void _safeTick() {
     try {
       _tick();
@@ -793,6 +821,13 @@ class Drone {
       } else {
         preemptSince = null;
       }
+      return;
+    }
+
+    if (current == null && leader.isNotEmpty && _leaderAlive(t)) {
+      // Leader known only from others' reports (we just joined): give it the usual
+      // 3 s to be heard directly before calling it lost (else a rejoining phone
+      // crowned itself; found by tools/leader_torture.py).
       return;
     }
 
@@ -1093,7 +1128,7 @@ class Drone {
     final rows = body['tasks'];
     table.adopt(rows is List ? rows : const [], t);
     final fs = body['findings'];
-    findings.adopt(fs is List ? fs : const []);
+    findings.adopt(fs is List ? fs : const [], now: t);
     final mig = body['migration'];
     if (mig is Map && mig['ms'] is int) {
       lastMigrationMs = mig['ms'] as int;
@@ -1534,7 +1569,7 @@ class Drone {
       'drones': droneViews(includeSelfFlag: false),
       'mission': _missionShared,
       'tasks': table.toJson(),
-      'findings': findings.toJson(),
+      'findings': findings.toJson(now: now()),
       'relays': relays.toList(),
       if (lastMigrationMs != null) 'migration': {'ms': lastMigrationMs, 'what': lastMigration},
       if (handoffN > 0) 'handoff': {'n': handoffN, 'text': lastHandoff},
@@ -1730,6 +1765,21 @@ class Drone {
 
   /// Small snapshot for GET /api/state (tools/devmesh.py failover test).
   /// Same shape in drone_py/hordeos_drone/drone.py api_state().
+  /// For the phone torture test (tools/devmesh.py): what the leader has
+  /// scheduled and found. Served only through the localhost test hooks.
+  Map<String, Object?> devStatus() => {
+        ...apiState(),
+        'mission': mission?['id'],
+        'tasks': [
+          for (final x in table.all)
+            {'id': x.id, 'tool': x.tool, 'assigned': x.assigned, 'status': x.status, 'attempt': x.attempt},
+        ],
+        'findings': [
+          for (final f in findings.items) {'id': f.id, 'label': f.label, 'source': f.source, 'hits': f.hits},
+        ],
+        'alive': [for (final p in peers.alive(now())) p.id],
+      };
+
   Map<String, Object?> apiState() => {
         'me': id,
         'name': name,

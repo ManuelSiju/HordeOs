@@ -8,6 +8,8 @@
 // - Times: `seen` is the leader's monotonic clock (logic); `clock` is a display
 //   string only (CLAUDE.md: no wall-clock dependence).
 
+import 'dart:math' as math;
+
 import 'missions.dart';
 
 const double mergeWindowS = 10;
@@ -115,10 +117,11 @@ class FindingBook {
       }
       if (best == null) continue;
       final conf = (best[1] as num).toInt();
+      final label = rule.label.isEmpty ? mission.findingLabel : rule.label;
       final snap = result['snap'];
       final brainMs = (result['brain_ms'] as num?)?.toInt();
       for (final f in items) {
-        if (f.mission == mission.id && f.label == rule.label && f.source == camera && now - f.seen < mergeWindowS) {
+        if (f.mission == mission.id && f.label == label && f.source == camera && now - f.seen < mergeWindowS) {
           f
             ..seen = now
             ..hits += 1
@@ -135,7 +138,7 @@ class FindingBook {
       final f = Finding(
         id: 'f-${_next++}',
         mission: mission.id,
-        label: rule.label.isEmpty ? mission.findingLabel : rule.label,
+        label: label,
         high: rule.high,
         confidence: conf,
         source: camera,
@@ -169,16 +172,28 @@ class FindingBook {
     return (n, true);
   }
 
-  List<Map<String, Object?>> toJson() => [for (final f in items) f.toJson()];
+  /// With [now] (the leader's state): each row also carries `age_s`, seconds since the
+  /// rule last matched, so a new leader after failover keeps merging into the open
+  /// Finding instead of raising a duplicate (relative time: no wall clock).
+  List<Map<String, Object?>> toJson({double? now}) => [
+        for (final f in items)
+          {...f.toJson(), if (now != null) 'age_s': (now - f.seen).clamp(0, 86400).round()},
+      ];
 
   /// Followers / new leader: take the list from `state` (snapshots arrive via `alert`).
-  void adopt(List<Object?> rows) {
+  void adopt(List<Object?> rows, {double? now}) {
     final byId = {for (final f in items) f.id: f};
+    double seenOf(Map r) {
+      final age = r['age_s'];
+      final mine = byId['${r['id']}']?.seen ?? 0;
+      return now != null && age is num ? math.max(mine, now - age) : mine;
+    }
+
     items
       ..clear()
       ..addAll([
         for (final r in rows)
-          if (r is Map) Finding.fromJson(r.cast<String, Object?>())..seen = byId['${r['id']}']?.seen ?? 0,
+          if (r is Map) Finding.fromJson(r.cast<String, Object?>())..seen = seenOf(r),
       ]);
     for (final f in items) {
       final n = int.tryParse(f.id.replaceFirst('f-', '')) ?? 0;
