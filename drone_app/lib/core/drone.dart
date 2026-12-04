@@ -148,6 +148,12 @@ class Drone {
   WsConn? link; // follower side: connection to the leader
   (String, String, int)? _linkTarget;
   bool _connecting = false;
+  int _linkFails = 0; // failed connects to the leader in a row
+  String? _failTarget;
+
+  /// Non-empty while this follower hears the leader but cannot connect to it
+  /// (shown on the Drone screen: the usual cause is Wi-Fi client isolation).
+  String linkTrouble = '';
   String _redirect = ''; // "ip:port" a non-leader told us (browser drones have no beacons)
   Map<String, Object?>? stateCache;
   int stateVersion = 0;
@@ -1166,7 +1172,11 @@ class Drone {
         );
     return [
       info(id, manifest(), me()),
-      for (final p in peers.alive(t)) info(p.id, p.manifest, p.candidate()),
+      // Only drones with a live control connection can get work: a phone heard
+      // over UDP but unreachable over TCP (Wi-Fi client isolation) would never
+      // receive task.assign and its lease would expire forever.
+      for (final p in peers.alive(t))
+        if (sessions[p.id]?.isClosed == false) info(p.id, p.manifest, p.candidate()),
     ];
   }
 
@@ -1667,6 +1677,11 @@ class Drone {
   Future<void> _linkStep() async {
     if (!running) return;
     final target = _wantedLinkTarget();
+    if (target?.$1 != _failTarget) {
+      _linkFails = 0; // another leader (or none, or we lead): count afresh
+      linkTrouble = '';
+      _failTarget = target?.$1;
+    }
     final current = link;
     if (current != null && (target != _linkTarget || current.isClosed)) {
       await current.close();
@@ -1676,7 +1691,26 @@ class Drone {
       _connecting = true;
       final conn = await transport.connect(target.$2, target.$3);
       _connecting = false;
+      if (conn == null && running && transport.canServe) {
+        _linkFails++;
+        if (_linkFails == 3) {
+          // Seen on the Oppo A11k: it ignores broadcast, ARP requests included, so once
+          // a phone's ARP entry for it expires the two can no longer reach each other
+          // over TCP while UDP broadcast still works. A Wi-Fi reconnect announces it again.
+          linkTrouble = "Can't reach the leader ${display(target.$1)} over Wi-Fi, though its beacons arrive. "
+              'Turn Wi-Fi off and on on this phone. If it keeps happening, the router blocks '
+              'phone-to-phone traffic: use a phone hotspot.';
+          log('peer', linkTrouble, 'warn');
+          onChange?.call();
+        }
+      }
       if (conn != null && running) {
+        if (linkTrouble.isNotEmpty) {
+          log('peer', 'Connected to the leader ${display(target.$1)} again');
+          linkTrouble = '';
+          onChange?.call();
+        }
+        _linkFails = 0;
         link = conn;
         _linkTarget = target;
         conn.listen((text) => _onWsMessage(text, conn), () {});
@@ -1797,6 +1831,8 @@ class Drone {
         'last_failover_ms': lastFailoverMs,
         'last_migration_ms': lastMigrationMs,
         'last_migration': lastMigration,
+        // Follower: control connection to the leader is up (false + beacons = Wi-Fi isolation).
+        'linked': isLeader || (link != null && !link!.isClosed),
         'peers': [
           for (final d in droneViews(includeSelfFlag: false))
             if (d['id'] != id) {'id': d['id'], 'name': d['name'], 'role': d['role'], 'status': d['status'], 'ip': d['ip']},

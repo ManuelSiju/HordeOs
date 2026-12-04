@@ -33,7 +33,10 @@ List<String> missingTools(Mission m, Set<String> tools) => [
 
 Future<void> showMissionLauncher(BuildContext context, AppState app, {String? preselect}) {
   final d = app.drone!;
-  var chosen = preselect ?? d.activeMission?.id ?? d.missions.missions.firstOrNull?.id;
+  // Sweep (the main mission) is preselected when nothing else is asked for.
+  var chosen = preselect ??
+      d.activeMission?.id ??
+      (d.missions['sweep'] != null ? 'sweep' : d.missions.missions.firstOrNull?.id);
   final values = <String, Object?>{};
   return showShadSheet<void>(
     context: context,
@@ -45,8 +48,7 @@ Future<void> showMissionLauncher(BuildContext context, AppState app, {String? pr
       final running = d.activeMission;
       return ShadSheet(
         title: Text('Start a mission', style: HordeType.heading),
-        description: Text('Missions are data files. Each one fills the same screens with its own inputs, findings and actions.',
-            style: HordeType.bodyMuted),
+        description: Text('Pick what the horde should do. Phones are assigned automatically.', style: HordeType.bodyMuted),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [

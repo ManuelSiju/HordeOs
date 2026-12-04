@@ -7,7 +7,24 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../theme.dart';
 
+// One toast at a time (the toaster replaces the visible one). To stop bursts from
+// flickering (leader change + handoff + finding in the same second):
+// - the same title again within 5 s is dropped (no duplicates);
+// - an alert-red toast stays at least 2.5 s; calmer toasts arriving meanwhile are dropped.
+String _lastTitle = '';
+bool _lastAlert = false;
+final Stopwatch _shownFor = Stopwatch();
+
 void showReasonToast(BuildContext context, String title, String reason, {Color color = HordeColors.text}) {
+  final alert = color == HordeColors.alert;
+  final age = _shownFor.isRunning ? _shownFor.elapsedMilliseconds : 1 << 30;
+  if (title == _lastTitle && age < 5000) return;
+  if (_lastAlert && !alert && age < 2500) return;
+  _lastTitle = title;
+  _lastAlert = alert;
+  _shownFor
+    ..reset()
+    ..start();
   HapticFeedback.mediumImpact();
   ShadToaster.maybeOf(context)?.show(
     ShadToast(

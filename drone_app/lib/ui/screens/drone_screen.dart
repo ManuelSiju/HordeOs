@@ -146,6 +146,8 @@ class _DroneScreenState extends State<DroneScreen> {
                     ? 'Reconnecting to the horde… ${d.display(d.lostLeader!.$1)} lost, electing a new leader'
                     : 'Looking for the horde…',
               )
+            else if (d.linkTrouble.isNotEmpty)
+              _StateBanner(text: d.linkTrouble, color: HordeColors.alert)
             else if (lowBattery)
               _StateBanner(
                 text: battery < Drone.heartbeatOnly

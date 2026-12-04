@@ -550,6 +550,10 @@ def cmd_torture(a):
     for t in base:
         if dev(t, "status") is None:
             raise Fail(f"{t}: no test hooks. Install the demo build of this version (make install).")
+    if not wait_for(lambda: all((s or {}).get("linked") for s in states().values()), 15, 0.5):
+        raise Fail("A phone hears the leader's beacons but cannot connect to it: the Wi-Fi blocks "
+                   "phone-to-phone traffic (client isolation, often 2.4 GHz only). Use a phone hotspot "
+                   "or put every phone on one band without isolation.")
     lead = agreed(states())
     lead_tag = next(t for t, s in states().items() if s and s["me"] == lead)
     if a.mission:
@@ -801,6 +805,17 @@ def cmd_demo_reset(a):
         return states if ok and online >= want else None
 
     states = wait_for(all_in, 45, 1.0)
+    # Beacons arrive but no TCP link (a phone that ignores broadcast ARP, see D10 and
+    # drone.dart linkTrouble): a Wi-Fi reconnect makes the phone announce itself again.
+    for d in order[1:]:
+        s = api_state(ports[d.serial]) or {}
+        if s.get("leader") == first["me"] and not s.get("linked", True):
+            print(f"{d.tag}: hears the leader but cannot connect to it; reconnecting its Wi-Fi")
+            d.shell("svc wifi disable")
+            time.sleep(3)
+            d.shell("svc wifi enable")
+            wait_for(lambda: (api_state(ports[d.serial]) or {}).get("linked"), 30, 1.0)
+    states = all_in() or states
 
     print("\n== 6/6 dashboard on the browser phone")
     url = f"http://{ips[lead.serial]}:{CONTROL_PORT}"
@@ -833,10 +848,12 @@ def cmd_demo_reset(a):
             line(False, f"{names[d.serial]:<10} {d.model:<10} {ips[d.serial]:<15} app not answering")
             continue
         shown = sorted(k for k, v in (s.get("consent") or {}).items() if v)
-        in_horde = s.get("leader") == first["me"]
+        # In the horde = follows the leader AND has a working connection to it (beacons
+        # alone are not enough: Wi-Fi client isolation passes UDP broadcast, blocks TCP).
+        in_horde = s.get("leader") == first["me"] and s.get("linked", True)
         batt = f"{s.get('battery', '?')} %{' charging' if s.get('charging') else ''}"
         line(in_horde and shown == lent,
-             f"{names[d.serial]:<10} {d.model:<10} {ips[d.serial]:<15} {'leader' if d is lead else 'in horde' if in_horde else 'NOT in horde':<12} "
+             f"{names[d.serial]:<10} {d.model:<10} {ips[d.serial]:<15} {'leader' if d is lead else 'in horde' if in_horde else 'NO LINK' if s.get('leader') == first['me'] else 'NOT in horde':<12} "
              f"lends {', '.join(shown) or 'nothing'}{'' if shown == lent else ' (expected ' + (', '.join(lent) or 'nothing') + ')'} · {batt}")
     lead_state = states.get(lead.serial) or {}
     if not lead_state.get("charging"):

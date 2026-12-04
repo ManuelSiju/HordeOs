@@ -221,8 +221,10 @@ class _CommandBar extends StatelessWidget {
               ),
             ]),
             Text(
-                '$online online · no internet needed'
+                '$online online · ${_happening(drone)}'
                 '${drone.otherHordes > 0 ? ' · ${drone.otherHordes} other horde${drone.otherHordes == 1 ? '' : 's'} nearby' : ''}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: HordeType.meta),
           ]),
         ),
@@ -236,6 +238,22 @@ class _CommandBar extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// One line: what the horde is doing right now (bug bash: every screen says it).
+String _happening(Drone d) {
+  if (d.leader.isEmpty || d.electionSince != null) return 'electing a leader…';
+  final m = d.activeMission;
+  if (m == null) return 'ready, no mission running';
+  final tasks = d.table.all.toList();
+  final running = tasks.where((t) => t.status == 'running' || t.status == 'assigned').toList();
+  final phones = running.map((t) => t.assigned).toSet().length;
+  final waiting = tasks.where((t) => t.status == 'pending').toList();
+  if (running.isEmpty && waiting.isNotEmpty) {
+    return '${m.title}: waiting, ${waiting.first.reason.isEmpty ? 'no phone can run it yet' : waiting.first.reason}';
+  }
+  return '${m.title} on $phones phone${phones == 1 ? '' : 's'}'
+      '${waiting.isEmpty ? '' : ' · ${waiting.length} task${waiting.length == 1 ? '' : 's'} waiting'}';
 }
 
 class _GoalBar extends StatelessWidget {
