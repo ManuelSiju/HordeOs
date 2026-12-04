@@ -133,6 +133,21 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 // -127 means "not connected" on many devices.
                 result.success(if (rssi == null || rssi <= -127) null else rssi)
             }
+            "wifiCycle" -> {
+                // Link recovery (drone.dart onWifiRecover): a Wi-Fi reconnect makes a phone
+                // that ignores broadcast ARP (Oppo A11k) announce itself to its peers again.
+                // Apps may toggle Wi-Fi only up to Android 9.
+                if (Build.VERSION.SDK_INT >= 29) {
+                    result.success(false)
+                } else {
+                    Thread {
+                        @Suppress("DEPRECATION") wifi.setWifiEnabled(false)
+                        Thread.sleep(2500)
+                        @Suppress("DEPRECATION") wifi.setWifiEnabled(true)
+                    }.start()
+                    result.success(true)
+                }
+            }
             "moveToBack" -> result.success(activity.moveTaskToBack(true))
             "hardware" -> result.success(hardware())
             "takeProvision" -> result.success(takeProvision())

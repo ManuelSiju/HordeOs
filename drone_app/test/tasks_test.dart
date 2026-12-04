@@ -334,4 +334,19 @@ void main() {
       expect(f.hits, 2);
     });
   });
+
+  group('hot camera (D21)', () {
+    test('a hot phone gives its camera task up to a cooler one; a lone hot camera keeps working', () {
+      const cam = {'camera.stream'};
+      const lend = {'camera': true};
+      final hot = DroneInfo(id: 'a', name: 'A', tools: cam, consent: lend, hotCameraC: 42);
+      final cool = drone('b', tools: cam, consent: lend);
+      expect(hot.whyNot('camera.stream'), contains('hot (42 °C)'));
+      expect(hot.whyNot('vision.detect'), 'no vision.detect'); // only camera work is affected
+      expect(cool.whyNot('camera.stream'), isNull);
+      // hotCameraC is set only while a cooler camera exists (Drone._droneInfos), so a
+      // lone hot phone is built without it and still qualifies.
+      expect(drone('a', tools: cam, consent: lend).whyNot('camera.stream'), isNull);
+    });
+  });
 }

@@ -27,7 +27,7 @@ FACE_MODEL := $(APP_DIR)/assets/models/mobilefacenet.tflite
 FACE_MODEL_URL := https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/mobile_facenet/releases/v0.68.0/mobile_facenet-tflite-float.zip
 
 .PHONY: help doctor models webapp build build-store install grant prep onboard launch stop logs wifi-adb ips dashboard \
-        mirror record failover-test torture seek-calibrate sweep-calibrate demo-reset soak keystore release virtual test clean _pkg
+        mirror record failover-test torture seek-calibrate sweep-calibrate web-check demo-reset soak keystore release virtual test clean _pkg
 
 help: ## List every command (default)
 	@echo "HordeOS make targets  (package: $(or $(PKG),NOT FOUND))"
@@ -120,6 +120,9 @@ seek-calibrate: _pkg ## Seek threshold from data: PHOTO=face.jpg; same person, t
 
 sweep-calibrate: _pkg ## Sweep person threshold from data: empty scene, then a person in view of the Eyes phone (SECONDS=30)
 	@$(DEVMESH) sweep-calibrate $(if $(SECONDS),--seconds $(SECONDS))
+
+web-check: ## Web Console (iPhone build) in headless Chrome: join by invite link, press a Finding action, leader must record it (MISSION=sweep)
+	@drone_py/.venv/bin/python tools/web_check.py $(if $(MISSION),--mission $(MISSION))
 
 demo-reset: _pkg ## Demo from scratch with the DEMO profile (D20): A73 pinned Leader+Brain, J7 Max Eyes, J7 Prime Gateway, Oppo SOS phone; checklist (BROWSER=J7 Prime)
 	@$(DEVMESH) demo-reset $(if $(BROWSER),--browser "$(BROWSER)")

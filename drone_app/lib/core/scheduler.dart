@@ -45,6 +45,7 @@ class DroneInfo {
     this.battery = 100,
     this.relay = false,
     this.drainWhy,
+    this.hotCameraC,
   });
   final String id;
   final String name;
@@ -55,6 +56,9 @@ class DroneInfo {
   final int battery;
   final bool relay; // low battery: Relay, no tool work (leader decides, Drone.relays)
   final String? drainWhy; // predicted to fail soon (drain.dart): why, e.g. "predicted empty in ~2 min"
+  /// Battery °C when this phone is too hot for camera work and a cooler phone lends
+  /// its camera (Drone._droneInfos decides, with hysteresis); null otherwise.
+  final int? hotCameraC;
 
   /// Why this drone can't take [tool], or null if it can.
   String? whyNot(String tool) {
@@ -62,6 +66,7 @@ class DroneInfo {
     if (!tools.contains(tool)) return 'no $tool';
     final c = consentFor(tool);
     if (c != null && consent[c] != true) return '$c not lent';
+    if (hotCameraC != null && c == 'camera') return 'hot ($hotCameraC °C): camera work goes to a cooler phone';
     return null;
   }
 

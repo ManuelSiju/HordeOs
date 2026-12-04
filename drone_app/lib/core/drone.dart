@@ -80,6 +80,11 @@ class Drone {
   /// Persist a new mesh key after a revoke.
   void Function(List<int> newKey)? onRekey;
 
+  /// Android <= 9 (the Oppo): turn Wi-Fi off and on to recover a dead link to a
+  /// leader whose beacons still arrive (see [linkTrouble]). Returns false where the
+  /// OS forbids it (Android 10+): the banner then asks the owner to do it.
+  Future<bool> Function()? onWifiRecover;
+
   /// This drone was removed from the horde (by whom). The app leaves.
   void Function(String by)? onRemoved;
   String id;
@@ -1195,7 +1200,31 @@ class Drone {
             if (x.active && x.assigned == id && x.needs.every((k) => profile.consent[k] == true)) x,
         ];
 
+  /// Camera work avoids hot phones: above [hotCameraDc] (battery °C x10) a phone
+  /// is "hot" until it cools below [coolCameraDc] (hysteresis, no flapping).
+  static const int hotCameraDc = 400;
+  static const int coolCameraDc = 380;
+  final Set<String> _hotCams = {};
+
   List<DroneInfo> _droneInfos(double t) {
+    final linked = [
+      (id, manifest(), me()),
+      for (final p in peers.alive(t))
+        if (sessions[p.id]?.isClosed == false) (p.id, p.manifest, p.candidate()),
+    ];
+    // A hot phone gives up camera work only while a cooler phone lends its camera:
+    // a single hot camera keeps working (an Eyes phone is better warm than gone).
+    for (final (droneId, _, c) in linked) {
+      final dc = c.live['temp_dc'];
+      if (dc is! int) continue;
+      if (dc > hotCameraDc && _hotCams.add(droneId)) {
+        log('task', '${c.name} is hot (${dc ~/ 10} °C): camera work moves to a cooler phone if one lends a camera', 'warn');
+      } else if (dc < coolCameraDc && _hotCams.remove(droneId)) {
+        log('task', '${c.name} cooled to ${dc ~/ 10} °C: can take camera work again');
+      }
+    }
+    final coolCamera = linked.any((x) =>
+        !_hotCams.contains(x.$1) && (x.$2['consent'] as Map?)?['camera'] == true);
     DroneInfo info(String droneId, Map<String, Object?> man, Candidate c) => DroneInfo(
           id: droneId,
           name: c.name,
@@ -1206,15 +1235,12 @@ class Drone {
           battery: (c.live['battery'] as num?)?.toInt() ?? 0,
           relay: relays.contains(droneId),
           drainWhy: c.live['draining'] == true ? '${c.live['drain_why']}' : null,
+          hotCameraC: coolCamera && _hotCams.contains(droneId) ? ((c.live['temp_dc'] as int?) ?? 0) ~/ 10 : null,
         );
-    return [
-      info(id, manifest(), me()),
-      // Only drones with a live control connection can get work: a phone heard
-      // over UDP but unreachable over TCP (Wi-Fi client isolation) would never
-      // receive task.assign and its lease would expire forever.
-      for (final p in peers.alive(t))
-        if (sessions[p.id]?.isClosed == false) info(p.id, p.manifest, p.candidate()),
-    ];
+    // `linked`: only drones with a live control connection can get work: a phone
+    // heard over UDP but unreachable over TCP (Wi-Fi client isolation) would never
+    // receive task.assign and its lease would expire forever.
+    return [for (final (droneId, man, c) in linked) info(droneId, man, c)];
   }
 
   /// Mission renames for a task role (Beacon `default` -> Finder, beacon hue).
@@ -1713,6 +1739,14 @@ class Drone {
     return null;
   }
 
+  Future<void> _recoverWifi() async {
+    final recover = onWifiRecover;
+    if (recover == null) return;
+    if (await recover()) {
+      log('peer', 'Link to the leader lost while its beacons arrive: reconnecting Wi-Fi automatically', 'warn');
+    }
+  }
+
   Future<void> _linkStep() async {
     if (!running) return;
     final target = _wantedLinkTarget();
@@ -1732,6 +1766,7 @@ class Drone {
       _connecting = false;
       if (conn == null && running && transport.canServe) {
         _linkFails++;
+        if (_linkFails >= 3 && _linkFails % 30 == 3) unawaited(_recoverWifi());
         if (_linkFails == 3) {
           // Seen on the Oppo A11k: it ignores broadcast, ARP requests included, so once
           // a phone's ARP entry for it expires the two can no longer reach each other
@@ -1867,7 +1902,8 @@ class Drone {
             {'id': x.id, 'tool': x.tool, 'assigned': x.assigned, 'status': x.status, 'attempt': x.attempt},
         ],
         'findings': [
-          for (final f in findings.items) {'id': f.id, 'label': f.label, 'source': f.source, 'hits': f.hits},
+          for (final f in findings.items)
+            {'id': f.id, 'label': f.label, 'source': f.source, 'hits': f.hits, 'status': f.status, 'by': f.actionBy},
         ],
         'alive': [for (final p in peers.alive(now())) p.id],
       };

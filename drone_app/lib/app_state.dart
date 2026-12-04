@@ -169,6 +169,10 @@ class AppState extends ChangeNotifier {
       case 'touch':
         touched();
         return {'ok': true};
+      case 'invite':
+        // tools/web_check.py: open the web Console in a laptop browser the way the
+        // iPhone does (invite link). Localhost + demo build only, like every hook.
+        return {'ok': true, 'link': inviteLink()};
       case 'person':
         // Sweep calibration: best person confidence % per frame on this Brain; `clear=1` resets.
         return {'ok': true, 'confs': personCalibration(clear: args['clear'] == '1')};
@@ -452,6 +456,7 @@ class AppState extends ChangeNotifier {
       // Predictive handoff threshold (s): `flutter build ... --dart-define=HANDOFF_S=180`.
       ..handoffBeforeS = const int.fromEnvironment('HANDOFF_S', defaultValue: 120)
       ..noPreempt = _storage!.demoProfile
+      ..onWifiRecover = cycleWifi
       ..onLog = platformLog
       // Revoke rotated the key: remember the new one (old invites stop working).
       ..onRekey = ((k) => _storage!.saveHorde(k, seeds))

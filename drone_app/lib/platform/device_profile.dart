@@ -127,6 +127,16 @@ Future<int> androidSdk() async {
 }
 
 /// Without a MulticastLock many Android phones drop incoming broadcasts.
+/// Wi-Fi off and on (Android <= 9 only; false elsewhere). See drone.dart onWifiRecover.
+Future<bool> cycleWifi() async {
+  if (!isAndroid) return false;
+  try {
+    return await _system.invokeMethod<bool>('wifiCycle') ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
 Future<bool> acquireMulticastLock() async {
   if (!isAndroid) return true;
   try {
