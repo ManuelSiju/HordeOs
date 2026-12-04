@@ -169,6 +169,9 @@ class AppState extends ChangeNotifier {
       case 'touch':
         touched();
         return {'ok': true};
+      case 'person':
+        // Sweep calibration: best person confidence % per frame on this Brain; `clear=1` resets.
+        return {'ok': true, 'confs': personCalibration(clear: args['clear'] == '1')};
       case 'face':
         // Seek calibration: best similarity % per checked frame; `clear=1` resets.
         return {'ok': true, 'sims': faceCalibration(clear: args['clear'] == '1')};

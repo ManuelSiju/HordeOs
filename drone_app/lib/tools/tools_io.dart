@@ -54,3 +54,10 @@ List<int> faceCalibration({bool clear = false}) {
   if (clear) FaceMatchTool.recentBest.clear();
   return out;
 }
+
+/// Sweep calibration: best person confidence % per frame on this Brain (numbers only).
+List<int> personCalibration({bool clear = false}) {
+  final out = List<int>.of(VisionDetectTool.recentPerson);
+  if (clear) VisionDetectTool.recentPerson.clear();
+  return out;
+}

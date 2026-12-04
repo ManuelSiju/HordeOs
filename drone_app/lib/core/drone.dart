@@ -818,7 +818,11 @@ class Drone {
     final pool = _candidates(t);
 
     if (isLeader) {
-      if (!canLead(m, pool)) {
+      // Step down only if someone else can take over: a draining or overheating
+      // leader that is the last eligible phone keeps leading (phone torture test:
+      // the Oppo, alone and hot, stepped down and left the horde with no leader).
+      final heir = pool.any((c) => c.id != id && canLead(c, pool));
+      if (!canLead(m, pool) && heir) {
         final draining = m.live['draining'] == true;
         if (draining && _handoverPending(t)) {
           _schedule(t); // keep leading until my tasks run elsewhere, then go

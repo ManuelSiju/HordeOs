@@ -24,6 +24,9 @@ class _Pending {
 }
 
 class VisionDetectTool implements ToolInstance {
+  /// Best person confidence % per processed frame (0 = no person), numbers only.
+  static final List<int> recentPerson = [];
+
   VisionDetectTool._(this.ctx, this.drone, this.det);
 
   final ToolContext ctx;
@@ -110,6 +113,8 @@ class VisionDetectTool implements ToolInstance {
     if (cameraTask != null) drone.sendFeedback(cam, cameraTask, {'boxes': boxes, 'frame': p.frameNo});
 
     final best = dets.where((d) => d.label == 'person').fold<int>(0, (a, d) => d.conf > a ? d.conf : a);
+    recentPerson.add(best); // numbers only: Sweep threshold calibration (devmesh sweep-calibrate)
+    if (recentPerson.length > 600) recentPerson.removeAt(0);
     final now = _clock.elapsedMilliseconds;
     // Report when something is seen; otherwise a stats heartbeat every 2 s.
     if (dets.isEmpty && now - (_lastReportMs[cam] ?? -10000) < 2000) return;

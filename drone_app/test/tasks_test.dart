@@ -294,7 +294,7 @@ void main() {
       expect(book.snaps[f.id], 'AAA');
     });
 
-    test('same camera within 10 s updates the Finding; later or other camera makes a new one', () {
+    test('same camera within 30 s updates the Finding; later or other camera makes a new one', () {
       final book = FindingBook();
       Finding add(int conf, double now, {String cam = 'oppo'}) => book
           .apply(mission: sweep, inputs: const {}, tool: 'vision.detect', result: result(conf, cam: cam), brain: 'a73', now: now, clock: 'x')!
@@ -304,8 +304,22 @@ void main() {
       expect(a.confidence, 85);
       expect(a.hits, 2);
       expect(add(80, 5, cam: 'j7'), isNot(same(a)));
-      expect(add(80, 20), isNot(same(a)));
+      expect(add(80, 40), isNot(same(a)));
       expect(book.items.length, 3);
+    });
+
+    test('an open Finding is kept alive by weaker sightings; a weak first sighting opens none', () {
+      final book = FindingBook();
+      (Finding, bool)? add(int conf, double now) =>
+          book.apply(mission: sweep, inputs: const {}, tool: 'vision.detect', result: result(conf), brain: 'a73', now: now, clock: 'x');
+      expect(add(50, 0), isNull); // below 60: nothing opens
+      final a = add(70, 1)!.$1;
+      // Confidence of a still person wobbles 50-58 for a minute: still the same Finding.
+      for (var t = 2.0; t < 60; t += 20) {
+        expect(add(52, t)!.$1, same(a));
+      }
+      expect(book.items.length, 1);
+      expect(add(40, 70), isNull); // far below: ignored
     });
 
     test('a new leader keeps merging into the open Finding after failover (no duplicate)', () {

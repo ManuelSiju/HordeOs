@@ -427,7 +427,9 @@ class Drone:
         pool = self._candidates(now, exclude_leader=False)
 
         if self.is_leader():
-            if not can_lead(me, pool):
+            # Step down only if someone else can take over (the last eligible drone keeps leading).
+            heir = any(c.id != self.id and can_lead(c, pool) for c in pool)
+            if not can_lead(me, pool) and heir:
                 self.leader = ""
                 self.election_since = now
                 if me.live.get("draining") is True:

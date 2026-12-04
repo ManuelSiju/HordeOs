@@ -1,7 +1,7 @@
 // camera.stream (Eyes). CLAUDE.md section 7 frame pipeline:
 // - capture at most 5 fps; a frame arriving while one is in flight is dropped
 //   (never queued);
-// - skip frames with no motion (a cheap luma grid diff), but send one every 2 s
+// - skip frames with no motion (a cheap luma grid diff), but send one every 1 s
 //   so a person who stops moving is still seen;
 // - JPEG 480 px, quality 70, rotated upright (native code, FrameChannel.kt);
 // - send directly to the Brain over /data (16-byte header + JPEG). Heavy data
@@ -51,7 +51,7 @@ class CameraStreamTool implements ToolInstance {
   late final Uint8List _taskHash = Uint8List.fromList(md5.convert(ctx.task.id.codeUnits).bytes.sublist(0, 8));
 
   static const int minGapMs = 200; // <= 5 fps
-  static const int keepAliveMs = 2000;
+  static const int keepAliveMs = 1000; // a still person is still checked every second
 
   static Future<ToolInstance> start(ToolContext ctx, Drone drone) async {
     final cams = await availableCameras();

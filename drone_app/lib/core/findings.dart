@@ -12,7 +12,11 @@ import 'dart:math' as math;
 
 import 'missions.dart';
 
-const double mergeWindowS = 10;
+const double mergeWindowS = 30; // a person standing in view stays one Finding (was 10 s: duplicates on phones)
+
+/// Once a Finding is open, sightings this much below the rule's threshold still
+/// keep it alive (hysteresis): confidence of a still person wobbles around the line.
+const int keepAliveMargin = 15;
 const int maxFindings = 30;
 
 class Finding {
@@ -108,16 +112,19 @@ class FindingBook {
       final want = rule.match['label'];
       final labels = want is List ? want.map((e) => '$e').toSet() : (want == null ? null : {'$want'});
       final min = rule.minConfidence(inputs);
+      final label = rule.label.isEmpty ? mission.findingLabel : rule.label;
+      final open = items.any(
+          (f) => f.mission == mission.id && f.label == label && f.source == camera && now - f.seen < mergeWindowS);
+      final floor = open ? min - keepAliveMargin : min;
       List<Object?>? best;
       for (final d in dets) {
         if (labels != null && !labels.contains('${d[0]}')) continue;
         final conf = (d[1] as num).toInt();
-        if (conf < min) continue;
+        if (conf < floor) continue;
         if (best == null || conf > (best[1] as num)) best = d.cast<Object?>();
       }
       if (best == null) continue;
       final conf = (best[1] as num).toInt();
-      final label = rule.label.isEmpty ? mission.findingLabel : rule.label;
       final snap = result['snap'];
       final brainMs = (result['brain_ms'] as num?)?.toInt();
       for (final f in items) {
