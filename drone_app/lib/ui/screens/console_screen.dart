@@ -156,7 +156,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 6,
         crossAxisSpacing: 6,
-        childAspectRatio: 1.5,
+        childAspectRatio: 1.15, // room for a two-line label ("Rejected messages")
         children: [
           MetricTile(label: 'AI fps', value: fps(mm['det_fps10'])),
           MetricTile(label: 'Findings', value: '${mm['findings']}', color: (mm['findings'] as int) > 0 ? HordeColors.alert : HordeColors.text),

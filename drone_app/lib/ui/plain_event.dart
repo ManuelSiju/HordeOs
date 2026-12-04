@@ -64,8 +64,11 @@ PlainEvent plainEvent(HordeEvent e) {
     case 'election':
       if ((x = m(r'^Leader is now (.+?), term \d+: (.*?)(; failover (\d+) ms after last contact)?$')) != null) {
         final ms = x!.group(4);
-        return PlainEvent(LucideIcons.crown, HordeColors.leader, 'Leader changed: ${x.group(1)}',
-            why: x.group(2)!, effect: ms == null ? 'Work carries on' : 'Recovery time $ms ms');
+        // "A73 reports term 221" = learned from the leader itself, not a change of leader.
+        final learned = x.group(2)!.contains('reports term');
+        final why = learned ? 'already leading when this phone joined' : x.group(2)!;
+        return PlainEvent(LucideIcons.crown, HordeColors.leader, '${learned ? 'Leader' : 'Leader changed'}: ${x.group(1)}',
+            why: why, effect: ms == null ? '' : 'Recovery time $ms ms');
       }
       if ((x = m(r'^Leader (.+?) lost: (.*)$')) != null) {
         return PlainEvent(LucideIcons.crown, HordeColors.warn, '${x!.group(1)} stopped answering',

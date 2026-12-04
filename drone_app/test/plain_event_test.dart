@@ -13,6 +13,9 @@ void main() {
     expect(p.why, startsWith('leader score 712'));
     expect(p.effect, 'Recovery time 1663 ms');
     expect(p.technical, isFalse);
+    final learned = plainEvent(ev('election', 'Leader is now A73, term 221: A73 reports term 221'));
+    expect(learned.title, 'Leader: A73');
+    expect(learned.why, 'already leading when this phone joined');
   });
 
   test('rejected messages say why in words', () {

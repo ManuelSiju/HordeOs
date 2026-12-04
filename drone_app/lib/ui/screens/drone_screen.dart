@@ -250,7 +250,7 @@ class _DroneScreenState extends State<DroneScreen> {
       default:
         return [
           RoleMetric('$online', 'ONLINE'),
-          RoleMetric(d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms', 'LAST FAILOVER'),
+          RoleMetric(d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms', 'RECOVERY TIME'),
         ];
     }
   }

@@ -23,7 +23,7 @@ class MetricTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label.toUpperCase(), style: HordeType.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(label.toUpperCase(), style: HordeType.label, maxLines: 2, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,

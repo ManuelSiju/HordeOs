@@ -105,15 +105,21 @@ class _EventListState extends State<EventList> {
       if (rows.length >= widget.limit) break;
     }
     final header = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Wrap(spacing: 6, runSpacing: 6, children: [
-        for (final (id, label) in const [
-          ('all', 'All'),
-          ('findings', 'Findings'),
-          ('devices', 'Devices'),
-          ('security', 'Security'),
-        ])
-          _Chip(label: label, active: _filter == id, onTap: () => setState(() => _filter = id)),
-      ]),
+      // One scrollable row of filters (four chips don't fit a narrow phone).
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (final (id, label) in const [
+            ('all', 'All'),
+            ('findings', 'Findings'),
+            ('devices', 'Devices'),
+            ('security', 'Security'),
+          ]) ...[
+            _Chip(label: label, active: _filter == id, onTap: () => setState(() => _filter = id)),
+            const SizedBox(width: 6),
+          ],
+        ]),
+      ),
       const SizedBox(height: 4),
       Row(children: [
         Expanded(child: Text('Show technical details', style: HordeType.meta)),
@@ -146,7 +152,7 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
             color: active ? HordeColors.text : HordeColors.surface,
             borderRadius: BorderRadius.circular(18),
