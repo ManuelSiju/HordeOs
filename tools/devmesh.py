@@ -653,6 +653,13 @@ def cmd_torture(a):
                 problem = f"duplicate Findings: {dups}"
             elif dups:
                 print(f"     note: same camera + label in several Findings {dups} (person left and came back?)")
+        if problem or (ev != "kill" and took > 1.5):
+            # Diagnosis: what each phone said about leadership lately.
+            for t in base:
+                v = http_json(base[t] + "/api/view", 1.5) or {}
+                rows = [e for e in v.get("events", []) if e.get("kind") in ("election", "peer")][-8:]
+                for e in rows:
+                    print(f"      {v.get('name', t)[:10]:<10} {e['text'][:150]}")
         status = "ok  " if not problem else "FAIL"
         name_new = (state(new_tag) or {}).get("name", "?") if new_tag else "-"
         print(f"{status} #{n:>2} {ev:<8} {old_name:<10} -> {name_new:<10} {took * 1000:6.0f} ms  {problem}", flush=True)

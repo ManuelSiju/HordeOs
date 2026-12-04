@@ -283,16 +283,20 @@ class Drone {
 
   /// graceful = say goodbye first; false simulates a crash.
   Future<void> stop({bool graceful = true}) async {
-    if (graceful && running) {
-      _sayGoodbye('user left');
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-    }
+    final wasRunning = running;
     running = false;
-    await runner.stopAll();
+    // Timers first: a beacon or state sent after the goodbye made peers think the
+    // leader was still alive, and failover waited the full 3 s timeout (seen once in
+    // the phone torture test: graceful leave 3436 ms instead of ~250 ms).
     for (final t in _timers) {
       t.cancel();
     }
     _timers.clear();
+    if (graceful && wasRunning) {
+      _sayGoodbye('user left');
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    }
+    await runner.stopAll();
     for (final s in sessions.values) {
       await s.close();
     }

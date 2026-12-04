@@ -137,15 +137,20 @@ class Drone:
 
     async def stop(self, graceful: bool = False) -> None:
         """graceful=True says goodbye first; False simulates a crash (just vanish)."""
-        if graceful and self.running:
+        was_running = self.running
+        self.running = False
+        # Loops first: a beacon or state sent after the goodbye made peers think the
+        # leader was still alive (failover then waited the full 3 s timeout).
+        for task in self._tasks:
+            task.cancel()
+        if graceful and was_running:
             self.hub.send(self, self.seal("leave", {"reason": "user left"}))
             if self.link:
                 self.link.send(self.seal("leave", {"reason": "user left"}))
-                await asyncio.sleep(0.1)
-        self.running = False
+            for s in list(self.sessions.values()):
+                s.send(self.seal("leave", {"reason": "user left"}))
+            await asyncio.sleep(0.1)
         self.hub.detach(self)
-        for task in self._tasks:
-            task.cancel()
         for s in list(self.sessions.values()):
             await s.close()
         self.sessions.clear()
