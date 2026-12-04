@@ -1,0 +1,33 @@
+# Leader and Brain scores (CLAUDE.md section 6, D22). One file for every runtime:
+# the phone app bundles it (drone_app/assets/config -> here) and the Python drone
+# reads it. Drones compute each other's scores, so every drone must use the same
+# file (tests/election_vectors.json is generated from it). Weights are fractions
+# that add up to 1.0; each part is scored 0..1000.
+#
+# Parts:
+#   energy   1000 charging, else battery % x 10, 0 below 15 %
+#   spec     RAM (8 GB = full), CPU cores (8 = full), measured speed: average of the three
+#   thermal  the worse of Android's thermal status and battery temperature (35 C full .. 45 C zero)
+#   link     Wi-Fi signal
+#   idle     not in someone's hand: 500 if still (no movement for 60 s) + 500 if the screen is off
+#   load     1 - CPU load (Brain)
+#   speed    measured inference speed (Brain)
+
+leader:
+  energy: 0.35
+  spec: 0.25
+  thermal: 0.15
+  link: 0.15
+  idle: 0.10
+
+brain:
+  speed: 0.40
+  energy: 0.25
+  thermal: 0.15
+  link: 0.10
+  load: 0.10
+
+election:
+  hysteresis_s: 10       # a better drone must lead by preempt_margin for this long to take over
+  preempt_margin: 200    # 0.2 of the 0..1000 scale (CLAUDE.md section 6 rule 4)
+  pin_bonus: 2000        # DEMO profile (D20): the pinned phone wins every election it may lead

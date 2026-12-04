@@ -4,10 +4,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show AssetManifest, HapticFeedback, rootBundle;
+import 'package:yaml/yaml.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 
 import 'core/crypto.dart';
 import 'core/drone.dart';
+import 'core/scores.dart';
 import 'ui/local_reference.dart';
 import 'core/missions.dart';
 import 'tools/ble_view.dart';
@@ -200,11 +202,8 @@ class AppState extends ChangeNotifier {
     if (d == null || d.profile.platform == 'web') return; // browsers never lead anyway
     final now = _onScreen && _sinceTouch.isRunning && _sinceTouch.elapsed.inSeconds < attendedForS;
     if (d.profile.live['attended'] == now) return;
+    // Reported only (no longer scored: D22 prefers a phone nobody is holding).
     d.profile.live['attended'] = now;
-    d.log('device', now
-        ? 'Someone is using this phone: preferred as leader'
-        : (_onScreen ? 'Not touched for ${attendedForS ~/ 60} min: no longer counted as attended'
-            : 'App left the screen: no longer counted as attended'));
   }
 
   // ------------------------------------------------------------ Fall check
@@ -325,6 +324,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> init() async {
     _storage = await Storage.open();
+    await _loadScoring();
     SmsView.number.value = _storage!.smsNumber;
     deviceName = _storage!.name ?? await defaultDeviceName();
     await refreshCheck();
@@ -371,6 +371,16 @@ class AppState extends ChangeNotifier {
     }
     await _applyFallCheck();
     notifyListeners();
+  }
+
+  /// config/scoring.yaml (D22), bundled. Built-in defaults equal the file, so a
+  /// failure here still scores like every other drone.
+  Future<void> _loadScoring() async {
+    try {
+      scoring = ScoringConfig.fromMaps(loadYaml(await rootBundle.loadString('assets/config/scoring.yaml')) as Map);
+    } catch (e) {
+      platformLog('warn', 'scoring', 'config/scoring.yaml not used ($e): built-in defaults');
+    }
   }
 
   /// Measure what this phone can do right now (shown on the Join screen).

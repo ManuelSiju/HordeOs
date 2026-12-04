@@ -190,6 +190,8 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 val out = mutableMapOf<String, Any>("level" to level * 100 / scale, "charging" to plugged)
                 if (tempDc != Int.MIN_VALUE && tempDc > -400) out["temp_dc"] = tempDc
                 if (thermal != null) out["thermal"] = thermal
+                // Screen on? Leader score "idle" (D22): a phone nobody holds makes a steady leader.
+                out["interactive"] = (activity.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
                 result.success(if (level < 0) null else out)
             }
             "keepScreenOn" -> {

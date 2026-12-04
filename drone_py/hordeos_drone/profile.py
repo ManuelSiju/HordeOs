@@ -23,7 +23,7 @@ class Profile:
         self.consent = {k: False for k in ("camera", "mic", "location", "compute", "internet", "share_frames")}
         self.live = {"battery": 100, "charging": True, "thermal": "none", "load_pct": 0,
                      "infer_ms": 1000, "link": 80, "bench": "none",
-                     "still": True}  # laptop / Pi: a fixed device (stability score, D11)
+                     "still": True, "screen_off": True}  # laptop / Pi: fixed, nobody holding it (idle, D22)
 
     def refresh(self) -> None:
         """Re-read live values (no-op for virtual drones)."""
@@ -41,7 +41,8 @@ class SystemProfile(Profile):
         super().__init__(name or _platform.node() or "python-drone")
         self.hw.update(ram_gb=max(1, round(psutil.virtual_memory().total / 2**30)),
                        cores=os.cpu_count() or 1)
-        self.live["ram_gb"] = self.hw["ram_gb"]  # leader eligibility reads live (D20)
+        self.live["ram_gb"] = self.hw["ram_gb"]  # leader eligibility + spec score read live (D20, D22)
+        self.live["cores"] = self.hw["cores"]
         self.live["infer_ms"] = synthetic_benchmark()
         self.live["bench"] = "synthetic"
         psutil.cpu_percent(None)  # prime the counter

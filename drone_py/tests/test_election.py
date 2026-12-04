@@ -22,9 +22,10 @@ def test_uptime_minute_steps():
 
 
 def test_leader_score_formula():
-    # D11: 0.35*1000 + 0.25*1000 + 0.20*800 + 0.10*1000 + 0.10*stable (500 charging, +500 still)
-    assert leader_score({"charging": True, "link": 80, "load_pct": 0}, 600) == 910
-    assert leader_score({"charging": True, "link": 80, "load_pct": 0, "still": True}, 600) == 960
+    # D22: 0.35*energy 1000 + 0.25*spec (500 + 500 + 100)//3 + 0.15*thermal 1000 + 0.15*link 800
+    #      + 0.10*idle (500 still, + 500 screen off)
+    assert leader_score({"charging": True, "link": 80, "load_pct": 0}, 600) == 711
+    assert leader_score({"charging": True, "link": 80, "load_pct": 0, "still": True}, 600) == 761
     assert brain_score({"charging": True, "link": 80, "load_pct": 0, "infer_ms": 100, "thermal": "none"}) == 980
 
 
@@ -80,7 +81,20 @@ def test_d20_small_ram_and_throttled_phones_do_not_lead():
 
 
 def test_d20_pinned_phone_wins():
-    plain = Candidate(id="a", live={"battery": 100, "charging": True, "still": True, "attended": True})
+    plain = Candidate(id="a", live={"battery": 100, "charging": True, "still": True, "screen_off": True})
     pinned = Candidate(id="b", live={"battery": 40, "pinned": True})
     assert expected_winner([plain, pinned]).id == "b"
     assert leader_score(pinned.live, 0) >= 2000
+
+
+def test_d22_scoring_config_and_parts():
+    from hordeos_drone.scores import CONFIG, s_hands, s_heat, s_spec
+    assert CONFIG["leader"] == {"energy": 35, "spec": 25, "thermal": 15, "link": 15, "idle": 10}
+    assert CONFIG["hysteresis_s"] == 10 and CONFIG["preempt_margin"] == 200
+    assert s_spec({"ram_gb": 8, "cores": 8, "infer_ms": 100}) == 1000
+    assert s_heat({"temp_dc": 420}) == 300
+    assert s_heat({"temp_dc": 300, "thermal": "moderate"}) == 500
+    assert s_hands({"still": True, "screen_off": True}) == 1000
+    table = Candidate(id="b", live={"charging": True, "still": True, "screen_off": True})
+    hand = Candidate(id="a", live={"charging": True})
+    assert expected_winner([hand, table]).id == "b"

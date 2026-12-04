@@ -39,6 +39,7 @@ class DeviceProfile extends Profile {
           };
           // Leader eligibility (D20) reads live, which every peer sees in beacons.
           if (hw['ram_gb'] is int) live['ram_gb'] = hw['ram_gb'];
+          if (hw['cores'] is int) live['cores'] = hw['cores']; // spec score (D22)
         }
       } catch (_) {}
     }
@@ -51,6 +52,7 @@ class DeviceProfile extends Profile {
         // Android's thermal status on API 29+ (older phones keep 'none').
         if (b['temp_dc'] is int) live['temp_dc'] = b['temp_dc'] as int;
         if (b['thermal'] is String) live['thermal'] = b['thermal'] as String;
+        if (b['interactive'] is bool) live['screen_off'] = b['interactive'] != true; // idle score (D22)
       } else {
         live['battery'] = await _battery.batteryLevel;
         final state = await _battery.batteryState;

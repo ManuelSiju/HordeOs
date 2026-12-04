@@ -70,6 +70,7 @@ flutter:
   assets:
     - assets/dashboard/index.html
     - assets/models/     # efficientdet_lite0.tflite via `make models` (not committed) + labels.txt
+    - assets/config/     # symlink to ../../config (scoring.yaml, D22)
     - assets/missions/   # symlink to ../../missions (the only place a mission is defined)
 
   # The following line ensures that the Material Icons font is

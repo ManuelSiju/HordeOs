@@ -5,8 +5,9 @@ import 'envelope.dart' show protocolVersion;
 import 'scores.dart';
 
 const int tolerance = 50; // allowed disagreement between two drones' views
-const int preemptMargin = 200; // replace a healthy leader only if beaten by > 0.2 ...
-const double preemptHoldS = 10; // ... for > 10 s
+/// Replace a healthy leader only if beaten by > 0.2 for > 10 s (config/scoring.yaml).
+int get preemptMargin => scoring.preemptMargin;
+double get preemptHoldS => scoring.hysteresisS.toDouble();
 const double leaderTimeoutS = 3; // 3 missed 1 Hz heartbeats
 const double claimRoundS = 2; // wait this long for the expected winner, then skip it
 const double startupWaitS = 3; // listen for beacons before the first claim
@@ -117,6 +118,9 @@ Verdict judgeClaim(Candidate? claimant, Iterable<Candidate> candidates, Candidat
 
 /// Human-readable reason for an election event, e.g. "best leader score 572, charging".
 String leaderReason(Candidate c) {
+  final p = leaderParts(c.live);
   final power = c.live['charging'] == true ? 'charging' : 'battery ${c.live['battery'] ?? '?'} %';
-  return 'best leader score ${c.leaderScore}, $power';
+  final pin = c.live['pinned'] == true ? ', pinned for filming' : '';
+  return 'leader score ${c.leaderScore}: energy ${p['energy']} ($power), spec ${p['spec']}, '
+      'thermal ${p['thermal']}, link ${p['link']}, idle ${p['idle']}$pin';
 }

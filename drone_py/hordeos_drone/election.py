@@ -16,11 +16,11 @@ Summary (details in docs/protocol.md "Election"):
 from dataclasses import dataclass, field
 
 from . import PROTOCOL_VERSION
-from .scores import brain_score, leader_score
+from .scores import CONFIG, brain_score, leader_parts, leader_score
 
 TOLERANCE = 50          # milli-units: allowed disagreement between two views
-PREEMPT_MARGIN = 200    # replace a healthy leader only if beaten by > 0.2 ...
-PREEMPT_HOLD_S = 10     # ... for > 10 s
+PREEMPT_MARGIN = CONFIG["preempt_margin"]  # replace a healthy leader only if beaten by > 0.2 ...
+PREEMPT_HOLD_S = CONFIG["hysteresis_s"]    # ... for > 10 s (config/scoring.yaml)
 LEADER_TIMEOUT_S = 3    # 3 missed 1 Hz heartbeats
 CLAIM_ROUND_S = 2       # wait this long for the expected winner before skipping it
 STARTUP_WAIT_S = 3      # listen for beacons before the first claim
@@ -50,9 +50,13 @@ class Candidate:
 
 
 def leader_reason(c: Candidate) -> str:
-    """Human-readable reason for an election event, e.g. 'best leader score 572, charging'."""
+    """Human-readable reason for an election event, e.g.
+    'leader score 812: energy 1000 (charging), spec 875, thermal 1000, link 700, idle 500'."""
+    p = leader_parts(c.live)
     power = "charging" if c.live.get("charging") else f"battery {c.live.get('battery', '?')} %"
-    return f"best leader score {c.leader_score}, {power}"
+    pin = ", pinned for filming" if c.live.get("pinned") is True else ""
+    return (f"leader score {c.leader_score}: energy {p['energy']} ({power}), spec {p['spec']}, "
+            f"thermal {p['thermal']}, link {p['link']}, idle {p['idle']}{pin}")
 
 
 def platform_ok(c: Candidate) -> bool:

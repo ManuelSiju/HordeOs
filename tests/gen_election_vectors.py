@@ -28,6 +28,12 @@ def random_candidate(rng: random.Random, i: int) -> Candidate:
         del live["still"]         # older drones: unknown = not still
     if rng.random() < 0.8:        # D20: < 3 GB RAM is not leader-eligible; missing = unknown
         live["ram_gb"] = rng.choice([1, 2, 3, 4, 6, 8])
+    if rng.random() < 0.8:        # D22 spec score
+        live["cores"] = rng.choice([2, 4, 8, 12])
+    if rng.random() < 0.7:        # D22 thermal: battery temperature, C x10
+        live["temp_dc"] = rng.randint(250, 480)
+    if rng.random() < 0.7:        # D22 idle: not in someone's hand
+        live["screen_off"] = rng.random() < 0.5
     return Candidate(id=f"{rng.getrandbits(32):08x}-{i:04d}", name=f"d{i}", platform=rng.choice(PLATFORMS),
                      leader_eligible=rng.random() < 0.9, live=live, uptime_s=rng.randint(0, 1500))
 
