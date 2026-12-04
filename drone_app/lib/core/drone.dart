@@ -424,6 +424,23 @@ class Drone {
     return false;
   }
 
+  final Map<String, int> _goodbyeSeq = {}; // sender -> seq of its last `leave`
+
+  /// A message the sender sent before its goodbye but that arrived after it (UDP
+  /// broadcast and unicast copies reorder; the replay window accepts them). It
+  /// would make a leader that just left look alive again, and failover would wait
+  /// the full 3 s timeout (phone torture test: 3.5 s instead of ~0.25 s).
+  bool _beforeGoodbye(Map<String, dynamic> env) {
+    final from = env['from'] as String;
+    final seq = (env['seq'] as num).toInt();
+    if (env['type'] == 'leave') {
+      _goodbyeSeq[from] = seq;
+      return false;
+    }
+    final g = _goodbyeSeq[from];
+    return g != null && seq < g;
+  }
+
   void onDatagram(Uint8List data, String ip) {
     if (!running) return;
     if (_isRecentCopy(data)) return;
@@ -435,7 +452,7 @@ class Drone {
       return;
     }
     final env = open(raw, ip, 'udp');
-    if (env == null) return;
+    if (env == null || _beforeGoodbye(env)) return;
     switch (env['type']) {
       case 'beacon':
         _onBeacon(env, ip);
@@ -449,7 +466,7 @@ class Drone {
   void _onWsMessage(String raw, WsConn conn, {void Function(String id)? onHello}) {
     if (_isRecentCopy(utf8.encode(raw))) return;
     final env = open(raw, conn.ip, 'ws');
-    if (env == null) return;
+    if (env == null || _beforeGoodbye(env)) return;
     switch (env['type']) {
       case 'hello':
         _onHello(env, conn);

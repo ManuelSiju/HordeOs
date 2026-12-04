@@ -67,6 +67,7 @@ class Drone:
         self.waiting_on: tuple[str, float] | None = None
         self.lost_leader: tuple[str, float] | None = None   # (id, last heard) of a leader we lost
         self._leader_left_at: float | None = None   # when the leader said goodbye (leave)
+        self._goodbye_seq: dict[str, int] = {}       # sender -> seq of its last leave
         self.preempt_since: float | None = None
         self.last_beacon_rx = self.started
         self._recent_dgrams: dict[bytes, float] = {}   # hash -> when, see on_datagram
@@ -227,13 +228,24 @@ class Drone:
             self._recent_dgrams = {k: t for k, t in self._recent_dgrams.items() if now - t < 2}
         return False
 
+    def _before_goodbye(self, env: dict) -> bool:
+        """A message sent before the sender's goodbye that arrived after it (UDP copies
+        reorder; the replay window accepts them): it would make a leader that just left
+        look alive again, and failover would wait the full timeout."""
+        goodbye = self._goodbye_seq
+        if env["type"] == "leave":
+            goodbye[env["from"]] = env["seq"]
+            return False
+        g = goodbye.get(env["from"])
+        return g is not None and env["seq"] < g
+
     def on_datagram(self, raw: bytes, ip: str) -> None:
         if not self.running:
             return
         if self._is_recent_copy(raw):
             return
         env = self.open(raw, ip, "udp")
-        if env is None:
+        if env is None or self._before_goodbye(env):
             return
         handler = {"beacon": self._on_beacon, "election": self._on_election, "leave": self._on_leave}.get(env["type"])
         if handler:
@@ -243,7 +255,7 @@ class Drone:
         if self._is_recent_copy(raw):
             return
         env = self.open(raw, session.ip, "ws")
-        if env is None:
+        if env is None or self._before_goodbye(env):
             return
         t = env["type"]
         if t == "hello":
