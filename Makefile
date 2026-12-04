@@ -27,7 +27,7 @@ FACE_MODEL := $(APP_DIR)/assets/models/mobilefacenet.tflite
 FACE_MODEL_URL := https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/mobile_facenet/releases/v0.68.0/mobile_facenet-tflite-float.zip
 
 .PHONY: help doctor models webapp build build-store install grant prep onboard launch stop logs wifi-adb ips dashboard \
-        mirror record failover-test torture demo-reset soak keystore release virtual test clean _pkg
+        mirror record failover-test torture seek-calibrate demo-reset soak keystore release virtual test clean _pkg
 
 help: ## List every command (default)
 	@echo "HordeOS make targets  (package: $(or $(PKG),NOT FOUND))"
@@ -114,6 +114,9 @@ failover-test: _pkg ## Kill the leader phone, time new leader, log metrics/failo
 
 torture: _pkg ## Phones: 20 leader kills + 10 leaves + 10 handoffs with Sweep running; asserts one leader, no flip-back, failover < 3.5 s, tasks moved, no duplicate Findings (demo build)
 	@$(DEVMESH) torture $(if $(KILLS),--kills $(KILLS)) $(if $(LEAVES),--leaves $(LEAVES)) $(if $(HANDOFFS),--handoffs $(HANDOFFS))
+
+seek-calibrate: _pkg ## Seek threshold from data: PHOTO=face.jpg; same person, then other people in front of the Eyes phone
+	@$(DEVMESH) seek-calibrate --photo "$(PHOTO)"
 
 demo-reset: _pkg ## Demo from scratch: install build, wipe app state, A73 makes the horde, others join, consent preset, checklist (BROWSER=J7 Prime)
 	@$(DEVMESH) demo-reset $(if $(BROWSER),--browser "$(BROWSER)")

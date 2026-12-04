@@ -162,11 +162,16 @@ class AppState extends ChangeNotifier {
         return {'ok': true, 'simulating': d.toggleSimulatedDrain()};
       case 'mission':
         final id = args['id'] ?? '';
-        id.isEmpty ? d.stopMission() : d.startMission(id, const {});
+        // A body is the mission's photo input (base64 JPEG), for Seek calibration.
+        final photo = args['body'];
+        id.isEmpty ? d.stopMission() : d.startMission(id, {'photo': ?photo});
         return {'ok': true};
       case 'touch':
         touched();
         return {'ok': true};
+      case 'face':
+        // Seek calibration: best similarity % per checked frame; `clear=1` resets.
+        return {'ok': true, 'sims': faceCalibration(clear: args['clear'] == '1')};
     }
     return {'ok': false, 'why': 'unknown command $cmd'};
   }
@@ -582,7 +587,8 @@ Future<MissionLibrary> loadMissions() async {
   final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
   for (final path in manifest.listAssets().where((p) => p.startsWith('assets/missions/') && p.endsWith('.yaml'))) {
     try {
-      out.add(Mission.parse(await rootBundle.loadString(path)));
+      final m = Mission.parse(await rootBundle.loadString(path));
+      if (!m.hidden) out.add(m);
     } catch (e) {
       platformLog('warn', 'mission', 'Skipped $path: $e');
     }

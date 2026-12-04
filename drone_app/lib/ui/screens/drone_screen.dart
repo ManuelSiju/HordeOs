@@ -411,11 +411,17 @@ class _HordeSurface extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   children: [
                     Row(children: [
-                      Expanded(child: MetricTile(label: 'Term', value: '${drone.term}')),
+                      Expanded(
+                        child: MetricTile(
+                          label: 'Findings',
+                          value: '${drone.findings.items.length}',
+                          color: drone.findings.items.isNotEmpty ? HordeColors.alert : HordeColors.text,
+                        ),
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: MetricTile(
-                          label: 'Rejected',
+                          label: 'Blocked', // forged / replayed messages dropped (same word as the Console)
                           value: '$rejected',
                           color: rejected > 0 ? HordeColors.warn : HordeColors.text,
                         ),

@@ -189,7 +189,12 @@ class IoTransport implements Transport {
       if (req.uri.path == '/app' || req.uri.path.startsWith('/app/')) return await _webApp(req, handlers);
       final dev = handlers.dev;
       if (req.uri.path.startsWith('/api/dev/') && dev != null && ip == '127.0.0.1' && req.method == 'POST') {
-        final out = await dev(req.uri.path.substring(9), req.uri.queryParameters);
+        // Body (e.g. a base64 photo for Seek calibration) arrives as args['body'], <= 1 MB.
+        final body = await utf8.decoder.bind(req).join().timeout(const Duration(seconds: 5));
+        final out = await dev(req.uri.path.substring(9), {
+          ...req.uri.queryParameters,
+          if (body.isNotEmpty && body.length <= 1 << 20) 'body': body,
+        });
         req.response.headers.contentType = ContentType.json;
         req.response.write(jsonEncode(out));
         await req.response.close();

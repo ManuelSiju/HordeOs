@@ -72,6 +72,11 @@ class FaceMatchTool implements ToolInstance {
 
   static const int minGapMs = 500; // <= 2 checks a second: face models are heavy on old phones
 
+  /// Best similarity % of each checked frame with a face (numbers only: no image,
+  /// no face code). Read by `devmesh seek-calibrate` (localhost test hook) to set
+  /// the Seek threshold from measured same-person vs other-person scores.
+  static final List<int> recentBest = [];
+
   static Future<ToolInstance> start(ToolContext ctx, Drone drone, FaceEmbedder emb) async {
     final s = drone.secrets.mine[ctx.task.id];
     final code = s?['code'];
@@ -123,6 +128,10 @@ class FaceMatchTool implements ToolInstance {
         boxes.add([sim >= min ? 'match' : 'face', sim, ...top[i].box]);
       }
       EyesView.boxes.value = boxes; // this phone's preview only
+      if (best >= 0) {
+        recentBest.add(best);
+        if (recentBest.length > 300) recentBest.removeAt(0);
+      }
       _publish(_clock.elapsedMilliseconds);
       if (bestI < 0 || best < min || _clock.elapsedMilliseconds - _lastReportMs < 1000) return;
       final ev = await FaceOps.evidence(top[bestI].box);

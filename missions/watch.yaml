@@ -6,6 +6,7 @@ subtitle: Guard a perimeter
 goal: Watch a fence line and raise the alarm
 keywords: [fence, guard, animal, elephant, night, perimeter, watch, water]
 priority: 4
+hidden: true            # not tested end to end (needs the ESP32 sensor): kept off the launcher, README roadmap
 
 inputs:
   - {key: min_confidence, type: number, label: "Alert threshold (%)", default: 60, min: 30, max: 95}

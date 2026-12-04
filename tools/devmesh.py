@@ -679,6 +679,72 @@ def cmd_torture(a):
         sys.exit(1)
 
 
+# ----------------------------------------------------------------------------- seek calibration
+def cmd_seek_calibrate(a):
+    """Set the Seek threshold from data: enrol a photo, then hold the SAME person,
+    then OTHER people in front of the Eyes phone(s); print the best similarity per
+    checked frame for each phase and suggest a threshold. Only numbers leave the
+    phones (no images, no face codes). Needs the demo build (localhost test hooks)."""
+    import base64
+    photo = pathlib.Path(a.photo).expanduser()
+    if not photo.is_file():
+        raise Fail(f"No photo at {photo}")
+    devs = devices(None)
+    base = {d.tag: f"http://127.0.0.1:{forward(d)}" for d in devs}
+    sts = {t: http_json(u + "/api/state", 1.0) for t, u in base.items()}
+    lead = next((t for t, s in sts.items() if s and s["me"] == s["leader"]), None)
+    if not lead:
+        raise Fail("No phone is leading (run make demo-reset).")
+    eyes = [t for t, s in sts.items() if s and (s.get("consent") or {}).get("camera")]
+    if not eyes:
+        raise Fail("No phone lends its camera (consent).")
+
+    def post(t, cmd, body=b""):
+        try:
+            req = urllib.request.Request(base[t] + "/api/dev/" + cmd, data=body, method="POST")
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return json.loads(r.read().decode())
+        except Exception:
+            return None
+
+    post(lead, "mission?id=")
+    time.sleep(2)
+    post(lead, "mission?id=seek", base64.b64encode(photo.read_bytes()))
+    print(f"Seek started with {photo.name}; matching on: {', '.join(eyes)}")
+    print("Waiting 15 s for the face code to reach the Eyes phones...")
+    time.sleep(15)
+
+    def phase(title):
+        input(f"\n{title}\nPress Enter to start a {a.seconds:.0f} s recording... ")
+        for t in eyes:
+            post(t, "face?clear=1")
+        time.sleep(a.seconds)
+        sims = []
+        for t in eyes:
+            sims += (post(t, "face") or {}).get("sims", [])
+        if sims:
+            q = sorted(sims)
+            print(f"  {len(q)} frames: min {q[0]}  p10 {q[len(q) // 10]}  median {statistics.median(q):.0f}  "
+                  f"p90 {q[(len(q) * 9) // 10]}  max {q[-1]}")
+        else:
+            print("  no faces seen (face the camera, more light, closer)")
+        return sorted(sims)
+
+    same = phase("Phase 1: the SAME person as the photo looks at the camera (turn the head a little, move closer/further).")
+    other = phase("Phase 2: OTHER people (or printed photos of other people) look at the camera.")
+    post(lead, "mission?id=")
+    print("\nSeek stopped (face codes wiped).")
+    if same and other:
+        lo_same = same[len(same) // 10]       # 90 % of same-person frames are above this
+        hi_other = other[-1]                  # every other-person frame is below this + 1
+        thr = (lo_same + hi_other + 1) // 2 if lo_same > hi_other else hi_other + 1
+        miss = sum(1 for x in same if x < thr) * 100 // len(same)
+        false = sum(1 for x in other if x >= thr) * 100 // len(other)
+        print(f"Suggested threshold: {thr} %  (same-person frames below it: {miss} %, "
+              f"other-person frames at or above it: {false} %)")
+        print("Set it in missions/seek.yaml: rules -> min_confidence, then rebuild.")
+
+
 # ----------------------------------------------------------------------------- demo reset
 # The demo cast (CLAUDE.md section 3), matched by ro.product.model prefix: name shown in
 # the horde and the consent preset (what the owner lends; everything else stays OFF).
@@ -1036,6 +1102,9 @@ def main():
     t.add_argument("--mission", default="sweep", help="mission to run during the test ('' = none)")
     t.add_argument("--allow-repeat-findings", action="store_true",
                    help="only warn on a repeated camera+label Finding (people walking in and out)")
+    c = sub.add_parser("seek-calibrate")
+    c.add_argument("--photo", required=True, help="photo of the person to enrol (JPEG)")
+    c.add_argument("--seconds", type=float, default=20)
     k = sub.add_parser("soak")
     k.add_argument("--minutes", type=float, default=30)
     k.add_argument("--every", type=float, default=30, help="seconds between samples")

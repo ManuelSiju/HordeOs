@@ -79,6 +79,10 @@ class Mission {
   String get subtitle => '${raw['subtitle'] ?? ''}';
   String get goal => '${raw['goal'] ?? subtitle}';
   int get priority => (raw['priority'] as num?)?.toInt() ?? 99;
+
+  /// `hidden: true`: not offered in the launcher or the goal bar (not reliable
+  /// enough to show yet; listed on the README roadmap).
+  bool get hidden => raw['hidden'] == true;
   String? get privacy => raw['privacy'] as String?;
   int? get expiresAfterMin => (raw['expires_after_min'] as num?)?.toInt();
   List<String> get keywords => [for (final k in (raw['keywords'] as List? ?? const [])) '$k'.toLowerCase()];

@@ -47,3 +47,10 @@ Future<void> registerTools(Drone drone) async {
     drone.log('tool', 'Seek face tools unavailable: $e', 'warn');
   }
 }
+
+/// Seek calibration: best similarity % per checked frame (numbers only).
+List<int> faceCalibration({bool clear = false}) {
+  final out = List<int>.of(FaceMatchTool.recentBest);
+  if (clear) FaceMatchTool.recentBest.clear();
+  return out;
+}
