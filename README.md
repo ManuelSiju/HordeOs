@@ -13,7 +13,7 @@ SpectoV National Hackathon 2026 · App Development · SNH-AD-04 *DeviceMesh*.
 **Phone-first:** every core feature runs on phones alone. Laptop, Raspberry Pi and ESP32
 are optional extras ("open protocol: any device can join").
 
-## Status (honest, 3 Dec 2026, end of M3 core)
+## Status (honest, 3 Dec 2026, end of M3 core; bug bash 4 Dec below)
 
 ✅ = seen working on real phones (phones only, no laptop drone) · 🟡 = built, partly verified ·
 ⏳ = built, not yet run on the device it needs · ❌ = not built. Edge cases with measured results:
@@ -46,7 +46,8 @@ are optional extras ("open protocol: any device can join").
 | Web app served by every phone; iPhone opens the Console from the invite QR | ✅ headless Chrome with no internet; ⏳ iPhone 8 Safari |
 | Finder compass arrow (turn a full circle; strongest side, body-shadow method) | 🟡 built, compass verified on the Oppo; ⏳ a real turn test |
 | Seek: photo → face code on the Brain (photo deleted) → each Eyes phone matches on its own camera → only a possible match leaves the phone → Confirm / Not them; 2 h expiry | 🟡 enrolment + privacy ✅ on the Oppo (code in 0.9 s, nothing private in `state`/`/view`); ⏳ a real person in front of an Eyes camera |
-| Watch, Pi drone, ESP32 lite drone, LLM planner, MCP bridge | ❌ extras, after the phone features (Python laptop drone exists) |
+| Watch | hidden from the launcher (`hidden: true`): needs the ESP32 sensor, never tested end to end |
+| Pi drone, ESP32 lite drone, LLM planner, MCP bridge | ❌ extras, after the phone features (Python laptop drone exists) |
 | Metrics CSV export, store kit | ❌ M4 |
 
 Measured on phones only (Galaxy A73, Android 16 + Oppo A11k, Android 9; home Wi-Fi, no
@@ -142,6 +143,25 @@ and `tests/gen_election_vectors.py`.
 - **Runtimes:** `drone_app/` (Flutter: Android, Linux, web), `drone_py/` (Python asyncio,
   laptop/Pi + virtual drones). Same protocol, same test vectors.
 
+### Bug bash, 4 Dec 2026 (A73 + Oppo A11k, phones only, home Wi-Fi)
+
+| Test | Result |
+|---|---|
+| `make failover-test RUNS=20` (force-stop the leader, alternating phones) | 20/20 · force-stop → new leader seen: min 1626, median 1663, max 2367 ms (before the fixes: median 2896, max 3805 ms) |
+| `make torture` (20 kills + 10 graceful leaves + 10 predictive handoffs, Sweep running) | 39/40 · kill median 1829, max 2352 ms · leave median 334, max 660 ms · handoff median 17, max 39 ms. The one failure (the Oppo, alone and hot, stepped down with nobody to hand over to) is fixed; not re-run yet |
+| Graceful leave only, 16 in a row | 16/16 · median 339, max 810 ms (before: 2 of 10 took 3.2–3.4 s) |
+| Wi-Fi off/on on a phone (leader or follower) | one horde again within 10 s (before: the phone stayed deaf until restart) |
+| `make soak MINUTES=20`, Sweep running | 0 crashes, 0 errors, memory flat (A73 ~182 MB, Oppo ~152 MB); one leader change, caused by someone picking up the Oppo (D16, by design) |
+| Virtual: `tools/leader_torture.py` (5 Python drones, 40 events) | 40/40 · kill median 2746 ms, leave 178 ms, handoff 255 ms |
+
+Fixed on the way (CLAUDE.md D16–D19): a rejoining phone made the better leader step down;
+the fall check pulled phones lying on a charger out of the horde; Wi-Fi off/on killed the UDP
+socket for good; a phone that hears the leader but can't connect (the Oppo ignores broadcast
+ARP) silently stopped Sweep: it now says so on screen and gets no tasks; a reordered beacon
+revived a leader that had just left; a new leader raised duplicate Findings for a person
+still on camera; a departed Finder's task waited forever; the Console was unreachable from
+the Eyes and Finder screens.
+
 ## Limits (stated, not hidden)
 
 - Shared mesh key: a compromised member can sign messages until it is removed (Console →
@@ -165,10 +185,18 @@ and `tests/gen_election_vectors.py`.
   it, because it presets consent without the owner touching the phone. On Android ≤ 10 an app
   with storage permission could plant such a file for the demo build.
 - Directed broadcast assumes /24 networks (Dart cannot read netmasks).
+- Some phones (the Oppo A11k, ColorOS) ignore broadcast, ARP requests included. If another
+  phone's ARP entry for it expires, the two still hear each other's beacons but cannot
+  connect. The phone shows a red banner ("turn Wi-Fi off and on"), gets no tasks, and
+  `make demo-reset` reconnects its Wi-Fi automatically. Routers with client isolation block
+  phone-to-phone traffic entirely: use a phone hotspot.
+- Leader preference for a phone someone is using (D16): picking up a weak phone moves
+  leadership to it after 10 s. Leave the phones you are not filming alone.
 - iPhone joins through the Flutter **web** build in Safari. A native iOS app is roadmap
   (needs a Mac to build).
 - Android 7.0+ (minSdk 24, the floor of the Flutter version used).
 - Seek: a match is a lead for a person to check, not an identification. The similarity
-  threshold is not tuned on live faces yet. A leader failover loses the face code for new Eyes
+  threshold (60 %) is not tuned on live faces yet: `make seek-calibrate PHOTO=face.jpg`
+  measures same-person vs other-person scores on the phones and suggests one. A leader failover loses the face code for new Eyes
   phones (re-launch Seek). Models: MobileFaceNet (Qualcomm AI Hub export, Apache-2.0) and ML
   Kit face detection (bundled, offline).
