@@ -741,6 +741,8 @@ def cmd_seek_calibrate(a):
     other = phase("Phase 2: OTHER people (or printed photos of other people) look at the camera.")
     post(lead, "mission?id=")
     print("\nSeek stopped (face codes wiped).")
+    save_calibration("seek", {"unit": "best face similarity % per checked frame", "eyes": eyes,
+                              "same_person": same, "other_people": other})
     if same and other:
         lo_same = same[len(same) // 10]       # 90 % of same-person frames are above this
         hi_other = other[-1]                  # every other-person frame is below this + 1
@@ -750,6 +752,81 @@ def cmd_seek_calibrate(a):
         print(f"Suggested threshold: {thr} %  (same-person frames below it: {miss} %, "
               f"other-person frames at or above it: {false} %)")
         print("Set it in missions/seek.yaml: rules -> min_confidence, then rebuild.")
+
+
+def save_calibration(kind, data):
+    """Keep the raw numbers (no images, no face codes) for the README and for setting
+    thresholds later: metrics/<kind>_calibration_<local time>.json."""
+    out = ROOT / "metrics" / f"{kind}_calibration_{time.strftime('%Y%m%d-%H%M%S')}.json"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps(data, indent=1) + "\n")
+    print(f"Raw numbers saved: {out.relative_to(ROOT)}")
+
+
+def cmd_sweep_calibrate(a):
+    """Set the Sweep person threshold from data: run Sweep, record the Brain's best
+    person confidence per processed frame with an EMPTY scene, then with a PERSON in
+    view of the Eyes phone. 0 = nothing at or above the detector floor (30 %). Only
+    numbers leave the phones. Needs the demo build (localhost test hooks)."""
+    devs = devices(None)
+    base = {d.tag: f"http://127.0.0.1:{forward(d)}" for d in devs}
+    sts = {t: http_json(u + "/api/state", 1.0) for t, u in base.items()}
+    lead = next((t for t, s in sts.items() if s and s["me"] == s["leader"]), None)
+    if not lead:
+        raise Fail("No phone is leading (run make demo-reset).")
+    brains = [t for t, s in sts.items() if s and (s.get("consent") or {}).get("compute")]
+    eyes = [t for t, s in sts.items() if s and (s.get("consent") or {}).get("camera")]
+    if not brains or not eyes:
+        raise Fail(f"Need a phone lending compute (Brain) and one lending its camera (Eyes); "
+                   f"compute: {brains or 'none'}, camera: {eyes or 'none'}.")
+
+    def post(t, cmd):
+        try:
+            req = urllib.request.Request(base[t] + "/api/dev/" + cmd, data=b"", method="POST")
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return json.loads(r.read().decode())
+        except Exception:
+            return None
+
+    post(lead, "mission?id=")
+    time.sleep(2)
+    post(lead, "mission?id=sweep")
+    print(f"Sweep started. Eyes: {', '.join(eyes)}  Brain: {', '.join(brains)}")
+    print("Waiting 10 s for the camera and the model to start...")
+    time.sleep(10)
+
+    def phase(title):
+        input(f"\n{title}\nPress Enter to start a {a.seconds:.0f} s recording... ")
+        for t in brains:
+            post(t, "person?clear=1")
+        time.sleep(a.seconds)
+        confs = []
+        for t in brains:
+            confs += (post(t, "person") or {}).get("confs", [])
+        q = sorted(confs)
+        if q:
+            seen = sum(1 for x in q if x > 0)
+            print(f"  {len(q)} frames, person seen in {seen}: min {q[0]}  p10 {q[len(q) // 10]}  "
+                  f"median {statistics.median(q):.0f}  p90 {q[(len(q) * 9) // 10]}  max {q[-1]}")
+        else:
+            print("  no frames reached the Brain (Eyes connected? camera covered?)")
+        return q
+
+    empty = phase("Phase 1: EMPTY scene. Nobody in view of the Eyes camera (normal background, lights as when filming).")
+    person = phase("Phase 2: a PERSON in view: stand, walk across, sit, near and far, partly hidden.")
+    post(lead, "mission?id=")
+    print("\nSweep stopped.")
+    save_calibration("sweep", {"unit": "best person confidence % per Brain frame (0 = below 30)",
+                               "eyes": eyes, "brains": brains, "empty_scene": empty, "person": person})
+    if empty and person:
+        hi_empty = empty[-1]                  # worst false alarm in the empty scene
+        lo_person = person[len(person) // 10] # 90 % of person frames are above this
+        thr = max(30, (lo_person + hi_empty + 1) // 2 if lo_person > hi_empty else hi_empty + 1)
+        hit = sum(1 for x in person if x >= thr) * 100 // len(person)
+        false = sum(1 for x in empty if x >= thr) * 100 // len(empty)
+        print(f"Suggested threshold: {thr} %  (person frames at or above it: {hit} %, "
+              f"empty-scene frames at or above it: {false} %)")
+        print("Set it in missions/sweep.yaml: rules -> vision.detect min_confidence, then rebuild.")
 
 
 # ----------------------------------------------------------------------------- demo reset
@@ -1139,6 +1216,8 @@ def main():
     c = sub.add_parser("seek-calibrate")
     c.add_argument("--photo", required=True, help="photo of the person to enrol (JPEG)")
     c.add_argument("--seconds", type=float, default=20)
+    w = sub.add_parser("sweep-calibrate")
+    w.add_argument("--seconds", type=float, default=30)
     k = sub.add_parser("soak")
     k.add_argument("--minutes", type=float, default=30)
     k.add_argument("--every", type=float, default=30, help="seconds between samples")
