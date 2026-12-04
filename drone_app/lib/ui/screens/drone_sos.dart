@@ -33,7 +33,6 @@ class SosDroneView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = app.sos;
-    final rescuers = (s['rescuers'] as List? ?? const []).length;
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
@@ -43,10 +42,7 @@ class SosDroneView extends StatelessWidget {
             RoleCard(
               role: HordeRole.of('beacon'),
               reason: 'Sending SOS by Bluetooth. No horde, Wi-Fi or internet needed.',
-              metrics: [
-                RoleMetric('${s['battery'] ?? '–'}%', 'BATTERY'),
-                RoleMetric('$rescuers', 'RESCUERS REACHED'),
-              ],
+              metrics: const [], // battery and rescuers are shown big just below (once)
             ),
             const SizedBox(height: 12),
             Expanded(
