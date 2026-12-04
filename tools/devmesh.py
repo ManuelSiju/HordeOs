@@ -808,13 +808,14 @@ def cmd_demo_reset(a):
     # Beacons arrive but no TCP link (a phone that ignores broadcast ARP, see D10 and
     # drone.dart linkTrouble): a Wi-Fi reconnect makes the phone announce itself again.
     for d in order[1:]:
+        linked = wait_for(lambda: (api_state(ports[d.serial]) or {}).get("linked", True), 10, 1.0)
         s = api_state(ports[d.serial]) or {}
-        if s.get("leader") == first["me"] and not s.get("linked", True):
+        if s.get("leader") == first["me"] and not linked:
             print(f"{d.tag}: hears the leader but cannot connect to it; reconnecting its Wi-Fi")
             d.shell("svc wifi disable")
             time.sleep(3)
             d.shell("svc wifi enable")
-            wait_for(lambda: (api_state(ports[d.serial]) or {}).get("linked"), 30, 1.0)
+            wait_for(lambda: (api_state(ports[d.serial]) or {}).get("linked"), 45, 1.0)
     states = all_in() or states
 
     print("\n== 6/6 dashboard on the browser phone")

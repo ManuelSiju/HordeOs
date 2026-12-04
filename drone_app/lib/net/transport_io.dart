@@ -82,28 +82,67 @@ class IoTransport implements Transport {
   @override
   bool get canServe => true;
 
+  void Function(Uint8List data, String ip)? _onDatagram;
+  bool _udpStopped = false;
+  Timer? _rebindTimer;
+
   @override
   Future<void> startUdp(void Function(Uint8List data, String ip) onDatagram) async {
-    final sock = await RawDatagramSocket.bind(
-      InternetAddress.anyIPv4,
-      beaconPort,
-      reuseAddress: true,
-      reusePort: Platform.isLinux, // lets a Python drone on the same laptop share 7701
-    );
-    sock.broadcastEnabled = true;
-    sock.listen((event) {
-      if (event != RawSocketEvent.read) return;
-      final dg = sock.receive();
-      if (dg == null) return;
-      if (_sentHashes.contains(md5.convert(dg.data).toString())) return;
-      onDatagram(dg.data, dg.address.address);
-    }, onError: (Object _) {
-      // A failed send (Wi-Fi gone: "Network is unreachable") is reported here, not
-      // at send(). Ignore it: the next beacon tries again (it used to be an uncaught error).
-    });
-    _udp = sock;
+    _onDatagram = onDatagram;
+    _udpStopped = false;
+    await _bindUdp();
     await _refreshTargets();
-    _targetTimer = Timer.periodic(const Duration(seconds: 10), (_) => _refreshTargets());
+    _targetTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (_udp == null) _scheduleRebind(); // watchdog: never stay without beacons
+      _refreshTargets();
+    });
+  }
+
+  /// Bind UDP 7701. Found on the Oppo: when Wi-Fi drops (or is switched off and
+  /// on) the socket closes for good, and the drone went deaf and mute to the horde
+  /// until the app restarted. So a closed socket is re-bound every 2 s until it works.
+  Future<void> _bindUdp() async {
+    if (_udpStopped) return;
+    try {
+      final sock = await RawDatagramSocket.bind(
+        InternetAddress.anyIPv4,
+        beaconPort,
+        reuseAddress: true,
+        reusePort: Platform.isLinux, // lets a Python drone on the same laptop share 7701
+      );
+      sock.broadcastEnabled = true;
+      sock.listen((event) {
+        if (event == RawSocketEvent.closed || event == RawSocketEvent.readClosed) {
+          _udpLost(sock);
+          return;
+        }
+        if (event != RawSocketEvent.read) return;
+        final dg = sock.receive();
+        if (dg == null) return;
+        if (_sentHashes.contains(md5.convert(dg.data).toString())) return;
+        _onDatagram?.call(dg.data, dg.address.address);
+      }, onError: (Object _) {
+        // A failed send (Wi-Fi gone: "Network is unreachable") is reported here, not
+        // at send(). Ignore it: the next beacon tries again (it used to be an uncaught error).
+      }, onDone: () => _udpLost(sock));
+      _udp = sock;
+    } catch (_) {
+      _scheduleRebind(); // no network yet: try again shortly
+    }
+  }
+
+  void _udpLost(RawDatagramSocket sock) {
+    if (!identical(_udp, sock)) return;
+    _udp = null;
+    try {
+      sock.close();
+    } catch (_) {}
+    _scheduleRebind();
+  }
+
+  void _scheduleRebind() {
+    if (_udpStopped || _rebindTimer?.isActive == true) return;
+    _rebindTimer = Timer(const Duration(seconds: 2), _bindUdp);
   }
 
   /// 255.255.255.255 plus a /24 directed broadcast per interface (Dart can't read
@@ -129,9 +168,11 @@ class IoTransport implements Transport {
     for (final addr in targets) {
       try {
         sock.send(data, addr, beaconPort);
-      } catch (_) {
-        // Network unreachable (Wi-Fi off): try again next second.
-      }
+      } on SocketException catch (e) {
+        // Network unreachable (Wi-Fi off): try again next second. A socket that
+        // reports itself closed is re-bound.
+        if (e.message.contains('closed')) return _udpLost(sock);
+      } catch (_) {}
     }
   }
 
@@ -270,6 +311,8 @@ class IoTransport implements Transport {
 
   @override
   Future<void> stop() async {
+    _udpStopped = true;
+    _rebindTimer?.cancel();
     _targetTimer?.cancel();
     _udp?.close();
     _udp = null;
