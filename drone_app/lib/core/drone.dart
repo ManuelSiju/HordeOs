@@ -513,7 +513,10 @@ class Drone {
     peer.term = env['term'] as int;
     peer.heardDirect = t;
     _leftAt.remove(peer.id);
-    if (env['from'] == leader) leaderHeard = t;
+    if (env['from'] == leader) {
+      leaderHeard = t;
+      _linkDroppedAt = null;
+    }
     if (created) {
       log('peer', 'Discovered ${peer.name} (${peer.manifest['platform'] ?? '?'}) at $ip:${peer.port}');
     }
@@ -866,8 +869,12 @@ class Drone {
             ? 'left the horde'
             : current != null && !canLead(current, pool)
                 ? 'not leader-eligible any more'
-                : 'silent for ${(t - leaderHeard).toStringAsFixed(1)} s';
-        lostLeader = (leader, _leaderLeftAt ?? leaderHeard);
+                : _linkDroppedAt != null
+                    ? 'connection closed ${(t - _linkDroppedAt!).toStringAsFixed(1)} s ago, not heard since'
+                    : 'silent for ${(t - leaderHeard).toStringAsFixed(1)} s';
+        // Failover is measured from the last real contact (not the shifted clock).
+        lostLeader = (leader, _leaderLeftAt ?? (_linkDroppedAt != null ? _heardBeforeDrop : leaderHeard));
+        _linkDroppedAt = null;
         _leaderLeftAt = null;
         log('election', 'Leader ${display(leader)} lost: $why', 'warn');
       }
@@ -1734,12 +1741,31 @@ class Drone {
         _linkFails = 0;
         link = conn;
         _linkTarget = target;
-        conn.listen((text) => _onWsMessage(text, conn), () {});
+        conn.listen((text) => _onWsMessage(text, conn), () => _linkClosed(target.$1));
         conn.send(seal('hello', {'manifest': manifest(), 'port': port, 'uptime_s': uptimeS()}));
       }
     }
     link?.send(seal('heartbeat', {'live': profile.live, 'uptime_s': uptimeS(), 'tasks': runner.runningList()}));
   }
+
+  /// The control link to the leader closed. A crashed leader's phone closes its
+  /// sockets at once, so this is the earliest sign of a crash: elect after
+  /// [linkLostGraceS] instead of the full 3 s, unless the leader is heard again
+  /// (a beacon resets the clock). Phone test: kill failover max was 3.8 s.
+  void _linkClosed(String who) {
+    if (!running || isLeader || who != leader) return;
+    final soon = now() - (leaderTimeoutS - linkLostGraceS);
+    if (leaderHeard > soon) {
+      _heardBeforeDrop = leaderHeard;
+      leaderHeard = soon;
+      _linkDroppedAt = now();
+    }
+  }
+
+  double? _linkDroppedAt; // when the leader's connection closed (cleared when it is heard)
+  double _heardBeforeDrop = 0; // last real contact with the leader before that
+
+  static const double linkLostGraceS = 1.5;
 
   // ---------------------------------------------------------------- beacons
   Future<void> _beacon() async {
