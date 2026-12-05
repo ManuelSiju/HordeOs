@@ -171,6 +171,18 @@ Not measured yet (listed in [docs/OWNER_GUIDE.md](docs/OWNER_GUIDE.md) → *Hard
 
 No dataset was collected or used for training. Thresholds come from calibration tools (`make sweep-calibrate`, `make seek-calibrate`) that record scores on the phones and write the threshold into the mission file. Models are downloaded at build time (`make models`), not stored in git. Licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+## For evaluators: start in one command
+
+Needs `make`, `git` and Python 3.11+ (tested on Linux). `make` alone lists every command, with these at the top.
+
+| You have | Run | What happens |
+|---|---|---|
+| Only this computer | `make try` | Creates a Python venv, starts 3 virtual drones in a throwaway horde, and serves the live dashboard at http://127.0.0.1:7700/. Type `kill 0` to kill the leader and watch another drone take over in about 3 s (logged with the reason). `list` shows terms and scores. Ctrl-C ends. No Flutter, no phones. |
+| Android phones + USB cable | `make phones` | Installs the right APK per phone (the file you downloaded into `release/`, or `APK=<file>`), grants the permissions, keeps the screen on, launches the app. Needs `adb` and USB debugging; no Flutter. Then follow the quick start below. |
+| Flutter 3.41+ and the full toolchain | `make setup`, then `make test` or `make onboard` | `setup`: venv, Flutter packages, AI models, and a note for anything missing. `test`: every unit test (Python, Flutter + analyzer, ESP32 host test). `onboard`: build from source and put it on every connected phone. |
+
+Useful after that: `make dashboard` (dashboard URL of every phone), `make doctor` (what each phone has), `make logs DEV=<serial>`.
+
 ## Quick start (phones only)
 
 1. Install the APK for your phone (table below) on two or more Android phones on the same Wi-Fi. No router? On the first phone switch on **Host the Wi-Fi on this phone** before starting.
@@ -180,7 +192,7 @@ No dataset was collected or used for training. Thresholds come from calibration 
 5. iPhone: scan the same QR with the Camera app → Safari opens the web Console.
 6. Anyone on the Wi-Fi: `http://<any phone's IP>:7700` shows the live dashboard.
 
-Building from source: `make doctor`, `make models`, `make build`, `make install` (see [docs/OWNER_GUIDE.md](docs/OWNER_GUIDE.md)).
+Building from source: `make setup`, then `make onboard` (or `make build install`); see [docs/OWNER_GUIDE.md](docs/OWNER_GUIDE.md).
 
 ### Which APK for which phone
 

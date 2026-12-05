@@ -25,6 +25,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APK_DIR = ROOT / "drone_app" / "build" / "app" / "outputs" / "flutter-apk"
+RELEASE_DIR = ROOT / "release"
 CONTROL_PORT = 7700
 FAILOVER_CSV = ROOT / "metrics" / "failover.csv"
 RECORDINGS = ROOT / "recordings"
@@ -210,23 +211,42 @@ def cmd_doctor(a):
     print(f"scrcpy: {shutil.which('scrcpy') or 'missing (make mirror/record). Install: sudo apt install scrcpy  or  sudo snap install scrcpy'}")
 
 
-def pick_apk(d):
-    """The split APK matching the phone's preferred ABI, else the universal APK.
-    Demo flavor first (what `make build` makes), then store, then unflavored."""
-    for flavor in ("-demo", "-store", ""):
+def pick_apk(d, override=None):
+    """Which APK to install on phone d:
+    1. APK=<file> (or a folder holding the release APKs), if given;
+    2. a fresh build: the split APK for the phone's preferred ABI (demo flavor
+       first, what `make build` makes, then store, then unflavored), else universal;
+    3. the prebuilt files in release/ (`make release`, or downloaded from the
+       GitHub release): hordeos-<version>-demo-<abi>.apk."""
+    if override:
+        o = pathlib.Path(override).expanduser()
+        if o.is_file():
+            return o, "given"
+        if not o.is_dir():
+            raise Fail(f"APK={override}: no such file or folder")
+        dirs = [o]
+    else:
+        for flavor in ("-demo", "-store", ""):
+            for abi in d.abis():
+                apk = APK_DIR / f"app-{abi}{flavor}-release.apk"
+                if apk.exists():
+                    return apk, abi
+            fat = APK_DIR / f"app{flavor}-release.apk"
+            if fat.exists():
+                return fat, "universal"
+        dirs = [RELEASE_DIR]
+    for folder in dirs:
         for abi in d.abis():
-            apk = APK_DIR / f"app-{abi}{flavor}-release.apk"
-            if apk.exists():
-                return apk, abi
-        fat = APK_DIR / f"app{flavor}-release.apk"
-        if fat.exists():
-            return fat, "universal"
-    raise Fail(f"No APK in {APK_DIR} for ABIs {d.abis()}. Run: make build")
+            found = sorted(folder.glob(f"hordeos-*-demo-{abi}.apk"))
+            if found:
+                return found[-1], abi
+    raise Fail(f"No APK for ABIs {d.abis()} in {APK_DIR} or {dirs[0]}. "
+               "Download the APK from the GitHub release into release/ (or pass APK=<file>), or run: make build")
 
 
 def cmd_install(a):
     for d in devices(a.dev):
-        apk, abi = pick_apk(d)
+        apk, abi = pick_apk(d, getattr(a, "apk", None))
         print(f"{d.tag}: installing {apk.name} ({abi}, {apk.stat().st_size / 1e6:.1f} MB)...")
         code, out = d.adb("install", "-r", str(apk), timeout=300)
         if code == 0 and "Success" in out:
@@ -1214,7 +1234,9 @@ def main():
     p.add_argument("--pkg", required=True, help="Android application id")
     p.add_argument("--dev", default=None, help="only this adb serial")
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("doctor", "install", "grant", "prep", "launch", "stop", "logs", "ips", "dashboard",
+    i = sub.add_parser("install")
+    i.add_argument("--apk", default=None, help="APK file (or folder of release APKs) instead of the build output")
+    for name in ("doctor", "grant", "prep", "launch", "stop", "logs", "ips", "dashboard",
                  "wifi-adb", "mirror", "record"):
         sub.add_parser(name)
     f = sub.add_parser("failover-test")

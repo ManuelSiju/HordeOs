@@ -37,9 +37,11 @@ Each phone runs the same app, called a **drone**. Once a second every drone shou
 | Fresh demo setup (DEMO profile, D20) | `make demo-reset` → A73 Leader+Brain, J7 Max Eyes, J7 Prime Gateway, Oppo stays on the Join screen as the SOS phone; prints a checklist |
 | Watch a phone | `make mirror DEV=<serial>`, `make logs DEV=<serial>`, `make record DEV=<serial>` |
 | Dashboard URLs | `make dashboard` |
-| Tests | `make test` (Python + Dart + analyzer), `make esp32-test` |
+| Tests | `make test` (Python + Dart + analyzer + ESP32 host test) |
 | Phone tests | `make failover-test RUNS=20`, `make torture`, `make soak MINUTES=30`, `make web-check` |
-| Laptop drones | `make virtual N=5` (own test horde, or `JOIN='…'` to join the phones) |
+| Laptop drones | `make try` (throwaway horde of 3 + dashboard, no phones), `make virtual N=5` (saved horde, or `JOIN='…'` to join the phones) |
+| First time on a new computer | `make setup` (venv, Flutter packages, models; lists what is missing) |
+| Phones without Flutter | `make phones` (APK from `release/` or `APK=<file>` → install, grant, prep, launch) |
 | Calibrate Sweep | `make sweep-calibrate SECONDS=30` (empty scene, then a person) → `APPLY=1` writes `missions/sweep.yaml` |
 | Calibrate Seek | `make seek-calibrate PHOTO=face.jpg` → `APPLY=1` writes `missions/seek.yaml` |
 | Release (sideload) | `make keystore` once (back up `~/.config/hordeos/release/` and `drone_app/android/key.properties`), then `make release` → `release/` + SHA256SUMS |

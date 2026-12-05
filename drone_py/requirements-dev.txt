@@ -1,0 +1,6 @@
+# Tests and dev tools (make setup installs these too).
+-r requirements.txt
+pytest>=8
+pytest-asyncio>=0.24
+# Optional: a webcam or Pi camera as an Eyes drone (python -m hordeos_drone --camera 0).
+# opencv-python-headless

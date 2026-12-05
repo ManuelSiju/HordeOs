@@ -18,6 +18,12 @@ JOIN     ?=
 WATCH    ?=
 BROWSER  ?=
 MINUTES  ?= 30
+APK      ?=
+PYTHON   ?= python3
+VENV     := $(PY_DIR)/.venv
+VPY      := $(VENV)/bin/python
+# `make try` keeps its throwaway horde here (gitignored), never in ~/.config.
+TRY_HOME := .hordeos-try
 DEVMESH  := python3 tools/devmesh.py --pkg "$(PKG)" $(if $(DEV),--dev "$(DEV)")
 
 MODEL := $(APP_DIR)/assets/models/efficientdet_lite0.tflite
@@ -26,15 +32,54 @@ MODEL_URL := https://storage.googleapis.com/download.tensorflow.org/models/tflit
 FACE_MODEL := $(APP_DIR)/assets/models/mobilefacenet.tflite
 FACE_MODEL_URL := https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/mobile_facenet/releases/v0.68.0/mobile_facenet-tflite-float.zip
 
-.PHONY: help doctor models webapp build build-store install grant prep onboard launch stop logs wifi-adb ips dashboard \
+.PHONY: help setup venv try phones doctor models webapp build build-store install grant prep onboard launch stop logs wifi-adb ips dashboard \
         mirror record devices deploy esp32-config esp32-test failover-test torture seek-calibrate sweep-calibrate web-check demo-reset soak keystore release store virtual test clean _pkg
 
 help: ## List every command (default)
 	@echo "HordeOS make targets  (package: $(or $(PKG),NOT FOUND))"
-	@echo "Phone targets act on all connected devices; add DEV=<serial> for one."
 	@echo
+	@echo "START HERE (evaluators)"
+	@echo "  make try        No phones, no Flutter: 3 virtual drones on this computer + live dashboard."
+	@echo "                  Type 'kill 0' to kill the leader and watch a new one take over."
+	@echo "  make phones     Android phones on USB (debugging on): install the APK from release/"
+	@echo "                  (or APK=<file>), grant permissions, launch. No Flutter needed."
+	@echo "  make setup      Full toolchain: Python venv + deps, Flutter packages, AI models."
+	@echo "  make test       Every unit test: Python, Flutter, ESP32 host test."
+	@echo "  make onboard    Build from source and put it on every connected phone."
+	@echo
+	@echo "All targets (phone targets act on all connected devices; DEV=<serial> picks one):"
 	@grep -hE '^[a-z][a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | \
 	  awk 'BEGIN {FS = ":.*## "}; {printf "  make %-15s %s\n", $$1, $$2}'
+
+setup: venv ## Python venv + deps; Flutter packages + models if Flutter is installed; says what is missing
+	@if command -v flutter >/dev/null; then \
+	  (cd $(APP_DIR) && flutter pub get) && $(MAKE) --no-print-directory models; \
+	else echo "NOTE: Flutter not found: building the app needs Flutter 3.41+ (https://docs.flutter.dev/get-started/install)."; \
+	     echo "      Without it: 'make try' (laptop demo) and 'make phones' (prebuilt APK) still work."; fi
+	@command -v adb >/dev/null || echo "NOTE: adb not found: phone targets need Android platform-tools (sudo apt install adb)."
+	@command -v g++ >/dev/null || echo "NOTE: g++ not found: 'make esp32-test' needs it (sudo apt install g++)."
+	@echo "Setup done. Next: make try  |  make phones  |  make test"
+
+venv: $(VENV)/.installed ## Python 3.11+ venv in drone_py/.venv with the drone + test dependencies
+
+$(VENV)/.installed: $(PY_DIR)/requirements.txt $(PY_DIR)/requirements-dev.txt
+	@$(PYTHON) -c 'import sys; sys.exit(sys.version_info < (3, 11))' || { echo "ERROR: Python 3.11+ needed (found $$($(PYTHON) --version)). Use PYTHON=python3.11"; exit 1; }
+	@test -x $(VPY) || $(PYTHON) -m venv $(VENV) || { echo "ERROR: venv failed. Debian/Ubuntu: sudo apt install python3-venv"; exit 1; }
+	$(VPY) -m pip install -q --upgrade pip
+	$(VPY) -m pip install -q -r $(PY_DIR)/requirements-dev.txt
+	@touch $@
+
+try: venv ## Laptop-only demo: new throwaway horde of 3 virtual drones, dashboard on :7700 (N=3; 'kill 0' fails the leader)
+	@echo "Open http://127.0.0.1:7700/ in a browser. Commands: list | kill i | start i | battery i N | charge i on|off. Ctrl-C ends."
+	cd $(PY_DIR) && .venv/bin/python -m hordeos_drone --create --virtual $(N) --no-udp --quiet --home ../$(TRY_HOME)
+
+phones: _pkg ## Prebuilt APK on every USB phone: install (APK= or build output or release/) + grant + prep + launch
+	@command -v adb >/dev/null || { echo "ERROR: adb not found (sudo apt install adb, or Android platform-tools)."; exit 1; }
+	@$(DEVMESH) install $(if $(APK),--apk "$(APK)")
+	@$(DEVMESH) grant
+	@$(DEVMESH) prep
+	@$(DEVMESH) launch
+	@echo "Next: phone 1 'Start a new horde', phone 2 'Scan QR to join'. Dashboard URLs: make dashboard"
 
 _pkg:
 	@test -n "$(PKG)" || { echo "ERROR: applicationId not found in $(APP_DIR)/android/app/build.gradle.kts"; exit 1; }
@@ -85,8 +130,8 @@ esp32-config: ## Write the ESP32's gitignored config.h: JOIN='<join string>' SSI
 esp32-test: ## Check the ESP32 lite drone's protocol code against the shared vectors (host g++)
 	@python3 tests/esp32/run_host_test.py
 
-install: _pkg ## Install the APK matching each phone's ABI
-	@$(DEVMESH) install
+install: _pkg ## Install the APK matching each phone's ABI (APK=<file or folder>; else build output, else release/)
+	@$(DEVMESH) install $(if $(APK),--apk "$(APK)")
 
 grant: _pkg ## Grant every runtime permission the app declares (camera, mic, location...)
 	@$(DEVMESH) grant
@@ -146,13 +191,13 @@ demo-reset: _pkg ## Demo from scratch with the DEMO profile (D20): A73 pinned Le
 soak: _pkg ## Soak test: every 30 s per phone memory, battery, temp, alive, fps, drops, errors -> metrics/soak.csv + summary (MINUTES=30)
 	@$(DEVMESH) soak --minutes $(MINUTES)
 
-virtual: ## N Python virtual drones on the laptop (N=3; JOIN='hordeos://...' or saved horde)
-	@test -x $(PY_DIR)/.venv/bin/python || { echo "ERROR: no venv. Run: cd $(PY_DIR) && python3 -m venv .venv && .venv/bin/pip install aiohttp psutil pytest pytest-asyncio"; exit 1; }
+virtual: venv ## N Python virtual drones joining a real horde (N=3; JOIN='hordeos://...' or the saved horde). Laptop-only demo: make try
 	cd $(PY_DIR) && .venv/bin/python -m hordeos_drone --virtual $(N) $(if $(JOIN),--join "$(JOIN)")
 
-test: ## Python + Dart tests and analyzer
+test: venv ## Every unit test: Python, Dart analyzer + Flutter tests, ESP32 host test (g++)
 	cd $(PY_DIR) && .venv/bin/pytest -q
 	cd $(APP_DIR) && flutter analyze && flutter test
+	@if command -v g++ >/dev/null; then python3 tests/esp32/run_host_test.py; else echo "SKIP esp32 host test: no g++"; fi
 
 clean: ## Remove build outputs and caches (keeps recordings/ and metrics/)
 	cd $(APP_DIR) && flutter clean

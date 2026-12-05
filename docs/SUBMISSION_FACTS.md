@@ -180,6 +180,7 @@ devices named; anything else says "not measured".
 - **Repo URL:** no git remote is set in this clone. Add yours (GitHub user ManuelSiju), then push. History was rewritten, so the first push needs `git push --force-with-lease origin main`; the backup is in branch `backup-before-rewrite`.
 - **Release files:** `release/` (demo APKs + SHA256SUMS) and `store/build/` (AAB + store APKs).
   - **Both were built before today's radar and message changes.** Run `make release` and `make store` again before submitting.
+- **Evaluator start (README "For evaluators"):** `make try` = laptop only, 3 virtual drones + dashboard + leader kill, verified from a fresh clone (venv 9 s, failover 3010 ms). `make phones` = prebuilt APK → install, grant, launch, no Flutter. `make setup` + `make test` = full toolchain, all tests pass.
 - **Which APK:**
   - `hordeos-1.0.0-demo-arm64-v8a.apk`: A73, Oppo, any 64-bit phone.
   - `…-armeabi-v7a.apk`: older 32-bit phones (check the J7s with `make doctor`).

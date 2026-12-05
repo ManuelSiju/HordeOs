@@ -1,0 +1,3 @@
+# HordeOS Python drone (laptop / Raspberry Pi). Python 3.11+.
+aiohttp>=3.9
+psutil>=5.9

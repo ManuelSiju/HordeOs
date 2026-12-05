@@ -48,3 +48,6 @@ store/build/
 
 # Kotlin compiler cache (Gradle)
 drone_app/android/.kotlin/
+
+# make try: throwaway laptop horde
+.hordeos-try/
