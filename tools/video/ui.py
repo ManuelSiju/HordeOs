@@ -28,7 +28,7 @@ class Phone:
     def nodes(self):
         """[(text, (x1, y1, x2, y2), clickable)] for every node with text or content-desc."""
         for _ in range(3):
-            out = self.sh("uiautomator dump /sdcard/hos_ui.xml >/dev/null 2>&1; cat /sdcard/hos_ui.xml")
+            out = self.sh("rm -f /sdcard/hos_ui.xml; timeout 8 uiautomator dump /sdcard/hos_ui.xml >/dev/null 2>&1; cat /sdcard/hos_ui.xml 2>/dev/null")
             if "<hierarchy" in out:
                 break
             time.sleep(0.5)
