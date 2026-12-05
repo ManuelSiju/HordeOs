@@ -33,7 +33,10 @@ Future<void> showNoteSheet(BuildContext context, AppState app) {
             leading: const Icon(LucideIcons.send, size: 18),
             onPressed: () {
               if (c.text.trim().isEmpty) return;
-              app.drone?.sendNote(c.text);
+              if (app.drone?.sendNote(c.text) != true) {
+                ShadToaster.of(ctx).show(const ShadToast.destructive(title: Text('Not sent: no link to the leader')));
+                return;
+              }
               Navigator.of(ctx).pop();
             },
             child: const Text('Send'),

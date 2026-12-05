@@ -9,13 +9,19 @@ class NoteBoard {
   static const keep = 5;
   static const popupS = 30; // older than this when first seen: logged only
 
+  static const minGapS = 3.0; // per sender: one phone can't flood every screen
+
   final List<Map<String, Object?>> notes = [];
   final Set<String> _seen = {};
+  final Map<String, double> _lastFrom = {};
 
   /// Leader: accept a message from a member. False = ignored (empty, too long, repeat).
   bool add(String id, String from, String name, String text, double t) {
     final clean = text.trim();
     if (id.isEmpty || clean.isEmpty || clean.length > maxChars || notes.any((n) => n['id'] == id)) return false;
+    final last = _lastFrom[from];
+    if (last != null && t - last < minGapS) return false;
+    _lastFrom[from] = t;
     _put({'id': id, 'from': from, 'name': name, 'text': clean, 't': t});
     return true;
   }

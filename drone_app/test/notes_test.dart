@@ -25,9 +25,15 @@ void main() {
 
     // Only the last 5 are kept (state stays small).
     for (var i = 0; i < 8; i++) {
-      leader.add('b-$i', 'phoneB', 'Oppo', 'm$i', 200.0 + i);
+      leader.add('b-$i', 'phoneB', 'Oppo', 'm$i', 200.0 + 5 * i);
     }
     expect(leader.notes.length, NoteBoard.keep);
     expect(leader.notes.first['text'], 'm3');
+
+    // One phone can't flood every screen: one message per sender every 3 s.
+    expect(leader.add('c-1', 'phoneC', 'J7', 'one', 300), isTrue);
+    expect(leader.add('c-2', 'phoneC', 'J7', 'two', 301), isFalse);
+    expect(leader.add('d-1', 'phoneD', 'Pi', 'other phone', 301), isTrue);
+    expect(leader.add('c-3', 'phoneC', 'J7', 'three', 303.5), isTrue);
   });
 }

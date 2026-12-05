@@ -1059,14 +1059,20 @@ class Drone {
       _toLeader('mission', {'action': 'start', 'id': missionId, 'inputs': inputs});
 
   /// Console: send a short message to every phone in the horde (via the leader).
-  void sendNote(String text) {
+  /// False: not sent (no link to the leader right now).
+  bool sendNote(String text) {
     final clean = text.trim();
-    if (clean.isEmpty) return;
+    if (clean.isEmpty) return false;
+    if (!isLeader && link == null) {
+      log('note', 'Message not sent: no link to the leader', 'warn');
+      return false;
+    }
     _noteN++;
     _toLeader('note', {
       'id': '${id.substring(0, 8)}-$bootCount-$_noteN',
       'text': clean.length > noteMaxChars ? clean.substring(0, noteMaxChars) : clean,
     });
+    return true;
   }
 
   void stopMission() => _toLeader('mission', {'action': 'stop', 'id': '${mission?['id'] ?? ''}', 'inputs': {}});

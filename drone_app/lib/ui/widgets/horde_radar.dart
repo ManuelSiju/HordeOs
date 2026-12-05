@@ -76,7 +76,10 @@ List<RadarMember> radarMembers(Drone d, List<Map<String, Object?>> rows, {Map<St
     );
     final s = rssi[id];
     // Poor fixes still give a usable bearing once the phones are clearly apart.
-    final rough = !outdoor && meFix != null && fix != null ? distanceM(meFix, fix) : null;
+    // Only fresh fixes: a last-known location from hours ago would put a phone that
+    // is right here on the far rim.
+    final fresh = meFix != null && fix != null && meFix.ageS <= maxFixAgeS && fix.ageS <= maxFixAgeS;
+    final rough = !outdoor && fresh ? distanceM(meFix, fix) : null;
     final roughOk = rough != null && rough > meFix!.accM + fix!.accM;
     out.add(
       RadarMember(
@@ -209,15 +212,16 @@ class HordeRadar extends StatelessWidget {
             }
 
             final spots = <(Offset, RadarMember)>[];
+          // Phones with no direction yet: spread evenly, in id order (stable while
+          // the horde is the same), so two never sit on the same spot.
+          final undirected = [for (final m in members) if (m.direction == null) m.id]..sort();
             for (final m in members) {
               final p = m.place;
               final d = m.direction;
               if (d != null) {
                 spots.add((at(d, p.f), m));
               } else {
-                // No direction yet: a fixed angle per phone (from its id), so the dot
-                // stays put on screen instead of jumping as others come and go.
-                final a = m.id.codeUnits.fold<int>(7, (h, c) => (h * 31 + c) % 360) * math.pi / 180;
+                final a = (30 + 360 * undirected.indexOf(m.id) / undirected.length) * math.pi / 180;
                 spots.add((o + Offset(math.sin(a), -math.cos(a)) * (r * p.f), m));
               }
             }
