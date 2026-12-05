@@ -229,6 +229,7 @@ class AppState extends ChangeNotifier {
       final still = k == 'steady:still';
       if (dd.profile.live['still'] == still) return;
       dd.profile.live['still'] = still;
+      unawaited(locationRate(still: still)); // GPS slower while still (battery)
       dd.log('device', still ? 'Lying still for 60 s: steadier leader candidate' : 'Moving: no longer counted as still');
     });
     Motion.steady(true);

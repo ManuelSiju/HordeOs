@@ -139,6 +139,14 @@ Future<bool> startLocation() async {
   }
 }
 
+/// GPS rate: slow while the phone lies still, fast while it moves (battery).
+Future<void> locationRate({required bool still}) async {
+  if (!isAndroid) return;
+  try {
+    await _system.invokeMethod<bool>('locationRate', {'still': still});
+  } catch (_) {}
+}
+
 Future<void> stopLocation() async {
   if (!isAndroid) return;
   try {

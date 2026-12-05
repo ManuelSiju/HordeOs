@@ -137,6 +137,7 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
             }
             // Horde radar (D23): this phone's position while it lends location.
             "locationStart" -> result.success(startLocation())
+            "locationRate" -> { setLocationRate(call.argument<Boolean>("still") == true); result.success(true) }
             "locationStop" -> {
                 stopLocation()
                 result.success(true)
@@ -291,13 +292,33 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
             for (p in listOf("gps", "network", "passive")) {
                 try { keepBetter(lm.getLastKnownLocation(p)) } catch (_: Exception) {}
             }
-            if (lm.isProviderEnabled("gps")) lm.requestLocationUpdates("gps", 1000L, 0f, locationListener, android.os.Looper.getMainLooper())
-            if (lm.isProviderEnabled("network")) lm.requestLocationUpdates("network", 5000L, 0f, locationListener, android.os.Looper.getMainLooper())
             locationManager = lm
+            request(lm)
             true
         } catch (_: SecurityException) {
             false
         }
+    }
+
+    // Battery: GPS every 2 s while the phone moves, every 15 s while it lies still
+    // (the radar re-sends the last fix every second anyway); network location
+    // every 30 s. One listener, re-registered when the rate changes.
+    private var still = false
+
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun request(lm: android.location.LocationManager) {
+        try {
+            lm.removeUpdates(locationListener)
+            val gpsMs = if (still) 15_000L else 2_000L
+            if (lm.isProviderEnabled("gps")) lm.requestLocationUpdates("gps", gpsMs, 0f, locationListener, android.os.Looper.getMainLooper())
+            if (lm.isProviderEnabled("network")) lm.requestLocationUpdates("network", 30_000L, 0f, locationListener, android.os.Looper.getMainLooper())
+        } catch (_: SecurityException) {}
+    }
+
+    private fun setLocationRate(nowStill: Boolean) {
+        if (nowStill == still) return
+        still = nowStill
+        locationManager?.let { request(it) }
     }
 
     private fun stopLocation() {
