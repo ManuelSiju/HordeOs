@@ -43,6 +43,13 @@ Legend:
 - Tests: `cd drone_app && flutter test`, and `cd drone_py && .venv/bin/pytest`
 - Commits have no attribution lines.
 
+## Owner feedback round (5 Dec evening)
+- Radar: one head-up disc = compass + radar; GPS members outdoors, indoor members placed by one slow turn (Bluetooth + compass); sightings drawn for every phone. Commit 921536c.
+- UX pass for non-technical users (Findings first, End button, plain Finding text, flag icon for Commander).
+- Seek face false positive (keyboard 73 %) fixed: two plausible eyes required.
+- Scale: 12 virtual drones agree on one leader; leader killed -> 11 agree on a new one (term 2), no errors.
+- A73 still on the old build: needs USB to update (blocks SOS / Seek-location phone tests).
+
 ## Troubleshooting notes collected (for OWNER_GUIDE, item 26)
 - Oppo (ColorOS) dialog "GoogleRecording, therefore HordeOS temporarily unable to record": the Google app holds the mic. Tap OK; turn off "Hey Google"/Voice Match on the Oppo, or don't lend its mic.
 
