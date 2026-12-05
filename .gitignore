@@ -55,3 +55,6 @@ drone_app/android/.kotlin/
 # Demo video: script, takes, recordings, renders and the editing tools stay local
 docs/video/
 tools/video/
+
+# Measured results written by the test tools (make failover-test, soak, calibrate)
+metrics/

@@ -104,7 +104,7 @@ flowchart LR
 
   A healthy leader is replaced only on failure or when beaten by a clear margin for ten seconds. Devices that predict they will run empty or overheat within two minutes hand their work over before failing.
 
-The full design, wire protocol, election rules and every design decision are documented in the [Owner guide](docs/OWNER_GUIDE.md).
+The wire format is defined by the shared test vectors in `tests/` (`protocol_vectors.json`, `election_vectors.json`), which every runtime must pass.
 
 ## Getting started
 
@@ -173,7 +173,7 @@ make test
 | Python drone (pytest, including multi-drone cluster tests) | 63 |
 | ESP32 protocol host test | 28 |
 
-All 300 tests pass as of 6 December 2026. On-device tests (`make failover-test`, `make torture`, `make soak`, `make web-check`) are described in the [Owner guide](docs/OWNER_GUIDE.md#testing).
+All 300 tests pass as of 6 December 2026. On-device tests (`make failover-test`, `make torture`, `make soak`, `make web-check`) need connected phones; `make help` describes each one.
 
 ## Measured results
 
@@ -217,7 +217,7 @@ config/          shared scoring weights
 tests/           cross-language protocol and election test vectors
 tools/           fleet control, failover and soak tests, calibration, release packaging
 store/           Google Play listing, permissions, graphics and screenshots
-docs/            owner guide, privacy policy
+docs/            privacy policy, logo
 ```
 
 ## Limitations and known issues
