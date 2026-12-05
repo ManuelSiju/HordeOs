@@ -32,17 +32,23 @@ String _b64url(List<int> data) => base64Url.encode(data).replaceAll('=', '');
 
 Uint8List _unb64url(String text) => base64Url.decode(text + '=' * ((4 - text.length % 4) % 4));
 
-/// `hordeos://join?m=<mesh id>&k=<base64url key>&p=ip:port,ip:port`
-String makeJoinString(List<int> key, List<String> peers) {
+/// `hordeos://join?m=<mesh id>&k=<base64url key>&p=ip:port,ip:port[&w=<ssid>&wp=<password>]`
+/// `w`/`wp`: the horde's own Wi-Fi (a phone hosting a LocalOnlyHotspot, item 10).
+String makeJoinString(List<int> key, List<String> peers, {String? wifiSsid, String? wifiPass}) {
   var out = 'hordeos://join?m=${meshId(key)}&k=${_b64url(key)}';
   if (peers.isNotEmpty) out += '&p=${peers.join(',')}';
+  if (wifiSsid != null && wifiSsid.isNotEmpty) {
+    out += '&w=${Uri.encodeQueryComponent(wifiSsid)}&wp=${Uri.encodeQueryComponent(wifiPass ?? '')}';
+  }
   return out;
 }
 
 class JoinInfo {
-  JoinInfo(this.key, this.peers);
+  JoinInfo(this.key, this.peers, {this.wifiSsid, this.wifiPass});
   final Uint8List key;
   final List<String> peers;
+  final String? wifiSsid; // join this Wi-Fi first (horde-hosted hotspot)
+  final String? wifiPass;
 }
 
 /// Throws FormatException if malformed or the mesh id doesn't match the key.
@@ -68,5 +74,6 @@ JoinInfo parseJoinString(String text) {
     throw const FormatException('mesh id does not match key (typo?)');
   }
   final peers = (q['p'] ?? '').split(',').where((p) => p.isNotEmpty).toList();
-  return JoinInfo(key, peers);
+  final w = q['w'];
+  return JoinInfo(key, peers, wifiSsid: (w == null || w.isEmpty) ? null : w, wifiPass: q['wp']);
 }

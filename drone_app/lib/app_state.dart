@@ -25,6 +25,7 @@ import 'platform/motion.dart';
 import 'platform/sms.dart';
 import 'platform/compass.dart';
 import 'platform/device_profile.dart';
+import 'platform/hotspot.dart';
 import 'platform/intent_llm.dart';
 import 'platform/permissions.dart';
 import 'platform/storage.dart';
@@ -36,6 +37,12 @@ class AppState extends ChangeNotifier {
   String error = '';
   List<String> myIps = [];
   bool starting = false;
+
+  /// This phone hosts the horde's own Wi-Fi (item 10); null = it uses the Wi-Fi it is on.
+  HotspotResult? hosting;
+
+  /// Shown under the Join buttons while the phone switches Wi-Fi.
+  String joinNote = '';
   bool multicastOk = true;
 
   /// Join-screen device check (real values only). Null until measured.
@@ -439,6 +446,9 @@ class AppState extends ChangeNotifier {
     if (fromLink.isNotEmpty) {
       await join(fromLink, deviceName); // opened from the invite QR (iPhone Camera -> Safari)
     } else if (saved != null) {
+      // The hotspot died with the app: open it again (new name and password; members
+      // rejoin with a fresh invite, a stated limit).
+      if (_storage!.hostWifi) await _startHotspot();
       await _start(saved.key, saved.seeds); // rejoin automatically after a restart
     }
     await _applyFallCheck();
@@ -471,8 +481,31 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> create(String name) async {
+  /// Host the horde Wi-Fi by default only on a charging phone with room to lead
+  /// (hosting costs battery; the host should be the phone that stays put).
+  bool get suggestHostWifi => isAndroid && (check?.charging ?? false);
+
+  Future<bool> _startHotspot() async {
+    // Android 13+: Nearby Wi-Fi devices; older: location (LocalOnlyHotspot needs it).
+    await [Permission.nearbyWifiDevices, Permission.locationWhenInUse].request();
+    final r = await Hotspot.start();
+    if (!r.ok) {
+      hosting = null;
+      error = "Couldn't host Wi-Fi on this phone (${r.why}). The horde uses the Wi-Fi this phone is on; "
+          'a laptop or phone hotspot works too.';
+      platformLog('warn', 'wifi', 'LocalOnlyHotspot failed: ${r.why}');
+      return false;
+    }
+    hosting = r;
+    _storage!.hostWifi = true;
+    platformLog('info', 'wifi', 'Hosting horde Wi-Fi ${r.ssid} at ${r.ips.join(', ')}');
+    return true;
+  }
+
+  Future<void> create(String name, {bool hostWifi = false}) async {
     _setName(name);
+    error = '';
+    if (hostWifi) await _startHotspot();
     final key = newKey();
     _storage!.saveHorde(key, const []);
     await _start(key, const []);
@@ -492,8 +525,38 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    final ssid = info.wifiSsid;
+    if (ssid != null && !kIsWeb && await Hotspot.currentSsid() != ssid) {
+      // The horde hosts its own Wi-Fi: join it first (Android 10+ asks once).
+      joinNote = 'Joining the horde Wi-Fi "$ssid"…';
+      starting = true;
+      notifyListeners();
+      final (ok, why) = await Hotspot.join(ssid, info.wifiPass ?? '');
+      if (ok) await _waitForSubnet(info.peers);
+      joinNote = '';
+      starting = false;
+      if (!ok) {
+        error = 'Could not join the horde Wi-Fi "$ssid" ($why). Join it in Settings '
+            '(password ${info.wifiPass}), then scan again.';
+        notifyListeners();
+        return;
+      }
+    }
     _storage!.saveHorde(info.key, info.peers);
     await _start(info.key, info.peers);
+  }
+
+  /// After switching Wi-Fi: wait (<= 20 s) until this phone has an address in
+  /// the same /24 as the first seed, so the first beacons reach the horde.
+  Future<void> _waitForSubnet(List<String> seeds) async {
+    final want = seeds.isEmpty ? null : seeds.first.split(':').first.split('.').take(3).join('.');
+    final t = Stopwatch()..start();
+    while (t.elapsed < const Duration(seconds: 20)) {
+      final ips = await createTransport().localIps();
+      if (want == null ? ips.isNotEmpty : ips.any((ip) => ip.startsWith('$want.'))) return;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    platformLog('warn', 'wifi', 'No address on the horde Wi-Fi after 20 s; trying anyway');
   }
 
   void clearError() {
@@ -666,6 +729,10 @@ class AppState extends ChangeNotifier {
     await d?.stop(graceful: true);
     await Motion.steady(false);
     _storage!.forgetHorde();
+    if (hosting != null) {
+      await Hotspot.stop();
+      hosting = null;
+    }
     await releaseMulticastLock();
     await keepScreenOn(false);
     notifyListeners();
@@ -676,19 +743,24 @@ class AppState extends ChangeNotifier {
     if (d == null) return '';
     // Seeds: this phone first, then up to 3 alive peers, so a joiner can still
     // reach the horde if this phone leaves before the joiner's first beacon.
-    final seeds = [for (final ip in myIps) '$ip:${d.port}'];
+    final h = hosting;
+    // Hosting: the hotspot address first, it is the one joiners can reach.
+    final seeds = [
+      for (final ip in [...?h?.ips, ...myIps.where((ip) => !(h?.ips.contains(ip) ?? false))]) '$ip:${d.port}'
+    ];
     for (final p in d.peers.alive(d.now())) {
       if (seeds.length >= 4) break;
       final s = '${p.ip}:${p.port}';
       if (p.ip.isNotEmpty && p.port > 0 && !seeds.contains(s)) seeds.add(s);
     }
-    return makeJoinString(d.key, seeds);
+    return makeJoinString(d.key, seeds, wifiSsid: h?.ssid, wifiPass: h?.pass);
   }
 
   String? dashboardUrl() {
     final d = drone;
     if (d == null || myIps.isEmpty || !d.transport.canServe) return null;
-    return 'http://${myIps.first}:${d.port}/';
+    final ip = (hosting?.ips.isNotEmpty ?? false) ? hosting!.ips.first : myIps.first;
+    return 'http://$ip:${d.port}/';
   }
 
   /// What the invite QR holds: the web app on this phone with the join code in the

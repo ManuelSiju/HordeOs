@@ -45,6 +45,7 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
     }
 
     private val wifi = activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+    private val hotspot = Hotspot(activity)
     private var multicastLock: WifiManager.MulticastLock? = null
 
     init {
@@ -140,6 +141,12 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 result.success(true)
             }
             "location" -> result.success(locationFix())
+            // Self-hosted horde Wi-Fi (Hotspot.kt).
+            "hotspotStart" -> hotspot.start(result)
+            "hotspotStop" -> hotspot.stop(result)
+            "hotspotRunning" -> result.success(hotspot.running())
+            "wifiJoin" -> hotspot.join(call.argument<String>("ssid") ?: "", call.argument<String>("pass") ?: "", result)
+            "wifiSsid" -> result.success(hotspot.currentSsid())
             "wifiCycle" -> {
                 // Link recovery (drone.dart onWifiRecover): a Wi-Fi reconnect makes a phone
                 // that ignores broadcast ARP (Oppo A11k) announce itself to its peers again.

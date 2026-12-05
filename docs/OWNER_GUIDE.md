@@ -15,3 +15,12 @@
    `adb -s RZCW11V6TLT forward tcp:27800 tcp:7700 && curl -X POST "http://127.0.0.1:27800/api/dev/goal?text=find%20my%20lost%20son"`
    Record `ms` and `source` (llm or rules).
    - Measured on the Oppo A11k (CPU, the GPU is rejected): over 3 s, so the rules were used. That is the expected fallback.
+
+### Self-hosted horde Wi-Fi (item 10)
+Verified on the Oppo A11k (Android 9) as the host: the LocalOnlyHotspot opened (`AndroidShare_8312`, 192.168.43.1), and the invite sheet showed the Wi-Fi QR, the password and the horde QR. Joiners have not been tested yet, because the laptop's Wi-Fi is its internet link.
+1. On the A73 (charging): Leave → Join screen → keep "Host the Wi-Fi on this phone" on → Start a new horde. A green banner should show "Hosting horde Wi-Fi …".
+2. J7 Max (Android ≤ 9 path): Join → Scan QR → scan the horde QR. It should switch Wi-Fi by itself and join within about 20 s.
+3. A phone on Android 10+, if one is available: same as step 2. Android asks once to connect to the network, and the phone then joins.
+4. iPhone: in the Camera app, scan the Wi-Fi QR and tap Join. Then scan the horde QR, which opens the Console in Safari.
+5. If any step fails, use the documented fallback: the laptop hotspot (`make demo-reset`, unchanged). Write down which phone failed and the message it showed.
+- Known limit: when the host app restarts, it opens a new hotspot with a new name and password, so members need the new invite.

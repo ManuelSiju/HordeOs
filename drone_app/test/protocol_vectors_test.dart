@@ -75,5 +75,12 @@ void main() {
     // Invite QR = web app link with the code in the fragment (plain or percent-encoded).
     expect(parseJoinString('http://192.168.1.5:7700/app/#$s').key, k);
     expect(parseJoinString('http://192.168.1.5:7700/app/#${Uri.encodeComponent(s)}').key, k);
+    expect(info.wifiSsid, isNull);
+    // Horde-hosted Wi-Fi (item 10): name + password ride along, odd characters survive.
+    final w = makeJoinString(k, ['192.168.49.1:7700'], wifiSsid: 'AndroidShare_1234 é', wifiPass: 'p&ss=w#rd');
+    final wi = parseJoinString('http://192.168.49.1:7700/app/#$w');
+    expect(wi.wifiSsid, 'AndroidShare_1234 é');
+    expect(wi.wifiPass, 'p&ss=w#rd');
+    expect(wi.peers, ['192.168.49.1:7700']);
   });
 }

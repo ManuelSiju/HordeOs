@@ -39,6 +39,7 @@ class _JoinScreenState extends State<JoinScreen> {
   }
 
   bool _showPaste = kIsWeb; // a browser has no QR scanner: the code field is the way in
+  bool? _hostWifi; // null = follow the suggestion (charging phone hosts)
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +85,27 @@ class _JoinScreenState extends State<JoinScreen> {
                 },
                 child: const Text('Scan QR to join', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               ),
+            if (app.canCreate && !kIsWeb)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Host the Wi-Fi on this phone', style: HordeType.body),
+                      Text(
+                        (app.check?.charging ?? false)
+                            ? 'No router needed: other phones join from the QR.'
+                            : 'Best on a phone that is charging: hosting uses battery.',
+                        style: HordeType.meta,
+                      ),
+                    ]),
+                  ),
+                  ShadSwitch(
+                    value: _hostWifi ?? app.suggestHostWifi,
+                    onChanged: busy ? null : (v) => setState(() => _hostWifi = v),
+                  ),
+                ]),
+              ),
             if (app.canCreate) ...[
               const SizedBox(height: 10),
               ShadButton.outline(
@@ -91,9 +113,13 @@ class _JoinScreenState extends State<JoinScreen> {
                 height: 60,
                 enabled: !busy,
                 leading: const Icon(LucideIcons.plus, size: 22),
-                onPressed: () => app.create(_name.text),
+                onPressed: () => app.create(_name.text, hostWifi: !kIsWeb && (_hostWifi ?? app.suggestHostWifi)),
                 child: const Text('Start a new horde', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               ),
+            ],
+            if (app.joinNote.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(app.joinNote, style: HordeType.body),
             ],
             if (!_showPaste)
               ShadButton.link(

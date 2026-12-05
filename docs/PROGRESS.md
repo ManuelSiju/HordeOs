@@ -18,7 +18,7 @@ Legend:
 | 7 | Oppo Wi-Fi recover, hot cameras, web build | done (D21) | iPhone Acknowledge: hw (web_check needs a Finding) |
 | 8 | Horde radar | done (D23) | Parts A+B; verified on A73+Oppo (BLE "far · approximate · indoor"); geo_test |
 | 9 | Goal chat | done | planner + chat + 20 goal tests + 5 model-parser tests; on Oppo: chat verified on screen, model loads on CPU but >3 s → rules fallback verified. A73 model timing: hw |
-| 10 | Self-hosted network | todo | |
+| 10 | Self-hosted network | done (host verified) | Hotspot.kt + join string w/wp + Join switch + host banner + Wi-Fi QR; Oppo hosted AndroidShare_8312 @192.168.43.1; joiners: hw |
 | 11 | Ears | todo | |
 | 12 | Sighting location | todo | |
 | 13 | Barometer floor | todo | |

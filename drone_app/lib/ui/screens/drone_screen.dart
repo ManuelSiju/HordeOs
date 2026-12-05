@@ -14,6 +14,7 @@ import '../../tools/ble_view.dart';
 import '../../core/drone.dart';
 import '../overlays/confirm_sheet.dart';
 import '../plain_event.dart';
+import '../../platform/hotspot.dart' show wifiQr;
 import '../theme.dart';
 import '../overlays/consent_sheet.dart';
 import '../widgets/event_row.dart';
@@ -109,6 +110,7 @@ class _DroneScreenState extends State<DroneScreen> {
               : 'Waiting for a mission. Leader: ${d.display(d.leader)}')
         : '${mission.title}: $roleReason';
     final battery = live['battery'] as int? ?? 100;
+    final charging = live['charging'] == true;
     final lowBattery = !kIsWeb && live['charging'] != true && battery < Drone.relayIn;
     final metrics = _roleMetrics(d, roleKey, online);
     // Mission running but no task here: say so (banner + Ready surface).
@@ -159,6 +161,14 @@ class _DroneScreenState extends State<DroneScreen> {
               _StateBanner(
                 text: d.isLeader ? 'No task for this phone yet' : 'Waiting for a task from the leader',
                 color: HordeColors.muted,
+              ),
+            // This phone is the horde's Wi-Fi: say so, and warn while it is not charging
+            // (hosting drains the battery; a charging phone should host).
+            if (app.hosting?.ssid != null)
+              _StateBanner(
+                text: 'Hosting horde Wi-Fi “${app.hosting!.ssid}”'
+                    '${charging ? '' : battery < 40 ? ' · battery $battery %: plug in, or let a charging phone start the horde' : ' · not charging: plug in to keep it up'}',
+                color: !charging && battery < 40 ? HordeColors.warn : HordeColors.gateway,
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
@@ -310,6 +320,24 @@ class _DroneScreenState extends State<DroneScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (app.hosting?.ssid != null) ...[
+                // Step 1 for phones without HordeOS (iPhone): join the horde Wi-Fi with
+                // the Camera app. HordeOS phones skip it: the join QR carries the Wi-Fi.
+                Text('1. Join the horde Wi-Fi “${app.hosting!.ssid}”', style: HordeType.body),
+                const SizedBox(height: 6),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                    child: QrImageView(
+                        data: wifiQr(app.hosting!.ssid!, app.hosting!.pass ?? ''), size: 180, backgroundColor: Colors.white),
+                  ),
+                ),
+                Center(child: Text('Password: ${app.hosting!.pass}', style: HordeType.meta)),
+                const SizedBox(height: 12),
+                Text('2. Join the horde', style: HordeType.body),
+                const SizedBox(height: 6),
+              ],
               // QR of the join code: scan it with HordeOS on another phone
               // (Join → Scan QR). Shown only in the app, never on the dashboard.
               Center(

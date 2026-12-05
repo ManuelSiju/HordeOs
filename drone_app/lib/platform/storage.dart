@@ -66,6 +66,10 @@ class Storage {
   /// Filming profile from `make demo-reset` (D20): no voluntary leader moves, and
   /// (on one phone) the leader pinned here. Kept across restarts so kill tests
   /// come back the same; dropped when the phone leaves the horde.
+  /// This phone hosts the horde's own Wi-Fi (LocalOnlyHotspot, item 10).
+  bool get hostWifi => _prefs.getBool('host_wifi') ?? false;
+  set hostWifi(bool v) => _prefs.setBool('host_wifi', v);
+
   /// Goal chat: let the optional on-device model read goals (off by default).
   bool get llmIntent => _prefs.getBool('llm_intent') ?? false;
   set llmIntent(bool v) => _prefs.setBool('llm_intent', v);
@@ -80,5 +84,6 @@ class Storage {
     _prefs.remove('seeds');
     _prefs.remove('demo_profile');
     _prefs.remove('pin_leader');
+    _prefs.remove('host_wifi');
   }
 }
