@@ -133,6 +133,13 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 // -127 means "not connected" on many devices.
                 result.success(if (rssi == null || rssi <= -127) null else rssi)
             }
+            // Horde radar (D23): this phone's position while it lends location.
+            "locationStart" -> result.success(startLocation())
+            "locationStop" -> {
+                stopLocation()
+                result.success(true)
+            }
+            "location" -> result.success(locationFix())
             "wifiCycle" -> {
                 // Link recovery (drone.dart onWifiRecover): a Wi-Fi reconnect makes a phone
                 // that ignores broadcast ARP (Oppo A11k) announce itself to its peers again.
@@ -250,5 +257,53 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
             }
             else -> result.notImplemented()
         }
+    }
+
+    // ---------------------------------------------------------------- location (radar)
+    private var locationManager: android.location.LocationManager? = null
+    private var bestFix: android.location.Location? = null
+    private val locationListener = android.location.LocationListener { l -> keepBetter(l) }
+
+    /** Newer wins unless it is much less accurate than a fix under 10 s old. */
+    private fun keepBetter(l: android.location.Location?) {
+        if (l == null) return
+        val b = bestFix
+        if (b == null) { bestFix = l; return }
+        val newer = l.elapsedRealtimeNanos - b.elapsedRealtimeNanos
+        if (newer > 10_000_000_000L || (newer > 0 && l.accuracy <= b.accuracy * 2) || l.accuracy < b.accuracy) bestFix = l
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun startLocation(): Boolean {
+        if (locationManager != null) return true
+        return try {
+            val lm = activity.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+            for (p in listOf("gps", "network", "passive")) {
+                try { keepBetter(lm.getLastKnownLocation(p)) } catch (_: Exception) {}
+            }
+            if (lm.isProviderEnabled("gps")) lm.requestLocationUpdates("gps", 1000L, 0f, locationListener, android.os.Looper.getMainLooper())
+            if (lm.isProviderEnabled("network")) lm.requestLocationUpdates("network", 5000L, 0f, locationListener, android.os.Looper.getMainLooper())
+            locationManager = lm
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    private fun stopLocation() {
+        try { locationManager?.removeUpdates(locationListener) } catch (_: Exception) {}
+        locationManager = null
+    }
+
+    /** Ints only (signed JSON, D2): degrees x 1e7, accuracy m, age s (elapsed-realtime, no wall clock). */
+    private fun locationFix(): Map<String, Any>? {
+        val l = bestFix ?: return null
+        val age = (android.os.SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000_000L
+        return mapOf(
+            "lat_e7" to Math.round(l.latitude * 1e7),
+            "lon_e7" to Math.round(l.longitude * 1e7),
+            "acc_m" to Math.round(l.accuracy).toInt(),
+            "age_s" to age.toInt(),
+        )
     }
 }

@@ -1,6 +1,8 @@
 // Compass heading (CompassChannel.kt) for the Beacon Finder arrow. Android only;
 // on other platforms the stream is empty and the Finder shows no arrow.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 
@@ -17,13 +19,27 @@ class Heading {
 }
 
 class Compass {
-  /// Listening starts the sensor; cancelling the subscription stops it.
+  static StreamController<Heading>? _shared;
+  static StreamSubscription<Heading>? _native;
+
+  /// One sensor stream shared by every listener (Beacon Finder arrow, horde
+  /// radar): the native sensor starts with the first listener and stops after
+  /// the last one leaves (an EventChannel has a single native listener).
   static Stream<Heading> headings() {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return const Stream.empty();
-    return _compass.receiveBroadcastStream().map((e) {
-      final m = e as Map;
-      if (m['none'] == true) return const Heading(0, none: true);
-      return Heading((m['deg'] as num).toInt(), calibrate: ((m['acc'] as num?)?.toInt() ?? 3) < 2);
-    });
+    return (_shared ??= StreamController<Heading>.broadcast(
+      onListen: () => _native = _raw().listen((h) => _shared?.add(h)),
+      onCancel: () {
+        _native?.cancel();
+        _native = null;
+      },
+    ))
+        .stream;
   }
+
+  static Stream<Heading> _raw() => _compass.receiveBroadcastStream().map((e) {
+        final m = e as Map;
+        if (m['none'] == true) return const Heading(0, none: true);
+        return Heading((m['deg'] as num).toInt(), calibrate: ((m['acc'] as num?)?.toInt() ?? 3) < 2);
+      });
 }

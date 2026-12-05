@@ -82,8 +82,8 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     final nodes = _Panel(
       title: 'Phones in the horde',
       trailing: Text(
-          'Leader changed: recovery ${d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms'}'
-          '${d.lastMigrationMs == null ? '' : ' · work moved in ${d.lastMigrationMs} ms'}',
+          'Recovery ${d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms'}'
+          '${d.lastMigrationMs == null ? '' : ' · moved ${d.lastMigrationMs} ms'}',
           style: HordeType.meta.copyWith(color: HordeColors.ok)),
       child: GridView.count(
         crossAxisCount: 3,

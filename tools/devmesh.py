@@ -840,9 +840,10 @@ def cmd_sweep_calibrate(a):
 # The iPhone (Commander) opens the web app from the checklist URL by hand.
 DEMO_CAST = [
     # bluetooth on every horde phone: each is a Finder when the Beacon mission runs.
-    ("SM-A736", "A73", {"compute": True, "bluetooth": True}, {"pin_leader": True}),     # Leader + Brain (charger)
-    ("SM-G615", "J7 Max", {"camera": True, "bluetooth": True}, {}),                     # Eyes (back camera)
-    ("SM-G610", "J7 Prime", {"internet": True, "sms": True, "bluetooth": True}, {}),    # Gateway (SIM)
+    # location everywhere: every horde phone shows on the Horde radar (D23).
+    ("SM-A736", "A73", {"compute": True, "bluetooth": True, "location": True}, {"pin_leader": True}),  # Leader + Brain
+    ("SM-G615", "J7 Max", {"camera": True, "bluetooth": True, "location": True}, {}),                  # Eyes (back camera)
+    ("SM-G610", "J7 Prime", {"internet": True, "sms": True, "bluetooth": True, "location": True}, {}), # Gateway (SIM)
     ("CPH2083", "Oppo A11k", {}, {"join": False}),                                      # Beacon only: SOS
 ]
 PROVISION_PATH = "/sdcard/Android/data/{pkg}/files/provision.json"

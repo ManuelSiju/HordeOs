@@ -4,11 +4,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show AssetManifest, HapticFeedback, rootBundle;
+import 'package:permission_handler/permission_handler.dart';
 import 'package:yaml/yaml.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 
 import 'core/crypto.dart';
 import 'core/drone.dart';
+import 'core/geo.dart';
 import 'core/scores.dart';
 import 'ui/local_reference.dart';
 import 'core/missions.dart';
@@ -19,7 +21,9 @@ import 'net/transport.dart';
 import 'platform/ble.dart';
 import 'platform/motion.dart';
 import 'platform/sms.dart';
+import 'platform/compass.dart';
 import 'platform/device_profile.dart';
+import 'platform/permissions.dart';
 import 'platform/storage.dart';
 
 class AppState extends ChangeNotifier {
@@ -107,6 +111,50 @@ class AppState extends ChangeNotifier {
     if (c['sms'] == true && !await Sms.hasPermission()) {
       if (!await Sms.ensurePermission() && drone == d) await setConsent('sms', false);
     }
+  }
+
+  // ------------------------------------------------------------- horde radar
+  // D23: while this phone lends location, its GPS fix and smoothed compass
+  // heading go into live (beacons + heartbeats, 1 Hz) so every member's radar
+  // can place it. Ints only (D2). Nothing is sent while location is not lent.
+  Timer? _radarTimer;
+  bool _locOn = false;
+  StreamSubscription<Heading>? _hdgSub;
+  final HeadingFilter _hdgFilter = HeadingFilter();
+
+  void _watchRadar() {
+    _radarTimer ??= Timer.periodic(const Duration(seconds: 1), (_) => _radarTick());
+  }
+
+  Future<void> _radarTick() async {
+    final d = drone;
+    if (kIsWeb) return;
+    final lend = d != null && d.profile.consent['location'] == true;
+    if (lend && !_locOn) {
+      _locOn = await startLocation();
+      _hdgSub ??= Compass.headings().listen((h) {
+        if (!h.none) _hdgFilter.add(h.deg);
+      });
+    } else if (!lend && (_locOn || _hdgSub != null)) {
+      _locOn = false;
+      await stopLocation();
+      await _hdgSub?.cancel();
+      _hdgSub = null;
+      d?.profile.live
+        ?..remove('geo')
+        ..remove('hdg');
+      return;
+    }
+    if (!lend) return;
+    final fix = await locationFix();
+    if (drone != d) return;
+    if (fix != null) {
+      d.profile.live['geo'] = fix;
+    } else {
+      d.profile.live.remove('geo');
+    }
+    final h = _hdgFilter.value;
+    if (h != null) d.profile.live['hdg'] = h.round() % 360;
   }
 
   // ------------------------------------------------------------- stability
@@ -497,6 +545,7 @@ class AppState extends ChangeNotifier {
     d.profile.live['attended'] = false;
     _watchAttended();
     _updateAttended();
+    _watchRadar();
     unawaited(_recheckPermissions(d));
     myIps = await transport.localIps();
     if (check != null) d.log('info', 'BLE advertising: ${check!.ble} (Beacon SOS ${check!.ble == 'yes' ? 'can broadcast' : 'would use the scan fallback'})');
@@ -540,6 +589,13 @@ class AppState extends ChangeNotifier {
       final missing = await Ble.ensurePermissions();
       if (missing.isNotEmpty) {
         d.log('consent', 'Bluetooth not lent: permission denied (${missing.join(', ')})', 'warn');
+        return;
+      }
+    }
+    if (on && key == 'location') {
+      final r = await requestQueued([Permission.locationWhenInUse]);
+      if (r.values.any((x) => !x.isGranted)) {
+        d.log('consent', 'Location not lent: permission denied', 'warn');
         return;
       }
     }

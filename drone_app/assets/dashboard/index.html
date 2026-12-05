@@ -123,6 +123,10 @@
       <div id="empty">Waiting for others to join. Open Invite on a horde phone to get the join code.</div>
     </section>
     <section>
+      <h2><span>Horde map · GPS, north up</span><span id="mapNote"></span></h2>
+      <svg id="map" viewBox="0 0 300 220" style="width:100%;height:220px"></svg>
+    </section>
+    <section>
       <h2><span>AI frames/s · last 2 minutes</span><span id="tlNow"></span></h2>
       <svg id="timeline" preserveAspectRatio="none"></svg>
       <div id="tlNote">Measured on the Brain phones, one sample per second.</div>
@@ -266,6 +270,54 @@ function render(v) {
   renderEvents(v);
   sampleTimeline(v);
   updateGraph(v);
+  renderMap(v);
+}
+
+// Horde map (D23): the same live.geo / live.hdg the phones' radar uses. Only fixes
+// within 30 m and under 2 min old; phones without one are listed, never guessed.
+function renderMap(v) {
+  const svg = $("map");
+  const good = [], none = [];
+  for (const d of v.drones) {
+    const g = d.live && d.live.geo;
+    if (d.status === "alive" && g && g.acc_m <= 30 && g.age_s <= 120) good.push(d); else if (d.status === "alive" && d.platform !== "web") none.push(d.name);
+  }
+  svg.textContent = "";
+  $("mapNote").textContent = none.length ? "no GPS: " + none.join(", ") : "";
+  if (!good.length) {
+    const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t.setAttribute("x", 150); t.setAttribute("y", 110); t.setAttribute("text-anchor", "middle");
+    t.setAttribute("fill", "var(--muted)"); t.setAttribute("font-size", "14");
+    t.textContent = "Phones appear here when they lend location outdoors";
+    svg.append(t);
+    return;
+  }
+  // Local flat projection around the mean position (fine over a few km).
+  const lat0 = good.reduce((a, d) => a + d.live.geo.lat_e7, 0) / good.length / 1e7;
+  const lon0 = good.reduce((a, d) => a + d.live.geo.lon_e7, 0) / good.length / 1e7;
+  const pts = good.map((d) => ({ d,
+    x: (d.live.geo.lon_e7 / 1e7 - lon0) * Math.cos(lat0 * Math.PI / 180) * 111320,
+    y: (d.live.geo.lat_e7 / 1e7 - lat0) * 110540 }));
+  const span = Math.max(20, ...pts.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y))));
+  const k = 90 / span;
+  const ns = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs) => { const e = document.createElementNS(ns, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); svg.append(e); return e; };
+  el("text", { x: 150, y: 12, "text-anchor": "middle", fill: "var(--muted)", "font-size": 12 }).textContent = "N";
+  el("text", { x: 296, y: 214, "text-anchor": "end", fill: "var(--muted)", "font-size": 12 }).textContent =
+    "edge ≈ " + Math.round(span) + " m";
+  for (const p of pts) {
+    const cx = 150 + p.x * k, cy = 115 - p.y * k;
+    const role = p.d.task_role || p.d.role;
+    const color = ROLE_COLOR[p.d.role_hue || role] || "var(--drone)";
+    const h = p.d.live.hdg;
+    if (typeof h === "number") {
+      const a = h * Math.PI / 180;
+      el("line", { x1: cx, y1: cy, x2: cx + Math.sin(a) * 16, y2: cy - Math.cos(a) * 16, stroke: color, "stroke-width": 3 });
+    }
+    el("circle", { cx, cy, r: 7, fill: color });
+    el("text", { x: cx, y: cy + 20, "text-anchor": "middle", fill: "var(--text)", "font-size": 12 }).textContent =
+      p.d.name + " ±" + p.d.live.geo.acc_m + " m";
+  }
 }
 
 // Newest new high-priority Finding -> red banner across the top.

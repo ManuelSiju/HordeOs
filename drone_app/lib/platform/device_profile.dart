@@ -129,6 +129,34 @@ Future<int> androidSdk() async {
 }
 
 /// Without a MulticastLock many Android phones drop incoming broadcasts.
+/// Horde radar (D23): this phone's GPS while it lends location. Android only.
+Future<bool> startLocation() async {
+  if (!isAndroid) return false;
+  try {
+    return await _system.invokeMethod<bool>('locationStart') ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<void> stopLocation() async {
+  if (!isAndroid) return;
+  try {
+    await _system.invokeMethod<bool>('locationStop');
+  } catch (_) {}
+}
+
+/// Latest fix as `live.geo` ({lat_e7, lon_e7, acc_m, age_s}, ints) or null.
+Future<Map<String, Object?>?> locationFix() async {
+  if (!isAndroid) return null;
+  try {
+    final m = await _system.invokeMethod<Map<Object?, Object?>>('location');
+    return m == null ? null : {for (final e in m.entries) '${e.key}': (e.value as num).toInt()};
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Wi-Fi off and on (Android <= 9 only; false elsewhere). See drone.dart onWifiRecover.
 Future<bool> cycleWifi() async {
   if (!isAndroid) return false;
