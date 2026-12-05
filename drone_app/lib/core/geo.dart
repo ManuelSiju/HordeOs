@@ -157,10 +157,14 @@ const radarInner = 0.55; // inner circle radius as a fraction of the disc radius
 /// Bluetooth at all means it is within Bluetooth range, and a phone with no
 /// measurement yet is on the same Wi-Fi: both stay dots in the inner circle, so a
 /// signal gap never throws a phone that is right next to you out to the rim.
-({double f, bool far}) radarPlace({double? gpsM, String? band, double? roughM}) {
+({double f, bool far}) radarPlace({double? gpsM, String? band, double? roughM, int? rssi}) {
   if (gpsM != null) {
     return gpsM <= radarCloseM ? (f: radarInner * math.max(0.6, gpsM / radarCloseM), far: false) : (f: 1.0, far: true);
   }
+  // Live Bluetooth signal: slides smoothly between near the middle (-55 dBm, about
+  // touching) and the edge of the inner circle (-90 dBm), so walking away moves the
+  // phone outwards. Not metres: walls and bodies change the signal.
+  if (rssi != null) return (f: radarInner * (0.45 + 0.5 * ((-55 - rssi) / 35).clamp(0.0, 1.0)), far: false);
   if (band == 'very close') return (f: radarInner * 0.65, far: false);
   if (band == 'nearby') return (f: radarInner * 0.8, far: false);
   if (band != null) return (f: radarInner * 0.9, far: false);

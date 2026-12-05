@@ -44,7 +44,12 @@ void main() {
     expect(radarPlace(roughM: 20).far, isFalse);
     expect(radarPlace(roughM: 300).far, isTrue);
     expect(radarPlace(roughM: 300, band: 'nearby').far, isFalse); // Bluetooth hears it: close
-    expect(radarPlace().far, isFalse); // no measurement yet (same Wi-Fi): a dot, never missing
+    expect(radarPlace().far, isFalse);
+    // Live signal moves the phone smoothly: weaker = farther out, always inside.
+    final near = radarPlace(rssi: -55).f, mid = radarPlace(rssi: -72).f, edge = radarPlace(rssi: -95).f;
+    expect(near < mid && mid < edge, isTrue);
+    expect(edge < radarInner, isTrue);
+    expect(radarPlace(gpsM: 80, rssi: -50).far, isTrue); // good GPS still wins // no measurement yet (same Wi-Fi): a dot, never missing
   });
 
   test('indoor fallback', () {

@@ -35,6 +35,7 @@ class RadarMember {
     this.dir,
     this.roughM,
     this.roughBearing,
+    this.rssi,
   });
   final String id;
   final String name;
@@ -49,12 +50,13 @@ class RadarMember {
   final DirectionGuess? dir; // indoor: direction from one slow turn (Bluetooth + compass)
   final double? roughM; // from poor GPS fixes, only when larger than both accuracies
   final double? roughBearing;
+  final int? rssi; // smoothed Bluetooth signal, dBm
 
   /// Direction to draw it at (degrees from north), best source first; null = unknown.
   double? get direction => bearing ?? dir?.bearing?.toDouble() ?? roughBearing;
 
   /// Inner circle (dot) or outer rim (arrow), and how far from the middle.
-  ({double f, bool far}) get place => radarPlace(gpsM: distanceM, band: band, roughM: roughM);
+  ({double f, bool far}) get place => radarPlace(gpsM: distanceM, band: band, roughM: roughM, rssi: rssi);
 }
 
 /// Members as the radar sees them, from the Drone screen's rows (droneViews).
@@ -96,6 +98,7 @@ List<RadarMember> radarMembers(Drone d, List<Map<String, Object?>> rows, {Map<St
         dir: outdoor ? null : Presence.instance.direction(id),
         roughM: roughOk ? rough : null,
         roughBearing: roughOk ? bearingDeg(meFix, fix) : null,
+      rssi: s,
       ),
     );
   }
