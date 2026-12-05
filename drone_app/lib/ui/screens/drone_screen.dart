@@ -145,7 +145,7 @@ class _DroneScreenState extends State<DroneScreen> {
             if (electing)
               _StateBanner(
                 text: d.lostLeader != null
-                    ? 'Reconnecting to the horde… ${d.display(d.lostLeader!.$1)} lost, electing a new leader'
+                    ? '${d.display(d.lostLeader!.$1)} lost · electing a new leader…'
                     : 'Looking for the horde…',
               )
             else if (d.linkTrouble.isNotEmpty)
@@ -153,8 +153,8 @@ class _DroneScreenState extends State<DroneScreen> {
             else if (lowBattery)
               _StateBanner(
                 text: battery < Drone.heartbeatOnly
-                    ? 'Battery $battery %: heartbeat only. Plug in now to stay in the horde.'
-                    : 'Battery $battery %: this phone only relays now. Plug in to take on work.',
+                    ? 'Battery $battery % · plug in now'
+                    : 'Battery $battery % · relay only · plug in',
                 color: HordeColors.warn,
               )
             else if (waiting)
@@ -167,7 +167,7 @@ class _DroneScreenState extends State<DroneScreen> {
             if (app.hosting?.ssid != null)
               _StateBanner(
                 text: 'Hosting horde Wi-Fi “${app.hosting!.ssid}”'
-                    '${charging ? '' : battery < 40 ? ' · battery $battery %: plug in, or let a charging phone start the horde' : ' · not charging: plug in to keep it up'}',
+                    '${charging ? '' : battery < 40 ? ' · battery $battery % · plug in' : ' · plug in'}',
                 color: !charging && battery < 40 ? HordeColors.warn : HordeColors.gateway,
               ),
             Padding(
@@ -263,8 +263,8 @@ class _DroneScreenState extends State<DroneScreen> {
         ];
       default:
         return [
-          RoleMetric('$online', 'ONLINE'),
-          RoleMetric(d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms', 'RECOVERY TIME'),
+          RoleMetric('$online', 'PHONES'),
+          RoleMetric('${d.findings.items.where((f) => f.status == 'new').length}', 'NEW FINDINGS'),
         ];
     }
   }
@@ -350,7 +350,7 @@ class _DroneScreenState extends State<DroneScreen> {
               const SizedBox(height: 8),
               Center(
                 child: Text(
-                  'HordeOS phones: Join → Scan QR.\niPhone: point the Camera app at it to open the Console in Safari.',
+                  'Phones: Join → Scan QR\niPhone: Camera app → Console',
                   textAlign: TextAlign.center,
                   style: HordeType.meta,
                 ),
@@ -469,29 +469,31 @@ class _HordeSurface extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    // IntrinsicHeight + stretch: both tiles as tall as the two-line label.
+                    // Findings: tap to act on them in the Console. Blocked (forged / replayed)
+                    // messages only show up when there are any.
                     IntrinsicHeight(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(
-                            child: MetricTile(
-                              label: 'Findings',
-                              value: '${drone.findings.items.length}',
-                              color: drone.findings.items.isNotEmpty ? HordeColors.alert : HordeColors.text,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
                             child: GestureDetector(
-                              onTap: () => showRejected(context, drone),
+                              onTap: onConsole,
                               child: MetricTile(
-                                label: 'Rejected messages', // forged / replayed (same words as the Console)
-                                value: '$rejected',
-                                color: rejected > 0 ? HordeColors.warn : HordeColors.text,
+                                label: 'Findings',
+                                value: '${drone.findings.items.length}',
+                                color: drone.findings.items.isNotEmpty ? HordeColors.alert : HordeColors.text,
                               ),
                             ),
                           ),
+                          if (rejected > 0) ...[
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => showRejected(context, drone),
+                                child: MetricTile(label: 'Blocked messages', value: '$rejected', color: HordeColors.warn),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

@@ -10,6 +10,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../app_state.dart';
 import '../../core/drone.dart';
 import '../../core/goal_planner.dart';
+import '../overlays/confirm_sheet.dart';
 import '../overlays/finding_takeover.dart';
 import '../overlays/mission_launcher.dart';
 import '../theme.dart';
@@ -88,10 +89,11 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
 
     final nodes = _Panel(
       title: 'Phones in the horde',
-      trailing: Text(
-          'Recovery ${d.lastFailoverMs == null ? '—' : '${d.lastFailoverMs} ms'}'
-          '${d.lastMigrationMs == null ? '' : ' · moved ${d.lastMigrationMs} ms'}',
-          style: HordeType.meta.copyWith(color: HordeColors.ok)),
+      // Only once something has actually recovered (a leader or a task moved).
+      trailing: d.lastFailoverMs == null
+          ? null
+          : Text('Recovered in ${(d.lastFailoverMs! / 1000).toStringAsFixed(1)} s',
+              style: HordeType.meta.copyWith(color: HordeColors.ok)),
       child: GridView.count(
         crossAxisCount: 3,
         shrinkWrap: true,
@@ -137,7 +139,8 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
                     Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [...before, metrics, nodes])),
                     Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [feed, _events(d)])),
                   ])
-                : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 24), children: [...before, nodes, metrics, feed]),
+                // Phone width: what needs a person first (Findings), then the phones, then numbers.
+                : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 24), children: [...before, feed, nodes, metrics]),
           ),
         ]),
       ),
@@ -161,8 +164,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
         title: Text('Remove $name?'),
         description: Text(isLeader
             ? "$name is leading the horde and can't be removed. Leave on that phone instead."
-            : 'Every other phone gets a new horde key; $name keeps only the old one, '
-                'so everything it sends is rejected. Old invites stop working.'),
+            : 'The horde key changes; $name is locked out. Old invites stop working.'),
         actions: [
           ShadButton.outline(child: const Text('Cancel'), onPressed: () => Navigator.of(ctx).pop(false)),
           if (!isLeader)
@@ -187,11 +189,11 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
         crossAxisSpacing: 6,
         childAspectRatio: 1.15, // room for a two-line label ("Rejected messages")
         children: [
-          MetricTile(label: 'AI fps', value: fps(mm['det_fps10'])),
+          MetricTile(label: 'AI checks/s', value: fps(mm['det_fps10'])),
           MetricTile(label: 'Findings', value: '${mm['findings']}', color: (mm['findings'] as int) > 0 ? HordeColors.alert : HordeColors.text),
           GestureDetector(
             onTap: () => showRejected(context, d),
-            child: MetricTile(label: 'Rejected messages', value: '$rejected', color: rejected > 0 ? HordeColors.warn : HordeColors.text),
+            child: MetricTile(label: 'Blocked messages', value: '$rejected', color: rejected > 0 ? HordeColors.warn : HordeColors.text),
           ),
         ],
       ),
@@ -260,13 +262,25 @@ class _CommandBar extends StatelessWidget {
                 style: HordeType.meta),
           ]),
         ),
-        ShadButton(
-          height: 40,
-          onPressed: () => showMissionLauncher(context, app),
-          // Lucide chevron, not '▾': the web build has no fallback font offline.
-          trailing: missionTitle == null ? null : const Icon(LucideIcons.chevronDown, size: 16),
-          child: const Text('Mission'),
-        ),
+        // While a mission runs, End is one tap away (same confirmation as before);
+        // otherwise Mission opens the launcher.
+        if (missionTitle != null)
+          ShadButton.destructive(
+            height: 40,
+            leading: const Icon(LucideIcons.square, size: 14),
+            onPressed: () async {
+              final go = await confirmSheet(context,
+                  title: 'End $missionTitle?', effects: endMissionEffects(drone), action: 'End mission');
+              if (go) drone.stopMission();
+            },
+            child: const Text('End'),
+          )
+        else
+          ShadButton(
+            height: 40,
+            onPressed: () => showMissionLauncher(context, app),
+            child: const Text('Mission'),
+          ),
       ]),
     );
   }

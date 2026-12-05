@@ -105,7 +105,7 @@ class CameraStreamTool implements ToolInstance {
     _darkSinceMs ??= now;
     if (!_darkWarned && now - _darkSinceMs! > 4000) {
       _darkWarned = true;
-      EyesView.status.value = 'Camera sees only darkness: point the BACK camera at the area, or add light';
+      EyesView.status.value = 'Too dark · point the back camera at the area';
       drone.log('task', 'Eyes ${ctx.task.id}: camera sees only darkness (back camera covered or no light)', 'warn');
     }
   }

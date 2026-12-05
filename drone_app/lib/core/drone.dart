@@ -1307,7 +1307,7 @@ class Drone {
           '${b is int && b < heartbeatOnly ? ' (heartbeat only)' : ''}');
     }
     if (m == null) return ('standby', '');
-    if (m['by'] == droneId) return ('commander', 'started ${activeMission?.title ?? m['id']}');
+    if (m['by'] == droneId) return ('commander', 'you started it · act on findings in the Console');
     return ('standby', 'no task: lend camera or compute to help');
   }
 

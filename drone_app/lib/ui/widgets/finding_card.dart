@@ -47,12 +47,12 @@ class FindingCard extends StatelessWidget {
     final tag = hasFields
         ? '${f.label.toUpperCase()} · ${f.fields['contact'] == true ? 'CONTACT MADE' : 'UNVERIFIED'}'
         : '${f.label.toUpperCase()} · ${f.confidence}%';
+    // Plain words for the person acting on it (timings live in the report / dashboard).
+    final where = '${f.fields['place'] ?? ''}';
     final detail = [
-      '${nameOf(f.source)} camera',
-      // Seek matches on the camera phone itself; Sweep frames are checked by a Brain.
-      f.checkedBy == f.source ? 'matched on that phone' : 'checked by Brain (${nameOf(f.checkedBy)})',
-      if (f.brainMs != null) '${f.brainMs} ms',
-      if (f.hits > 1) 'seen ${f.hits}×',
+      'Seen by ${nameOf(f.source)}',
+      if (where.isNotEmpty) where,
+      if (f.hits > 1) '${f.hits} times',
     ].join(' · ');
     return GestureDetector(
       onTap: onOpen,
@@ -117,7 +117,7 @@ class FindingCard extends StatelessWidget {
             ],
             const SizedBox(height: 12),
             if (acted != null)
-              Text('${acted.label} by ${nameOf(f.actionBy)}', style: HordeType.body.copyWith(color: HordeColors.ok))
+              Text('✓ ${doneWord(acted.label)} by ${nameOf(f.actionBy)}', style: HordeType.body.copyWith(color: HordeColors.ok))
             else if (actions.isNotEmpty)
               Row(children: [
                 for (final (i, a) in actions.indexed) ...[
@@ -272,3 +272,15 @@ class _SnapPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _SnapPainter old) => old.img != img || old.box != box;
 }
+
+/// "Confirm" -> "Confirmed": the action as something already done.
+String doneWord(String label) => switch (label) {
+      'Acknowledge' => 'Acknowledged',
+      'Confirm' => 'Confirmed',
+      'Dismiss' => 'Dismissed',
+      'Not them' => 'Marked "not them"',
+      'Mark found' => 'Marked found',
+      'Sound siren' => 'Siren sounded',
+      _ => label,
+    };
+

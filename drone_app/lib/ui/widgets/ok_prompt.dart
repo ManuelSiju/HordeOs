@@ -65,8 +65,7 @@ class FallCheckRow extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Fall check', style: HordeType.body.copyWith(fontWeight: FontWeight.w600)),
             Text(
-              'After a fall or ${AppState.stillAfterS ~/ 60} min without moving, asks "Are you OK?"; '
-              'no answer in ${AppState.okSeconds} s starts SOS. Only while the app is open.',
+              'Fall or ${AppState.stillAfterS ~/ 60} min still → "Are you OK?" → no answer in ${AppState.okSeconds} s → SOS',
               style: HordeType.bodyMuted.copyWith(fontSize: 14),
             ),
           ]),

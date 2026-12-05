@@ -120,7 +120,7 @@ class FaceChannel(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler 
     private fun faces(bmp: Bitmap): List<Map<String, Any>> {
         keep(bmp)
         val found = Tasks.await(detector.process(InputImage.fromBitmap(bmp, 0)))
-            .filter { it.boundingBox.width() >= 40 }
+            .filter { it.boundingBox.width() >= 40 && looksLikeFace(it) }
             .sortedByDescending { it.boundingBox.width() * it.boundingBox.height() }
             .take(5)
         return found.map { f ->
@@ -133,6 +133,20 @@ class FaceChannel(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler 
                 ),
             )
         }
+    }
+
+    /**
+     * Fast-mode ML Kit sometimes "finds" a face in a texture (a keyboard gave a
+     * 73 % "match" in testing). A real, usable face has both eyes found, level-ish
+     * and a plausible distance apart for the box; anything else is not compared.
+     */
+    private fun looksLikeFace(f: Face): Boolean {
+        val l = f.getLandmark(FaceLandmark.LEFT_EYE)?.position ?: return false
+        val r = f.getLandmark(FaceLandmark.RIGHT_EYE)?.position ?: return false
+        val w = f.boundingBox.width().toFloat()
+        val dist = hypot(r.x - l.x, r.y - l.y)
+        val tilt = Math.abs(r.y - l.y) / maxOf(1f, Math.abs(r.x - l.x))
+        return dist >= 0.2f * w && dist <= 0.7f * w && tilt < 0.6f
     }
 
     /** 112 x 112 RGB bytes, eyes at MobileFaceNet's reference points when ML Kit found them. */

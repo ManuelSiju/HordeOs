@@ -12,26 +12,26 @@ import '../theme.dart';
 import '../widgets/ok_prompt.dart' show FallCheckRow;
 
 const consentRows = [
-  ('camera', 'Camera', 'Lets the horde use this camera'),
+  ('camera', 'Camera', 'Spot people for the horde'),
   (
     'mic',
     'Microphone',
-    'Listens for "help", whistles and knocking; audio never leaves the phone',
+    'Hears "help", whistles, knocks · audio stays here',
   ),
-  ('compute', 'Processing', 'Runs AI work for other phones'),
-  ('location', 'Location', 'Shows this phone on the horde radar and adds its location to findings'),
+  ('compute', 'Processing', 'Run AI for other phones'),
+  ('location', 'Location', 'Radar + where findings happened'),
   (
     'internet',
     'Internet sharing',
-    'Sends messages out if this phone has signal',
+    'Send messages out when online',
   ),
   (
     'share_frames',
     'Send camera frames',
-    'If this phone is too slow, a stronger phone may process its frames',
+    'Let a faster phone process frames',
   ),
-  ('bluetooth', 'Bluetooth', 'Finds SOS phones nearby (Beacon mission)'),
-  ('sms', 'Send SMS', 'Sends SOS messages out from this SIM (Gateway)'),
+  ('bluetooth', 'Bluetooth', 'Find SOS phones nearby'),
+  ('sms', 'Send SMS', 'Text SOS out from this SIM'),
 ];
 
 Future<void> showConsentSheet(
@@ -48,7 +48,7 @@ Future<void> showConsentSheet(
       return ShadSheet(
         title: Text('What this phone lends', style: HordeType.heading),
         description: Text(
-          'Nothing is shared until you turn it on. Turn anything off at any time to stop lending it.',
+          'All off until you turn it on.',
           style: HordeType.bodyMuted,
         ),
         child: Padding(

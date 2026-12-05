@@ -104,8 +104,7 @@ class _Waiting extends StatelessWidget {
           Text('Ready', style: HordeType.heading),
           const SizedBox(height: 4),
           Text(
-            'This phone joins $missionTitle as soon as the leader has a task it can do. '
-            'Lend camera or processing (below) to help now.',
+            'Lend camera or processing to help with $missionTitle',
             textAlign: TextAlign.center,
             style: HordeType.bodyMuted,
           ),
@@ -131,7 +130,7 @@ class _Relay extends StatelessWidget {
             const SizedBox(height: 10),
             Text('Saving power', style: HordeType.heading),
             const SizedBox(height: 4),
-            Text('Passing messages only. Camera, mic and AI work have moved to other phones.',
+            Text('Relay only · other phones do the work',
                 textAlign: TextAlign.center, style: HordeType.bodyMuted),
           ]),
         ),

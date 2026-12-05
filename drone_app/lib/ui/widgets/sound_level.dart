@@ -68,7 +68,7 @@ class SoundLevelSurface extends StatelessWidget {
           builder: (_, list, _) => list.isEmpty
               ? Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text('Nothing yet. Audio never leaves this phone; only what it recognises does.',
+                  child: Text('Listening · audio stays on this phone',
                       style: HordeType.bodyMuted),
                 )
               : Column(children: [

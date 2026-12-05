@@ -22,9 +22,9 @@ class SosDroneView extends StatelessWidget {
       context,
       title: 'Stop SOS?',
       effects: const [
-        'This phone stops calling for help over Bluetooth: rescuers can no longer find it.',
-        'An SOS a rescuer already received stays with the horde (and any text already sent stays sent).',
-        'You can start SOS again from the Join screen at any time.',
+        'Rescuers can no longer find this phone',
+        'An SOS already received stays with the horde',
+        'Start again any time from the Join screen',
       ],
       action: 'Stop SOS',
     );

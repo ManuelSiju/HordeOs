@@ -170,8 +170,8 @@ void showRejected(BuildContext context, Drone d) {
   showShadDialog<void>(
     context: context,
     builder: (ctx) => ShadDialog(
-      title: const Text('Rejected messages'),
-      description: Text('Every message in the horde is signed. These were refused and changed nothing.',
+      title: const Text('Blocked messages'),
+      description: Text('Failed the signature check · ignored',
           style: HordeType.bodyMuted),
       actions: [ShadButton.outline(child: const Text('Close'), onPressed: () => Navigator.of(ctx).pop())],
       child: Padding(

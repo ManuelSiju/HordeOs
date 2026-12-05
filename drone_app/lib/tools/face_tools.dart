@@ -93,7 +93,7 @@ class FaceMatchTool implements ToolInstance {
     drone.profile.live['face_fps10'] = 0;
     await c.startImageStream(tool._onImage);
     EyesView.controller.value = c;
-    EyesView.status.value = 'Matching on this phone · nothing leaves it unless it matches';
+    EyesView.status.value = 'Matching on this phone';
     await keepScreenOn(true);
     return tool;
   }

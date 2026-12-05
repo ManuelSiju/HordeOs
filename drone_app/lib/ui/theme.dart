@@ -60,7 +60,7 @@ class HordeRole {
     'gateway': HordeRole('gateway', 'Gateway', HordeColors.gateway, LucideIcons.globe, 'Gets messages out of the horde by SMS or internet'),
     'relay': HordeRole('relay', 'Relay', HordeColors.relay, LucideIcons.repeat2, 'Low battery: stays in the horde but does no heavy work'),
     'sentinel': HordeRole('sentinel', 'Sentinel', HordeColors.sentinel, LucideIcons.shield, 'A fixed device watching one place'),
-    'commander': HordeRole('commander', 'Commander', HordeColors.commander, LucideIcons.terminal, 'The person in charge: sees findings and acts on them'),
+    'commander': HordeRole('commander', 'Commander', HordeColors.commander, LucideIcons.flag, 'The person in charge: sees findings and acts on them'),
     'beacon': HordeRole('beacon', 'Beacon', HordeColors.beacon, LucideIcons.radio, 'Sending an SOS: a Bluetooth signal rescuers can find'),
     'standby': HordeRole('standby', 'Standby', HordeColors.muted, LucideIcons.circleDot, 'In the horde, waiting for a mission'),
   };

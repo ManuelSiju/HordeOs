@@ -101,7 +101,8 @@ List<String> endMissionEffects(Drone d) {
   final m = d.activeMission;
   final n = d.findings.items.length;
   return [
-    'Every phone stops its ${m?.title ?? 'mission'} work and goes back to standby.',
+    'Every phone goes back to standby.',
+    'A mission report appears in the Console.',
     if (n > 0) '$n finding${n == 1 ? '' : 's'} stay in the feed.',
     if (m?.inputs.any((i) => i.type == 'photo') ?? false) 'The enrolled photo and its face code are wiped.',
   ];

@@ -97,7 +97,7 @@ class _PhotoFieldState extends State<PhotoField> {
       }
       setState(() {
         _jpeg = bytes;
-        _note = '${bytes.length ~/ 1024} KB · stays on this device after the Brain makes the face code';
+        _note = '${bytes.length ~/ 1024} KB · deleted once the face code exists';
       });
       widget.onChanged(b64);
     } catch (e) {

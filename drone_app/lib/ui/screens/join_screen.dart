@@ -152,7 +152,7 @@ class _JoinScreenState extends State<JoinScreen> {
             if (busy) ...[const SizedBox(height: 14), const ShadProgress()],
             const SizedBox(height: 8),
             Text(
-              'Nothing is lent until you allow it: camera, mic, location and compute start OFF.',
+              'Camera, mic, location and compute start OFF',
               style: HordeType.meta,
             ),
             // SOS stands apart: it is not about joining anything.
@@ -188,7 +188,7 @@ class _SosButton extends StatelessWidget {
           Text(
             ble == 'no'
                 ? "This phone can't broadcast by Bluetooth, so SOS can't work here."
-                : 'SOS makes this phone a beacon rescuers can find, without joining anything.',
+                : 'Rescuers nearby can find this phone. No horde needed.',
             style: HordeType.bodyMuted,
           ),
           const SizedBox(height: 10),
@@ -206,8 +206,8 @@ class _SosButton extends StatelessWidget {
                       builder: (ctx) => ShadDialog.alert(
                         title: const Text('Send SOS?'),
                         description: const Text(
-                          'This phone becomes a Bluetooth beacon. Rescuers with HordeOS nearby '
-                          'can find it and read your message, name and last location. No Wi-Fi or internet needed.',
+                          'Rescuers nearby will see your message, name and last location. '
+                          'Works without Wi-Fi or internet.',
                         ),
                         actions: [
                           ShadButton.outline(
@@ -301,8 +301,7 @@ class _BrowserCard extends StatelessWidget {
           Text('Browser', style: HordeType.body.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Text(
-            'Joins a horde to watch and command it (Console, Findings). It lends nothing. '
-            "Easiest: point the iPhone Camera at a horde phone's invite QR.",
+            "Watch and command a horde. Point the iPhone Camera at a horde phone's invite QR.",
             style: HordeType.bodyMuted,
           ),
         ],
