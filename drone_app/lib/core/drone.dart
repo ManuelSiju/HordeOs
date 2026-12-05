@@ -1088,7 +1088,7 @@ class Drone {
     final who = display(from);
     switch (type) {
       case 'note':
-        if (notes.add('${body['id'] ?? ''}', from, who, '${body['text'] ?? ''}', t)) _seeNotes(t);
+        if (notes.add('${body['id'] ?? ''}', from, plainName(from), '${body['text'] ?? ''}', t)) _seeNotes(t);
       case 'mission':
         final m = missions['${body['id']}'];
         if (body['action'] == 'stop') {
