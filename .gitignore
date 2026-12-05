@@ -45,3 +45,6 @@ CLAUDE.md
 
 # Store binaries (make store): uploaded to Play / GitHub Releases, not git
 store/build/
+
+# Kotlin compiler cache (Gradle)
+drone_app/android/.kotlin/
