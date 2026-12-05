@@ -1,6 +1,106 @@
 # HordeOS — Owner guide
 
-(The full guide is written in item 26. This file collects the hardware checks as items are built.)
+For Manuel: how HordeOS works, where each part lives, how to run, demo, calibrate and release it, what to do when something breaks, and how to answer judges. The design brief and every decision (D1–D24) are in [DEVELOPMENT_NOTES.md](DEVELOPMENT_NOTES.md); the wire format is in [protocol.md](protocol.md).
+
+## 1. How it works, in plain language
+
+Each phone runs the same app, called a **drone**. Once a second every drone shouts "I'm here, this is what I can do" on the Wi-Fi (a signed UDP beacon). The drones pick the best-placed phone as **leader** (charging, strong, cool, lying still). The leader reads a mission file, makes tasks ("stream the camera", "run person detection", "scan for SOS") and gives each one to the best phone that lends what it needs. Every task has a lease: if a phone goes quiet, the lease runs out and the task goes to another phone with a new attempt number, and late answers from the old one are ignored. Results come back to the leader, whose rules turn them into **Findings** that people act on.
+
+## 2. Subsystems and where they live
+
+| Subsystem | What it does | Files |
+|---|---|---|
+| Signed messages | canonical JSON + HMAC, replay window, join codes, key rotation | `drone_app/lib/core/{canonical,crypto,envelope,replay,rekey}.dart`, Python twins in `drone_py/hordeos_drone/` |
+| Discovery + links | UDP beacons (broadcast + unicast), WebSocket control and data channels, HTTP (dashboard, `/app/`, `/report.txt`, `/privacy`) | `drone_app/lib/net/transport_io.dart` (phones), `transport_web.dart` (browser) |
+| Election | scores from `config/scoring.yaml`, expected winner, terms, failover, no flapping | `lib/core/{scores,election,peers}.dart` |
+| The drone itself | ties it all together: peers, state, tasks, Findings, events, reports | `lib/core/drone.dart` (biggest file), `lib/app_state.dart` (app glue) |
+| Missions | YAML loader, rules → Findings, task planning, roles | `missions/*.yaml`, `lib/core/{missions,tasks,scheduler,findings}.dart` |
+| Predictive handoff | time-to-empty / time-to-hot, hand work over before failing | `lib/core/drain.dart` |
+| Tools (what a phone can do) | camera, detection, faces, ears, Bluetooth scan, SMS, presence/radar | `lib/tools/*.dart` + Kotlin in `drone_app/android/app/src/main/kotlin/dev/hordeos/hordeos/` |
+| SOS | Bluetooth advert + GATT contact, foreground service, fall check, barometer floor | `SosService.kt`, `BleChannel.kt`, `Baro.kt`, `lib/core/{sos,fall_rule}.dart`, `lib/ui/screens/drone_sos.dart` |
+| Seek privacy | photo → face code, private inputs never in `state`, 2 h wipe | `lib/core/{secrets,facecode}.dart`, `FaceChannel.kt` |
+| Radar + compass | GPS placement outdoors, one-turn Bluetooth direction indoors, sightings | `lib/ui/widgets/horde_radar.dart`, `lib/tools/presence.dart`, `lib/core/{direction,geo}.dart`, `CompassChannel.kt` |
+| Goal chat | typed goal → mission (rules, optional on-device LLM) | `lib/core/goal_planner.dart`, `lib/platform/intent_llm*.dart`, `lib/ui/widgets/goal_chat.dart` |
+| Preflight + report | "is the horde ready?" checklist; end-of-mission report | `lib/core/{preflight,report}.dart`, `lib/ui/widgets/{preflight_panel,report_panel}.dart` |
+| UI | 3 screens (Join, Drone, Console), 3 overlays (Consent, Mission launcher, Finding) + small confirm/QR sheets | `lib/ui/screens/`, `lib/ui/overlays/`, `lib/ui/widgets/`, `lib/ui/theme.dart` |
+| Dashboard | one HTML file served by every phone | `drone_app/assets/dashboard/index.html` |
+| Python drone | laptop/Pi drone, `--virtual N` clusters, camera + water tools | `drone_py/hordeos_drone/` |
+| ESP32 lite drone | beacon, heartbeat, water level, siren | `drone_esp32/hordeos_lite/` |
+| Test and fleet tools | phone control, failover/torture/soak, calibration, rogue sender, release | `tools/*.py`, `Makefile` (`make help` lists everything) |
+
+## 3. Everyday commands
+
+| Job | Command |
+|---|---|
+| See what's plugged in | `make doctor` (phones), `make devices` (phones, ESP32, Pi) |
+| Build + install on every USB phone | `make onboard` (first time: build, install, grant, prep, launch) or `make build install` |
+| Fresh demo setup (DEMO profile, D20) | `make demo-reset` → A73 Leader+Brain, J7 Max Eyes, J7 Prime Gateway, Oppo stays on the Join screen as the SOS phone; prints a checklist |
+| Watch a phone | `make mirror DEV=<serial>`, `make logs DEV=<serial>`, `make record DEV=<serial>` |
+| Dashboard URLs | `make dashboard` |
+| Tests | `make test` (Python + Dart + analyzer), `make esp32-test` |
+| Phone tests | `make failover-test RUNS=20`, `make torture`, `make soak MINUTES=30`, `make web-check` |
+| Laptop drones | `make virtual N=5` (own test horde, or `JOIN='…'` to join the phones) |
+| Calibrate Sweep | `make sweep-calibrate SECONDS=30` (empty scene, then a person) → `APPLY=1` writes `missions/sweep.yaml` |
+| Calibrate Seek | `make seek-calibrate PHOTO=face.jpg` → `APPLY=1` writes `missions/seek.yaml` |
+| Release (sideload) | `make keystore` once (back up `~/.config/hordeos/release/` and `drone_app/android/key.properties`), then `make release` → `release/` + SHA256SUMS |
+| Play Store kit | `make store` → `store/build/` (AAB + split APKs + SHA256SUMS); text and images in `store/` |
+
+Never commit `key.properties`, the keystore, `drone_esp32/hordeos_lite/config.h`, or a join code. Never use the Galaxy M52 (personal phone); the tools skip it.
+
+## 4. Demo run sheet
+
+The full minute-by-minute sheet is [demo-run-sheet.md](demo-run-sheet.md). In short:
+
+1. 30 min before: all phones charged, on the demo Wi-Fi (internet off), `make demo-reset`, check the printed checklist and the Console **Preflight** (all green or the reason shown).
+2. Show the horde forming (dashboard on the iPhone), then lending switches.
+3. Sweep: person in front of the J7 Max → Finding on the iPhone → **Acknowledge**.
+4. Pull the plug on the leader (force-stop) → new leader in under 2 s, the work moves, the screen says why.
+5. Beacon: Oppo taps **SOS** → rescuers' Finder gets hotter → contact → SOS card with location age → Gateway sends the SMS.
+6. Rogue sender: `drone_py/.venv/bin/python tools/rogue_sender.py` → "Blocked messages" counts up.
+7. End the mission (**End**) → mission report in the Console.
+
+## 5. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| A phone sees the others but shows a red "can't reach the leader" banner | the Oppo (ColorOS) ignores broadcast ARP, so the other phone forgets its address | Android ≤ 9 resets its own Wi-Fi after 3 failures; otherwise turn Wi-Fi off/on on that phone, or use a phone hotspot |
+| Phones never see each other | router client isolation ("AP isolation", guest network) | use a phone hotspot: Join → **Host the Wi-Fi on this phone** |
+| "1 other horde nearby" | another HordeOS horde (or an old key) on the same Wi-Fi | harmless; it is ignored, not counted as an attack |
+| Oppo dialog "GoogleRecording, therefore HordeOS temporarily unable to record" | the Google app holds the mic | tap OK; turn off "Hey Google"/Voice Match on the Oppo, or don't lend its mic |
+| Sweep runs but no Finding | camera not lent, scene too dark ("Too dark · point the back camera at the area"), or the threshold too high | check the Eyes screen; run `make sweep-calibrate` |
+| Seek matches nothing / too much | threshold not tuned for these phones | `make seek-calibrate PHOTO=face.jpg`, then `APPLY=1` |
+| A task says "waiting for …" | nobody lends what it needs (e.g. no SIM phone lends SMS) | Console **Preflight** names what's missing; lend it on a phone |
+| Leader keeps a phone you'd rather not lead | scores favour charging, still, screen-off phones | put the intended leader on a charger, lying still; or `make demo-reset` (pins the A73) |
+| SOS phone not heard | Bluetooth not lent on rescuers, or Location off (Android ≤ 11 needs it to scan) | lend Bluetooth + Location on rescuers; check "N rescuers hear you" on the SOS phone |
+| Radar shows "no position" indoors | GPS can't see the sky | turn the phone slowly in a full circle: nearby phones get a direction from the Bluetooth signal |
+| App killed in the background | battery optimisation | `make prep` (exempts the app and keeps the screen on while on USB) |
+| `make release` refuses | APK signed with the debug key | `make keystore` once, then `make release` again |
+| iPhone page blank | Safari opened the dashboard, not the Console | scan the **invite** QR (it opens `/app/`), not the dashboard address |
+
+## 6. Design decisions worth knowing
+
+- **Integers only in signed JSON** (D2), canonical form = Python `json.dumps(sort_keys, compact)` (D3): Dart-web, Python and C++ sign byte-identical messages.
+- **No wall clock anywhere** (brief §2): per-sender counters `boot × 2³² + n` (D6), leader-local timers for leases.
+- **Unicast as well as broadcast** (D10): some phones are deaf to broadcast.
+- **One scoring file** (D22) read by every runtime; reasons list every part of the score.
+- **Predictive handoff** (D15): work leaves a phone before it dies, with measured downtime.
+- **Private inputs never in `state`** (D13): the Seek photo exists only in the leader's memory until the face code is made.
+- **Missions are data**: a new mission is a YAML file; no new screen.
+- **Phones only**: laptop, Pi and ESP32 are optional extras; nothing core needs them.
+
+## 7. Judge Q&A
+
+- **What happens when the leader dies?** Followers notice 3 missed heartbeats (or a closed link, after 1.5 s), raise the term, and the phone every drone agrees is best claims it. Measured on phones: median 1.66 s, 20/20.
+- **Can two leaders exist?** Briefly, during a network split. When it heals, the higher term wins, and same-term conflicts go to the better score; task tables merge by task id.
+- **How is it secure?** Every message is HMAC-signed with the horde key and has a replay counter; forged, replayed and old-term messages are dropped and counted. Removing a phone rotates the key. Limit: a shared key, so a compromised member can sign until it is removed.
+- **Why not Wi-Fi Direct / Nearby Connections?** Plain Wi-Fi works on every phone, the iPhone and a laptop alike; a phone can host its own hotspot when there is no router. Wi-Fi Direct is roadmap.
+- **Does it need internet or a cloud AI?** No. Detection, face matching, speech and the optional planner LLM all run on the phones. The mesh never depends on the LLM.
+- **What about bystanders in Seek?** Each phone compares faces on the phone itself; nothing is stored, sent or logged unless it's a possible match, which a person then confirms. The photo is deleted once the face code exists, and everything is wiped after 2 h.
+- **How accurate is detection / face matching?** We quote only what we measured: live match 79–80 % similarity for the enrolled person (threshold 60 %), whistle 96–99 %, knock 85 %. No accuracy percentages beyond that.
+- **How far does SOS reach?** Bluetooth range: tens of metres in the open, less through walls. We show signal bands, never metres. The SOS is relayed through the horde and out by SMS from any phone with a SIM.
+- **Does it scale?** 12 virtual drones agree on one leader and fail over cleanly; the star topology around the leader is the limit for very large hordes (multi-leader is roadmap).
+- **iPhone?** Joins through the web build that every phone serves; a native app needs a Mac to build (roadmap).
+- **What did AI do in development?** Built with AI-assisted development (Claude Code). Architecture, decisions, testing and hardware validation by Manuel Siju.
 
 ## Hardware checks for Manuel
 
@@ -71,3 +171,15 @@ Verified on the laptop (5 Dec): `make devices` lists phones / ESP32 / Pi; the Py
 1. **ESP32** (water sensor on GPIO 34, siren/buzzer via transistor on GPIO 26): install arduino-cli (`arduino-cli core install esp32:esp32`, `arduino-cli lib install WebSockets`). `make esp32-config JOIN='<join string>' SSID=<horde wifi> PASS=<password>`, then `make deploy ONLY=esp32`. Serial monitor (115200) should show "Wi-Fi up", "leader is …", "connected to the leader". Calibrate WATER_DRY / WATER_WET in config.h with the sensor dry and in water.
 2. **Pi Zero 2 W + camera**: on the Pi `sudo apt install -y python3-aiohttp python3-psutil python3-opencv python3-picamera2`; on the laptop `ssh-copy-id <pi>`, then `make deploy ONLY=pi PI=<pi host> JOIN='<join string>'`. The Pi appears in the horde as "Pi camera" and gets an Eyes task in Sweep/Watch.
 3. **Watch end to end**: dev hook `adb forward tcp:27800 tcp:7700; curl -X POST "localhost:27800/api/dev/mission?id=watch"` on the leader. Wet the sensor (≥ 70 %) → "Water rising" full-screen Finding → press **Sound siren** → siren 10 s. If it passes, set `hidden: false` in missions/watch.yaml. Without the ESP32: `python3 -m hordeos_drone --join '<join>' --water sim` on the laptop stands in for it.
+
+### From the final test run (item 18): needs the A73 on USB
+
+The A73 was not on USB during the final run, so it still had the 4 Dec build. Plug it in (USB debugging on, accept the prompt), then:
+
+1. `make install` → the A73 gets the new build (radar, plainer screens, Seek face filter, privacy policy).
+2. `make failover-test RUNS=20` → expect 20/20, median under 2 s; append the numbers to the README table.
+3. `make torture` → expect 40/40 (the 4 Dec failure was fixed after that run).
+4. `make soak MINUTES=30` with Sweep running → 0 crashes, memory flat.
+5. SOS end to end: Oppo **SOS** (Join screen) → A73 with Bluetooth lent, Beacon mission → "1 rescuer hears you" on the Oppo, SOS card on the A73, **Guide me** opens the Finder.
+6. Seek on two phones: A73 Brain + Oppo Eyes, your own photo → Finding with the place and the sighting on both radars.
+7. iPhone 8: scan the invite QR → Safari Console → press **Acknowledge** on a Finding → the A73 logs it.

@@ -34,7 +34,7 @@ Legend:
 | 23 | Repo clean, CLAUDE.md → docs/DEVELOPMENT_NOTES.md | done | brief moved, refs updated; no logs/scratch/local paths tracked; LAN IPs only in tests/docs examples; keystore, key.properties, mesh keys, config.h never in history (checked against real keys) |
 | 24 | LICENSE + THIRD_PARTY_NOTICES | done | MIT 2026 Manuel Siju; licences read from pub cache; MobileFaceNet Apache-2.0 (AI Hub page), EfficientDet Apache-2.0; models fetched at build time (never in git); Gemma/Qwen not bundled |
 | 25 | README for judges | done | logo docs/assets/logo.svg; all requested sections; numbers only from measured runs with device + date; screenshots from store/screenshots |
-| 26 | OWNER_GUIDE.md | todo | |
+| 26 | OWNER_GUIDE.md | done | how it works, subsystems + files, commands, run sheet summary, troubleshooting (13 rows), decisions, judge Q&A, hardware checks incl. final-run A73 list |
 
 ## How to resume
 
