@@ -129,11 +129,10 @@ class HordeRadar extends StatelessWidget {
         border: Border.all(color: HordeColors.border),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Text('HORDE RADAR', style: HordeType.label),
-          const Spacer(),
-          Flexible(child: Text(status, style: HordeType.meta, textAlign: TextAlign.end, maxLines: 2)),
-        ]),
+        // Title and status on separate lines: side by side, a 360 dp phone broke
+        // the status mid-phrase.
+        Text('HORDE RADAR', style: HordeType.label),
+        Text(status, style: HordeType.meta, maxLines: 2),
         const SizedBox(height: 6),
         LayoutBuilder(builder: (context, box) {
           final side = math.min(box.maxWidth, 230.0);
@@ -170,10 +169,18 @@ class HordeRadar extends StatelessWidget {
               child: Row(children: [
                 Icon(m.role.icon, size: 16, color: m.role.color),
                 const SizedBox(width: 8),
-                Expanded(child: Text(m.name, style: HordeType.body.copyWith(fontSize: 15))),
-                Text(
-                  m.band != null ? '${m.band} · approximate · indoor' : (m.fix == null ? 'location not lent' : 'no GPS bearing'),
-                  style: HordeType.meta,
+                // Name and position on two lines: on a 360 dp phone one row
+                // squeezed the name to a letter per line.
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(m.name, style: HordeType.body.copyWith(fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      m.band != null ? '${m.band} · approximate · indoor' : (m.fix == null ? 'location not lent' : 'no GPS bearing'),
+                      style: HordeType.meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ]),
                 ),
               ]),
             ),

@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding, Wi
 import 'core/crypto.dart';
 import 'core/drone.dart';
 import 'core/geo.dart';
+import 'core/goal_planner.dart';
 import 'core/scores.dart';
 import 'ui/local_reference.dart';
 import 'core/missions.dart';
@@ -24,6 +25,7 @@ import 'platform/motion.dart';
 import 'platform/sms.dart';
 import 'platform/compass.dart';
 import 'platform/device_profile.dart';
+import 'platform/intent_llm.dart';
 import 'platform/permissions.dart';
 import 'platform/storage.dart';
 
@@ -591,6 +593,19 @@ class AppState extends ChangeNotifier {
   /// Turning on Bluetooth or SMS asks Android's permission right here, where the
   /// owner expects it (not later, while a task's 3 s lease is running). Denied =
   /// the toggle stays off.
+  /// Goal chat intent. Rules (goal_planner.dart parseIntent) unless the optional
+  /// on-device model is switched on and answers valid JSON within 3 s
+  /// (platform/intent_llm.dart); any failure falls back to the rules.
+  Future<Intent> goalIntent(String text) async {
+    final lib = drone!.missions;
+    final rules = parseIntent(text, lib);
+    final llm = await IntentLlm.instance.parse(text, lib, enabled: _storage?.llmIntent ?? false);
+    if (llm == null) return rules;
+    drone!.log('mission', 'Goal read by the on-device model: ${llm.mission ?? 'no mission'}'
+        '${llm.outsideContact ? ', wants outside contact' : ''} (rules said ${rules.mission ?? 'none'})');
+    return llm;
+  }
+
   Future<void> setConsent(String key, bool on) async {
     final d = drone;
     if (d == null) return;

@@ -8,11 +8,13 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_state.dart';
 import '../../core/drone.dart';
+import '../../core/goal_planner.dart';
 import '../overlays/finding_takeover.dart';
 import '../overlays/mission_launcher.dart';
 import '../theme.dart';
 import '../widgets/event_row.dart';
 import '../widgets/finding_card.dart';
+import '../widgets/goal_chat.dart';
 import '../widgets/metric_tile.dart';
 import '../widgets/phone_node.dart';
 import '../widgets/reason_toast.dart';
@@ -29,6 +31,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
   int _handoffSeen = -1;
 
   final _goal = TextEditingController();
+  final List<ChatMessage> _chat = [];
 
   @override
   void initState() {
@@ -50,19 +53,20 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     showFindingTakeover(context, widget.app, id);
   }
 
-  void _plan(Drone d) {
+  /// Goal chat: the planner answers with what the phones here can do right now.
+  Future<void> _plan(Drone d) async {
     final text = _goal.text.trim();
     if (text.isEmpty) return;
-    final m = d.missions.plan(text);
-    if (m == null) {
-      showReasonToast(context, 'No mission matches that goal', 'Try words like people, area, search.',
-          color: HordeColors.warn);
-      return;
-    }
     FocusScope.of(context).unfocus();
-    showReasonToast(context, 'Suggested: ${m.title}', 'Check it and tap Start.', color: HordeColors.brain);
-    _goal.clear(); // the goal became a mission choice; don't leave stale text behind
-    showMissionLauncher(context, widget.app, preselect: m.id);
+    _goal.clear();
+    final intent = await widget.app.goalIntent(text);
+    if (!mounted) return;
+    setState(() {
+      _chat
+        ..add(ChatMessage.user(text))
+        ..add(ChatMessage.horde(planGoal(text, d.missions, d.planDevices(), intent: intent)));
+      if (_chat.length > 12) _chat.removeRange(0, _chat.length - 12);
+    });
   }
 
   @override
@@ -109,6 +113,12 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
         child: Column(children: [
           _CommandBar(app: app, drone: d, online: online, missionTitle: m?.title),
           _GoalBar(controller: _goal, onPlan: () => _plan(d)),
+          if (_chat.isNotEmpty)
+            GoalChatPanel(
+              messages: _chat,
+              onStart: (id) => showMissionLauncher(context, app, preselect: id),
+              onClose: () => setState(_chat.clear),
+            ),
           Expanded(
             child: wide
                 ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -247,7 +257,7 @@ class _CommandBar extends StatelessWidget {
 String _happening(Drone d) {
   if (d.leader.isEmpty || d.electionSince != null) return 'electing a leader…';
   final m = d.activeMission;
-  if (m == null) return 'ready, no mission running';
+  if (m == null) return 'ready';
   final tasks = d.table.all.toList();
   final running = tasks.where((t) => t.status == 'running' || t.status == 'assigned').toList();
   final phones = running.map((t) => t.assigned).toSet().length;

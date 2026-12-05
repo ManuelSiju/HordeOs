@@ -1,0 +1,44 @@
+# HordeOS — final build progress
+
+This is the resume point for a new session. Read this file first. CLAUDE.md is the brief; it moves to docs/DEVELOPMENT_NOTES.md in item 23.
+
+Legend:
+- **done**: built and committed.
+- **verified**: tested, on phones where noted.
+- **hw**: needs the owner's hands; see docs/OWNER_GUIDE.md → "Hardware checks for Manuel".
+
+| # | Item | Status | Evidence / remaining |
+|---|------|--------|----------------------|
+| 1 | Confirm sheets: Leave / End Mission / Cancel SOS | done | confirm_sheet.dart. Cancel SOS uses hold 3 s (check the wording) |
+| 2 | Join screen | done | join_screen.dart |
+| 3 | Plain Events page | done | plain_event.dart, event_row.dart; plain_event_test |
+| 4 | Wording | done | app + dashboard; re-audit in item 19 |
+| 5 | scoring.yaml | done (D22) | Brain "stability bonus" still to add; scoring_test, election vectors 60 |
+| 6 | DEMO profile | done (D20) | `make demo-reset` |
+| 7 | Oppo Wi-Fi recover, hot cameras, web build | done (D21) | iPhone Acknowledge: hw (web_check needs a Finding) |
+| 8 | Horde radar | done (D23) | Parts A+B; verified on A73+Oppo (BLE "far · approximate · indoor"); geo_test |
+| 9 | Goal chat | in progress | planner + chat UI + 20 tests, then flutter_gemma |
+| 10 | Self-hosted network | todo | |
+| 11 | Ears | todo | |
+| 12 | Sighting location | todo | |
+| 13 | Barometer floor | todo | |
+| 14 | Sensors / stability / fall / compass verify | todo | |
+| 15 | Mission report + Preflight | todo | |
+| 16 | Calibration → thresholds | todo | tools exist (devmesh sweep-calibrate / seek-calibrate); need data: hw |
+| 17 | Devices / ESP32 / Pi | todo | |
+| 18 | Full test re-run | todo | |
+| 19 | Docs-vs-code audit | todo | |
+| 20 | Store kit | todo | |
+| 21 | Attribution off | done | ~/.claude/settings.json: includeCoAuthoredBy false, attribution empty |
+| 22 | History rewrite (no force push) | todo | |
+| 23 | Repo clean, CLAUDE.md → docs/DEVELOPMENT_NOTES.md | todo | |
+| 24 | LICENSE + THIRD_PARTY_NOTICES | todo | |
+| 25 | README for judges | todo | |
+| 26 | OWNER_GUIDE.md | todo | |
+
+## How to resume
+
+- Phones: A73 `RZCW11V6TLT` and Oppo `SSE6HQ5SWCAAGIAU` over USB. Do not use the Galaxy M52.
+- Build: `cd drone_app && flutter build apk --release --split-per-abi --flavor demo`
+- Tests: `cd drone_app && flutter test`, and `cd drone_py && .venv/bin/pytest`
+- Commits have no attribution lines.

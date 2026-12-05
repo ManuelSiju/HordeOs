@@ -5,8 +5,18 @@ id: beacon
 title: Beacon
 subtitle: Locate SOS phones
 goal: Find phones sending SOS and relay it out
-keywords: [sos, trapped, signal, buried, stuck, beacon]
+keywords: [sos, trapped, signal, buried, stuck, beacon, distress, pinned, underneath, landslide]
 priority: 2
+
+# Goal chat feasibility (goal_planner.dart). The SOS phone itself is not in the
+# horde (SOS button on the Join screen), so it is never a requirement here.
+requires:
+  min_devices: 1
+  needs:
+    - {role: default, tool: ble.scan, label: "a phone lending Bluetooth to listen for SOS", hardware: Bluetooth, many: true}
+  extras:
+    - {id: gateway_sms, role: gateway, tool: sms.send, label: "a phone with a SIM lending Send SMS", hardware: "a SIM card", when: outside_contact}
+  outside_contact: true
 
 # No inputs: the Gateway's SMS number is set by that phone's owner (Consent
 # sheet, under Send SMS), because it is their SIM that sends.

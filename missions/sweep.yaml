@@ -5,8 +5,20 @@ id: sweep
 title: Sweep
 subtitle: Find people in an area
 goal: Search the area for people, offline       # shown on the mission plan panel
-keywords: [people, person, search, sweep, rubble, area]   # goal bar planner (no LLM needed)
+keywords: [people, person, search, sweep, rubble, area, survivor, survivors, victim, victims, anyone, collapsed, building, room]   # goal chat (no LLM needed)
 priority: 1
+
+# Goal chat feasibility (goal_planner.dart): what must be lent before Start makes
+# sense. `needs` all required; `extras` add to the plan when present (`when:
+# outside_contact` = only asked for when the goal wants to reach people outside).
+requires:
+  min_devices: 2
+  needs:
+    - {role: eyes, tool: camera.stream, label: "a phone lending its camera", hardware: camera}
+    - {role: brain, tool: vision.detect, label: "a phone lending compute for person detection", hardware: "the detection model"}
+  extras:
+    - {id: ears, role: ears, tool: mic.keywords, label: "a phone lending its mic (hears calls for help)"}
+  outside_contact: false   # findings stay inside the horde (SOS texting is Beacon only)
 
 inputs: []                       # needs no setup: the horde assigns phones automatically
 

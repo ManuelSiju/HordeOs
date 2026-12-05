@@ -57,8 +57,7 @@ class _DroneScreenState extends State<DroneScreen> {
     final f = d?.findings[widget.app.newFinding.value ?? ''];
     if (!mounted || f == null) return;
     final what = f.fields.length > 1 ? f.label : '${f.label} (${f.confidence} %)';
-    showReasonToast(context, 'New finding: $what', 'Open the Console to act on it.',
-        color: HordeColors.alert);
+    showReasonToast(context, 'New finding: $what', 'Open the Console to act on it.', color: HordeColors.alert);
   }
 
   void _maybeToast(Drone d) {
@@ -103,10 +102,12 @@ class _DroneScreenState extends State<DroneScreen> {
     final reason = d.leader.isEmpty
         ? 'Electing a leader…'
         : roleKey == 'relay'
-            ? '${roleReason[0].toUpperCase()}${roleReason.substring(1)}'
-            : mission == null
-                ? (d.isLeader ? 'Leading the horde. Waiting for a mission.' : 'Waiting for a mission. Leader: ${d.display(d.leader)}')
-                : '${mission.title}: $roleReason';
+        ? '${roleReason[0].toUpperCase()}${roleReason.substring(1)}'
+        : mission == null
+        ? (d.isLeader
+              ? 'Leading the horde. Waiting for a mission.'
+              : 'Waiting for a mission. Leader: ${d.display(d.leader)}')
+        : '${mission.title}: $roleReason';
     final battery = live['battery'] as int? ?? 100;
     final lowBattery = !kIsWeb && live['charging'] != true && battery < Drone.relayIn;
     final metrics = _roleMetrics(d, roleKey, online);
@@ -130,11 +131,12 @@ class _DroneScreenState extends State<DroneScreen> {
               onBatteryLongPress: () {
                 final on = d.toggleSimulatedDrain();
                 showReasonToast(
-                    context,
-                    on ? 'Simulated drain started (debug)' : 'Simulated drain stopped',
-                    on
-                        ? 'Predicted empty in ${d.handoffBeforeS + 10} s; work is handed over below ${d.handoffBeforeS} s.'
-                        : 'Back to the real battery prediction.');
+                  context,
+                  on ? 'Simulated drain started (debug)' : 'Simulated drain stopped',
+                  on
+                      ? 'Predicted empty in ${d.handoffBeforeS + 10} s; work is handed over below ${d.handoffBeforeS} s.'
+                      : 'Back to the real battery prediction.',
+                );
               },
             ),
             // Drone state banner (prototype v1.2): only states that are real today.
@@ -160,11 +162,7 @@ class _DroneScreenState extends State<DroneScreen> {
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-              child: RoleCard(
-                role: role,
-                reason: reason,
-                metrics: metrics,
-              ),
+              child: RoleCard(role: role, reason: reason, metrics: metrics),
             ),
             Expanded(
               child: Padding(
@@ -208,8 +206,12 @@ class _DroneScreenState extends State<DroneScreen> {
                     height: 48,
                     leading: const Icon(LucideIcons.logOut, size: 18),
                     onPressed: () async {
-                      final go = await confirmSheet(context,
-                          title: 'Leave ${app.hordeName}?', effects: leaveEffects(d), action: 'Leave');
+                      final go = await confirmSheet(
+                        context,
+                        title: 'Leave ${app.hordeName}?',
+                        effects: leaveEffects(d),
+                        action: 'Leave',
+                      );
                       if (go) await app.leave();
                     },
                     child: const Text('Leave', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
@@ -263,14 +265,19 @@ class _DroneScreenState extends State<DroneScreen> {
     if (role == 'eyes') {
       final to = d.table.all.where((t) => t.active && t.assigned == d.id && t.role == 'eyes').firstOrNull;
       final brain = to == null ? null : d.table['${to.input['to']}'];
-      final who = brain == null || !brain.active ? 'the Brain' : 'Brain (${d.display(brain.assigned).replaceAll(' (me)', '')})';
+      final who = brain == null || !brain.active
+          ? 'the Brain'
+          : 'Brain (${d.display(brain.assigned).replaceAll(' (me)', '')})';
       return 'Camera lent to $who';
     }
     if (role == 'brain') {
       final cams = d.table.all.where((t) => t.active && t.role == 'eyes').length;
       return 'Compute lent to ${m?.title ?? 'the horde'} · $cams camera${cams == 1 ? '' : 's'}';
     }
-    final lent = [for (final r in consentRows) if (d.profile.consent[r.$1] == true) r.$2.toLowerCase()];
+    final lent = [
+      for (final r in consentRows)
+        if (d.profile.consent[r.$1] == true) r.$2.toLowerCase(),
+    ];
     return lent.isEmpty ? 'Lending nothing' : 'Lending ${lent.join(', ')}';
   }
 
@@ -284,8 +291,10 @@ class _DroneScreenState extends State<DroneScreen> {
       side: ShadSheetSide.bottom,
       builder: (ctx) => ShadSheet(
         title: Text('Invite to ${app.hordeName}', style: HordeType.heading),
-        description: Text('The join code is a password: it contains the mesh key. Share it only with people you trust.',
-            style: HordeType.bodyMuted),
+        description: Text(
+          'The join code is a password: it contains the mesh key. Share it only with people you trust.',
+          style: HordeType.bodyMuted,
+        ),
         actions: [
           ShadButton(
             leading: const Icon(LucideIcons.copy, size: 18),
@@ -360,7 +369,10 @@ class _StateBanner extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.4)),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(text, style: HordeType.body.copyWith(color: color, fontWeight: FontWeight.w500)),
+      child: Text(
+        text,
+        style: HordeType.body.copyWith(color: color, fontWeight: FontWeight.w500),
+      ),
     );
   }
 }
@@ -399,19 +411,21 @@ class _HordeSurface extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-          child: Row(children: [
-            _Tab(label: 'HORDE', active: !showEvents, onTap: () => onToggle(false)),
-            const SizedBox(width: 8),
-            _Tab(label: 'EVENTS', active: showEvents, onTap: () => onToggle(true)),
-            const Spacer(),
-            ShadButton.outline(
-              size: ShadButtonSize.sm,
-              height: 36,
-              leading: const Icon(LucideIcons.layoutDashboard, size: 16),
-              onPressed: onConsole,
-              child: const Text('Console'),
-            ),
-          ]),
+          child: Row(
+            children: [
+              _Tab(label: 'HORDE', active: !showEvents, onTap: () => onToggle(false)),
+              const SizedBox(width: 8),
+              _Tab(label: 'EVENTS', active: showEvents, onTap: () => onToggle(true)),
+              const Spacer(),
+              ShadButton.outline(
+                size: ShadButtonSize.sm,
+                height: 36,
+                leading: const Icon(LucideIcons.layoutDashboard, size: 16),
+                onPressed: onConsole,
+                child: const Text('Console'),
+              ),
+            ],
+          ),
         ),
         Expanded(
           child: showEvents
@@ -422,31 +436,37 @@ class _HordeSurface extends StatelessWidget {
                     HordeRadar(
                       drone: drone,
                       members: radarMembers(drone, rows, rssi: Presence.instance.rssi),
-                      myRole: HordeRole.of(drone.isLeader && drone.roleOf(drone.id).$1 == 'standby'
-                          ? 'leader'
-                          : drone.roleOf(drone.id).$1),
+                      myRole: HordeRole.of(
+                        drone.isLeader && drone.roleOf(drone.id).$1 == 'standby' ? 'leader' : drone.roleOf(drone.id).$1,
+                      ),
                     ),
                     const SizedBox(height: 10),
-                    Row(children: [
-                      Expanded(
-                        child: MetricTile(
-                          label: 'Findings',
-                          value: '${drone.findings.items.length}',
-                          color: drone.findings.items.isNotEmpty ? HordeColors.alert : HordeColors.text,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => showRejected(context, drone),
-                          child: MetricTile(
-                            label: 'Rejected messages', // forged / replayed (same words as the Console)
-                            value: '$rejected',
-                            color: rejected > 0 ? HordeColors.warn : HordeColors.text,
+                    // IntrinsicHeight + stretch: both tiles as tall as the two-line label.
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: MetricTile(
+                              label: 'Findings',
+                              value: '${drone.findings.items.length}',
+                              color: drone.findings.items.isNotEmpty ? HordeColors.alert : HordeColors.text,
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => showRejected(context, drone),
+                              child: MetricTile(
+                                label: 'Rejected messages', // forged / replayed (same words as the Console)
+                                value: '$rejected',
+                                color: rejected > 0 ? HordeColors.warn : HordeColors.text,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ]),
+                    ),
                     const SizedBox(height: 10),
                     GridView.count(
                       crossAxisCount: 2,
@@ -460,14 +480,19 @@ class _HordeSurface extends StatelessWidget {
                     if (rows.length == 1)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: Text('Looking for other phones on this Wi-Fi… Tap the QR icon to invite.',
-                            style: HordeType.bodyMuted, textAlign: TextAlign.center),
+                        child: Text(
+                          'Looking for other phones on this Wi-Fi… Tap the QR icon to invite.',
+                          style: HordeType.bodyMuted,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     if (!multicastOk)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: Text('Multicast lock unavailable: broadcasts may be dropped.',
-                            style: HordeType.body.copyWith(color: HordeColors.warn)),
+                        child: Text(
+                          'Multicast lock unavailable: broadcasts may be dropped.',
+                          style: HordeType.body.copyWith(color: HordeColors.warn),
+                        ),
                       ),
                   ],
                 ),

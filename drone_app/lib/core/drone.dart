@@ -1243,6 +1243,25 @@ class Drone {
     return [for (final (droneId, man, c) in linked) info(droneId, man, c)];
   }
 
+  /// Goal chat (goal_planner.dart): every phone this phone hears now, self included,
+  /// with what it offers and lends. Unlike [_droneInfos] it needs no control link,
+  /// so any phone (and the web Console) can answer "can the horde do this?".
+  List<DroneInfo> planDevices() {
+    final t = now();
+    DroneInfo info(String droneId, Map<String, Object?> man, Candidate c) => DroneInfo(
+          id: droneId,
+          name: c.name,
+          tools: {for (final x in (man['tools'] as List? ?? const [])) '$x'},
+          consent: (man['consent'] as Map?)?.cast<String, Object?>() ?? const {},
+          brainScore: c.brainScore,
+          charging: c.live['charging'] == true,
+          battery: (c.live['battery'] as num?)?.toInt() ?? 0,
+          relay: relays.contains(droneId),
+          drainWhy: c.live['draining'] == true ? '${c.live['drain_why']}' : null,
+        );
+    return [info(id, manifest(), me()), for (final p in peers.alive(t)) info(p.id, p.manifest, p.candidate())];
+  }
+
   /// Mission renames for a task role (Beacon `default` -> Finder, beacon hue).
   Map<String, Object?> _roleLook(String role) {
     if (role == 'standby' || role == 'commander' || role == 'relay') return const {};

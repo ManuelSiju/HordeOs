@@ -5,8 +5,16 @@ id: seek
 title: Seek
 subtitle: Find one person by face
 goal: Find one missing person across every camera
-keywords: [face, missing, lost, child, photo, seek]
+keywords: [face, missing, lost, child, kid, daughter, son, mother, father, grandmother, grandfather, photo, picture, seek, reunite, crowd]
 priority: 3
+
+# Goal chat feasibility (goal_planner.dart). The photo is asked for at Start.
+requires:
+  min_devices: 2
+  needs:
+    - {role: brain, tool: face.embed, label: "a phone lending compute to make the face code", hardware: "the face model"}
+    - {role: eyes, tool: face.match, label: "a phone lending its camera to search faces", hardware: camera, many: true}
+  outside_contact: false
 expires_after_min: 120           # fixed: embeddings are wiped when the mission expires
 privacy: >-                      # shown in the Mission launcher under the inputs
   The photo becomes a face code on the Brain and is then deleted. Only the code

@@ -66,6 +66,10 @@ class Storage {
   /// Filming profile from `make demo-reset` (D20): no voluntary leader moves, and
   /// (on one phone) the leader pinned here. Kept across restarts so kill tests
   /// come back the same; dropped when the phone leaves the horde.
+  /// Goal chat: let the optional on-device model read goals (off by default).
+  bool get llmIntent => _prefs.getBool('llm_intent') ?? false;
+  set llmIntent(bool v) => _prefs.setBool('llm_intent', v);
+
   bool get demoProfile => _prefs.getBool('demo_profile') ?? false;
   set demoProfile(bool v) => _prefs.setBool('demo_profile', v);
   bool get pinLeader => _prefs.getBool('pin_leader') ?? false;
