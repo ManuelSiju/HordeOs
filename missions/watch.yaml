@@ -1,24 +1,38 @@
-# Watch: unattended guard (stretch, after M3 phone features).
-# Old phones left in place + optional ESP32 water sensor / siren.
+# Watch: unattended guard (stretch, experimental).
+# Old phones (or a Pi camera) left in place watch for movement; an ESP32 lite drone
+# reports a water level and sounds a siren when someone presses "Sound siren".
 id: watch
 title: Watch
 subtitle: Guard a perimeter
-goal: Watch a fence line and raise the alarm
-keywords: [fence, guard, animal, elephant, night, perimeter, watch, water]
+goal: Watch a fence line or a water level and raise the alarm
+keywords: [fence, guard, animal, elephant, night, perimeter, watch, water, flood, level]
 priority: 4
-hidden: true            # not tested end to end (needs the ESP32 sensor): kept off the launcher, README roadmap
+# Experimental: tested end to end with phones + the Python stand-in for the ESP32
+# sensor (drone_py --water sim); the real ESP32 is a hardware check. Kept off the
+# launcher and the goal bar until that passes (set hidden: false then).
+hidden: true
+
+requires:
+  min_devices: 2
+  needs:
+    - {role: eyes, tool: camera.stream, label: "a phone or Pi camera lending its camera", hardware: camera}
+    - {role: brain, tool: vision.detect, label: "a phone lending compute for detection", hardware: "the detection model"}
+  extras:
+    - {id: water, role: sentinel, tool: water.level, label: "an ESP32 water sensor (lite drone)"}
+  outside_contact: false
 
 inputs:
   - {key: min_confidence, type: number, label: "Alert threshold (%)", default: 60, min: 30, max: 95}
 
 roles:
-  sentinel: {tools: [camera.stream, vision.detect, water.level, siren], live_surface: camera_boxes}
+  eyes:     {tools: [camera.stream], live_surface: camera_boxes}
   brain:    {tools: [vision.detect], live_surface: none}
-  gateway:  {tools: [msg.relay, uplink.http], live_surface: outbox}
+  sentinel: {tools: [water.level], live_surface: none, optional: true}   # ESP32: water level + siren
 
 rules:
   - {on: vision.detect, match: {label: [person, elephant]}, min_confidence: $min_confidence, label: "Movement at the fence"}
-  - {on: water.level, min_value: 70, label: "Water rising", priority: high}
+  # The sensor reports its level as a 0-100 "confidence" so the same rule engine applies.
+  - {on: water.level, match: {label: water}, min_confidence: 70, label: "Water rising", priority: high, evidence_image: false}
 
 finding:
   label: "Movement at the fence"

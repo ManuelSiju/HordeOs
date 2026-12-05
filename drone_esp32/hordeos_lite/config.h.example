@@ -1,0 +1,15 @@
+// Copy to config.h (gitignored) and fill in. Never commit config.h: it holds the
+// Wi-Fi password and the horde's mesh key.
+#pragma once
+
+#define WIFI_SSID "horde-wifi"
+#define WIFI_PASS "password"
+// 64 hex characters: the horde key. `make esp32-config` writes this file from a
+// join string so you never copy the key by hand.
+#define MESH_KEY_HEX "0000000000000000000000000000000000000000000000000000000000000000"
+#define DRONE_NAME "Water sensor"
+
+#define WATER_PIN 34   // analog input (ADC1) from the water sensor
+#define WATER_DRY 200  // raw reading when dry
+#define WATER_WET 2600 // raw reading fully wet
+#define SIREN_PIN 26   // drives the siren / buzzer (through a transistor)

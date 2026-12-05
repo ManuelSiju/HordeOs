@@ -370,4 +370,32 @@ void main() {
       expect(drone('a', tools: cam, consent: lend).whyNot('camera.stream'), isNull);
     });
   });
+
+  test('Watch: an ESP32-like drone gets the water.level task; >= 70 % raises "Water rising" (item 17)', () {
+    final watch = lib['watch']!;
+    expect(watch.hidden, isTrue); // experimental until the real ESP32 passes
+    final table = TaskTable();
+    final a73 = drone('a73', tools: {'vision.detect'}, consent: {'compute': true}, brain: 900);
+    final j7 = drone('j7max', tools: {'camera.stream'}, consent: {'camera': true});
+    final esp = drone('esp32', tools: {'water.level', 'siren'}); // lends nothing personal
+    Scheduler.step(mission: watch, table: table, drones: [a73, j7, esp], now: 0);
+    String? who(String role) => table.all.where((t) => t.role == role && t.active).firstOrNull?.assigned;
+    expect(who('brain'), 'a73');
+    expect(who('eyes'), 'j7max');
+    expect(who('sentinel'), 'esp32');
+    final book = FindingBook();
+    Map<String, Object?> level(int pct) => {
+          'dets': [
+            ['water', pct, 0, 0, 0, 0],
+          ],
+          'camera': 'esp32',
+        };
+    expect(book.apply(mission: watch, inputs: const {}, tool: 'water.level', result: level(40), brain: 'esp32', now: 1, clock: 'x'), isNull);
+    final hit = book.apply(mission: watch, inputs: const {}, tool: 'water.level', result: level(75), brain: 'esp32', now: 2, clock: 'x')!;
+    expect(hit.$1.label, 'Water rising');
+    expect(hit.$1.high, isTrue);
+    expect(hit.$1.confidence, 75);
+    expect(watch.actions.map((a) => a.id), ['siren', 'dismiss']);
+  });
 }
+

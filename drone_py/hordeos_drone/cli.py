@@ -50,6 +50,14 @@ def parse_args(argv):
     p.add_argument("--leader", action="store_true",
                    help="let this (single) drone lead. Off by default: the Python drone runs no "
                         "missions, so phones lead; --virtual clusters are always eligible")
+    p.add_argument("--camera", metavar="DEVICE", default="",
+                   help="offer camera.stream: 'pi' (Pi camera, picamera2) or an OpenCV device "
+                        "('0' = first webcam). Frames go straight to the Brain phone.")
+    p.add_argument("--water", metavar="SOURCE", default="",
+                   help="offer water.level like the ESP32 sensor: 'sim' (ramps to 100 %% in 60 s) "
+                        "or a file holding a number 0-100 (Watch mission tests)")
+    p.add_argument("--lend", metavar="LIST", default="",
+                   help="consent to lend, comma separated (camera,compute,...). Everything else stays OFF")
     return p.parse_args(argv)
 
 
@@ -76,11 +84,25 @@ async def run_single(args, key, seeds):
     profile = SystemProfile(args.name)
     # Phones lead: a Python leader could not schedule missions or rotate keys.
     profile.leader_eligible = args.leader or args.create
+    tools = {}
+    if args.camera:
+        from .camera import make_camera_tool
+        tools["camera.stream"] = make_camera_tool(args.camera)
+        profile.tools.append("camera.stream")
+        profile.hw["camera"] = True
+    if args.water:
+        from .water import make_water_tool
+        tools["water.level"] = make_water_tool(args.water)
+        profile.tools += ["water.level", "siren"]
+    for c in filter(None, (x.strip() for x in args.lend.split(","))):
+        if c not in profile.consent:
+            sys.exit(f"--lend: unknown capability {c!r} (one of {', '.join(profile.consent)})")
+        profile.consent[c] = True
     hub = UdpHub(use_udp=not args.no_udp)
     await hub.start()
     drone = Drone(key=key, drone_id=drone_id, profile=profile, hub=hub, port=args.port, boot_count=boot,
                   seeds=seeds, dashboard_path=args.dashboard, on_event=printer(profile.name, args.quiet),
-                  on_new_id=lambda new: save_identity_id(args.home, new))
+                  on_new_id=lambda new: save_identity_id(args.home, new), tools=tools)
     await drone.start()
     print(f"Dashboard: http://{(local_ipv4() or ['127.0.0.1'])[0]}:{args.port}/", flush=True)
     try:

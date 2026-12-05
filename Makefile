@@ -27,7 +27,7 @@ FACE_MODEL := $(APP_DIR)/assets/models/mobilefacenet.tflite
 FACE_MODEL_URL := https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/mobile_facenet/releases/v0.68.0/mobile_facenet-tflite-float.zip
 
 .PHONY: help doctor models webapp build build-store install grant prep onboard launch stop logs wifi-adb ips dashboard \
-        mirror record failover-test torture seek-calibrate sweep-calibrate web-check demo-reset soak keystore release virtual test clean _pkg
+        mirror record devices deploy esp32-config esp32-test failover-test torture seek-calibrate sweep-calibrate web-check demo-reset soak keystore release virtual test clean _pkg
 
 help: ## List every command (default)
 	@echo "HordeOS make targets  (package: $(or $(PKG),NOT FOUND))"
@@ -68,6 +68,18 @@ keystore: ## One time: release signing key outside the repo + gitignored android
 
 release: build ## Signed per-ABI release APKs -> release/ with SHA256SUMS + SIZES.md (refuses debug-signed APKs)
 	@python3 tools/release.py pack
+
+devices: ## Find every drone: Android phones (adb), ESP32 boards (USB serial), Raspberry Pi (ssh, PI=<host>)
+	@python3 tools/devices.py devices $(if $(PI),--pi "$(PI)")
+
+deploy: _pkg ## Deploy to each found device: APK to phones, flash the ESP32, Python drone + service to the Pi (ONLY=android,esp32,pi; JOIN= for the Pi)
+	@python3 tools/devices.py deploy $(if $(PI),--pi "$(PI)") $(if $(ONLY),--only "$(ONLY)")
+
+esp32-config: ## Write the ESP32's gitignored config.h: JOIN='<join string>' SSID=<wifi> PASS=<password> [NAME=...]
+	@python3 tools/devices.py esp32-config --ssid "$(SSID)" $(if $(NAME),--name "$(NAME)")
+
+esp32-test: ## Check the ESP32 lite drone's protocol code against the shared vectors (host g++)
+	@python3 tests/esp32/run_host_test.py
 
 install: _pkg ## Install the APK matching each phone's ABI
 	@$(DEVMESH) install

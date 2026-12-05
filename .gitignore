@@ -38,3 +38,4 @@ release/
 # make record output
 recordings/
 drone_app/android/app/src/main/assets/webapp/
+drone_esp32/hordeos_lite/config.h

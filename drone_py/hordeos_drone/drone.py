@@ -27,6 +27,7 @@ from .events import EventLog
 from .peers import PeerTable
 from .replay import ReplayGuard
 from .session import Session
+from .tasks import TaskRunner
 
 
 def mono() -> float:
@@ -36,7 +37,7 @@ def mono() -> float:
 class Drone:
     def __init__(self, *, key: bytes, drone_id: str, profile, hub, port: int, boot_count: int = 0,
                  seeds: list[str] = (), dashboard_path=None, host: str = "0.0.0.0", on_event=None,
-                 on_new_id=None):
+                 on_new_id=None, tools: dict | None = None):
         self.key = key
         self.mesh = mesh_id(key)
         self.id = drone_id
@@ -81,6 +82,10 @@ class Drone:
         self._tasks: list[asyncio.Task] = []
         self._runner: web.AppRunner | None = None
         self._http: aiohttp.ClientSession | None = None
+        # Follower task runner (tasks.py): only when this drone offers tools (Pi camera...).
+        self.task_runner = TaskRunner(self, tools) if tools else None
+        self._direct: dict[str, tuple[dict, float]] = {}
+        self._sirens: set[str] = set()  # Finding ids the siren already sounded for  # task.assign seen before the next state
 
     # ------------------------------------------------------------------ basics
     @property
@@ -144,6 +149,8 @@ class Drone:
         # leader was still alive (failover then waited the full 3 s timeout).
         for task in self._tasks:
             task.cancel()
+        if self.task_runner is not None:
+            self.task_runner.stop_all()  # camera off before the goodbye
         if graceful and was_running:
             self.hub.send(self, self.seal("leave", {"reason": "user left"}))
             if self.link:
@@ -270,6 +277,11 @@ class Drone:
             self._on_election(env, session.ip)
         elif t == "leave":
             self._on_leave(env, session.ip)
+        elif t == "task.assign" and env["from"] == self.leader and self.task_runner is not None:
+            body = env["body"]
+            if isinstance(body, dict) and body.get("id"):
+                self._direct[body["id"]] = (body, mono())
+                self._reconcile()
 
     def _update_peer(self, env: dict, ip: str, manifest: dict | None, port=None, uptime=None) -> None:
         now = mono()
@@ -563,6 +575,7 @@ class Drone:
         now = mono()
         self.leader_heard = now
         self.state_cache = body
+        self._reconcile()
         # Learn about drones the leader can hear but we can't (e.g. broadcast blocked).
         for row in body.get("drones", []):
             if not isinstance(row, dict) or row.get("id") in (self.id, env["from"]):
@@ -577,6 +590,42 @@ class Drone:
                 self.log("peer", f"Learned of {peer.name} from the leader")
             if row.get("status") == "alive":
                 peer.heard_via_leader = now
+
+    # ------------------------------------------------------------------ tasks (item 17)
+    @property
+    def http(self) -> aiohttp.ClientSession:
+        return self._http
+
+    def to_leader(self, msg_type: str, body: dict) -> None:
+        if self.link is not None and not self.link.ws.closed:
+            self.link.send(self.seal(msg_type, body))
+
+    def task_holder(self, task_id: str) -> str:
+        for t in (self.state_cache or {}).get("tasks", []):
+            if isinstance(t, dict) and t.get("id") == task_id and t.get("status") in ("assigned", "running"):
+                return t.get("assigned", "")
+        return ""
+
+    def _reconcile(self) -> None:
+        """Run exactly the tasks the leader gives us (state table + fresh task.assign)."""
+        if self.task_runner is None:
+            return
+        st = self.state_cache or {}
+        rows = [t for t in st.get("tasks", []) if isinstance(t, dict)] if st.get("mission") else []
+        known = {t.get("id") for t in rows}
+        now = mono()
+        for tid, (t, at) in list(self._direct.items()):
+            if tid in known or now - at > 3:
+                del self._direct[tid]
+            else:
+                rows.append(t)
+        self.task_runner.reconcile(self.task_runner.mine(rows, self.profile.consent))
+        # Siren (Watch): someone pressed "Sound siren" on a Finding -> sound once per Finding.
+        if "siren" in self.profile.tools:
+            for f in st.get("findings", []):
+                if isinstance(f, dict) and f.get("status") == "siren" and f.get("id") not in self._sirens:
+                    self._sirens.add(f.get("id"))
+                    self.log("task", f"SIREN on for 10 s: {f.get('label', '')} ({f.get('id')})", "alert")
 
     def _on_welcome(self, env: dict) -> None:
         if env["body"].get("ok") is not True:
@@ -607,7 +656,10 @@ class Drone:
                 await self._connect(target)
             if self.link is not None:
                 me = self.me()
-                self.link.send(self.seal("heartbeat", {"live": me.live, "uptime_s": me.uptime_s}))
+                hb = {"live": me.live, "uptime_s": me.uptime_s}
+                if self.task_runner is not None:
+                    hb["tasks"] = self.task_runner.running_list()  # the leader renews these leases
+                self.link.send(self.seal("heartbeat", hb))
             await asyncio.sleep(1)
 
     async def _connect(self, target) -> None:
