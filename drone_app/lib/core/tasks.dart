@@ -1,4 +1,4 @@
-// Task table (CLAUDE.md section 7). The leader owns it; followers see a copy in
+// Task table (DEVELOPMENT_NOTES.md section 7). The leader owns it; followers see a copy in
 // every `state` message, so a new leader resumes from the last broadcast.
 //
 // Leases: each assigned task has a leader-local deadline (monotonic clock, never

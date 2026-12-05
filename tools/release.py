@@ -32,7 +32,7 @@ KEYSTORE = KEY_DIR / "hordeos-release.jks"
 OUT = ROOT / "release"
 ALIAS = "hordeos"
 
-# Which phone takes which file (CLAUDE.md section 3). ABIs: `make doctor` shows each phone's.
+# Which phone takes which file (DEVELOPMENT_NOTES.md section 3). ABIs: `make doctor` shows each phone's.
 ABI_NOTE = {
     "arm64-v8a": "64-bit Android phones: Oppo A11k (installed and run), Galaxy A73",
     "armeabi-v7a": "32-bit Android phones: old phones that run a 32-bit system "

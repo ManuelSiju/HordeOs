@@ -7,7 +7,7 @@ outbox, the SOS and Finder surfaces and plain-language overlay copy. This file i
 prototype and this file differ, this file wins, and every difference is listed under
 "Deviations from the prototype" with its reason.
 
-Structure (screens, overlays, missions as data) is in CLAUDE.md section 9.
+Structure (screens, overlays, missions as data) is in DEVELOPMENT_NOTES.md section 9.
 
 ## Stack
 
@@ -160,7 +160,7 @@ no emoji. Code: `HordeMark` widget; launcher icon in M4.
 
 | Prototype | HordeOS | Why |
 |---|---|---|
-| Example numbers ("3.2 s" failover, "4.8 fps", "180 ms/frame", "-58 dBm") | Only measured numbers (failover ≈ 2.5–3.2 s on our phones); unknown = "—" | CLAUDE.md: never claim what we haven't measured |
+| Example numbers ("3.2 s" failover, "4.8 fps", "180 ms/frame", "-58 dBm") | Only measured numbers (failover ≈ 2.5–3.2 s on our phones); unknown = "—" | DEVELOPMENT_NOTES.md: never claim what we haven't measured |
 | "Person found near the river bank", "north fence" | Place = drone / zone names only | No event or place names in the UI |
 | Join QR in the dashboard empty state | Dashboard says "Open Invite on a horde phone to get the join code" | The dashboard feed is unauthenticated; a QR there hands the mesh key to anyone who opens the URL |
 | Short invite code "HX7K-2931" | QR + full join string; short text = horde name only | A short code cannot carry a 256-bit key |
@@ -168,7 +168,7 @@ no emoji. Code: `HordeMark` widget; launcher icon in M4.
 | "Walk closer (simulate)", demo-moment buttons | Not in the app | Prototype controls only; every feature shown must actually run |
 | Google Fonts (Inter, JetBrains Mono) | Geist / Geist Mono bundled in the app; system fonts in the dashboard | Zero internet at runtime |
 | Tailwind compiled into the page | Hand-written CSS with the same tokens | Dashboard rule: small vanilla file, readable without a toolchain |
-| Consent sheet: 6 toggles | 8 toggles (adds Bluetooth, SMS) | Protocol consent keys (CLAUDE.md section 5) |
+| Consent sheet: 6 toggles | 8 toggles (adds Bluetooth, SMS) | Protocol consent keys (DEVELOPMENT_NOTES.md section 5) |
 | Mission data in the prototype's missions.json | `missions/*.yaml` are the source of truth (aligned to v1.2: inputs, taglines, actions, keywords) | Missions are data |
 | Beacon launcher with no inputs | Two optional inputs (SMS number, HTTP endpoint) | The Gateway needs to know where to send; the mission works with both empty |
 | SOS button, Scan QR, goal bar, state banners for roles | Shown only once they work (QR + goal bar M2, SOS M3, low-battery banner with the role engine) | Never present a stub as a feature |

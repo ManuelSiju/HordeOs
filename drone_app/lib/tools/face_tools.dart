@@ -1,4 +1,4 @@
-// Seek mission tools (CLAUDE.md section 1, missions/seek.yaml).
+// Seek mission tools (DEVELOPMENT_NOTES.md section 1, missions/seek.yaml).
 //
 // face.embed (Brain): the enrolled photo (private, from task.assign) -> largest
 //   face -> 128-int face code -> the leader. The photo is dropped right after;

@@ -1,5 +1,5 @@
 # Sweep: find people. Main mission (M2).
-# Schema: CLAUDE.md section 9. The UI renders everything here generically;
+# Schema: DEVELOPMENT_NOTES.md section 9. The UI renders everything here generically;
 # no screen in the app knows this mission exists.
 id: sweep
 title: Sweep

@@ -6,7 +6,7 @@ Loops (all asyncio tasks):
   link    1 Hz  follower: keep a WebSocket to the leader, send heartbeats
   state   1 Hz  leader: broadcast the full mesh state to every connected drone
 
-Clocks: only time.monotonic() on this machine (no wall clock, see CLAUDE.md).
+Clocks: only time.monotonic() on this machine (no wall clock, see DEVELOPMENT_NOTES.md).
 """
 
 import asyncio
@@ -100,7 +100,7 @@ class Drone:
 
     def next_seq(self) -> int:
         self._n += 1
-        return self.boot_count * 2**32 + self._n   # multiplication, not <<, see CLAUDE.md D6
+        return self.boot_count * 2**32 + self._n   # multiplication, not <<, see DEVELOPMENT_NOTES.md D6
 
     def seal(self, msg_type: str, body: dict) -> bytes:
         return seal(self.key, self.mesh, self.id, self.next_seq(), msg_type, self.term, body)
@@ -633,7 +633,7 @@ class Drone:
 
     def _unicast_targets(self) -> list[str]:
         """IPs that also get every beacon by unicast, on top of the broadcast: the
-        join-string seeds plus every peer we have heard (CLAUDE.md D10). Some phones
+        join-string seeds plus every peer we have heard (DEVELOPMENT_NOTES.md D10). Some phones
         (Oppo/ColorOS) drop *incoming* broadcast even with a MulticastLock; unicast
         still reaches them. Duplicates are deduped on receive."""
         ips = {s.split(":")[0] for s in self.seeds}
@@ -718,7 +718,7 @@ class Drone:
                           for d in self.drone_views() if d["id"] != self.id]}
 
     def view(self) -> dict:
-        """Read-only snapshot for the dashboard /view feed (unsigned, see CLAUDE.md D8)."""
+        """Read-only snapshot for the dashboard /view feed (unsigned, see DEVELOPMENT_NOTES.md D8)."""
         drones = self.drone_views()
         online = sum(1 for d in drones if d["status"] == "alive")
         return {"me": self.id, "name": self.name, "mesh": self.mesh, "term": self.term, "leader": self.leader,

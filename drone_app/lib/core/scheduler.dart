@@ -2,7 +2,7 @@
 // every tick. Pure: reads the mission, the drones' manifests and the task table,
 // and changes only the table. Every decision carries a human-readable reason.
 //
-// Rules (CLAUDE.md sections 6-7):
+// Rules (DEVELOPMENT_NOTES.md sections 6-7):
 // - A role's first tool is its anchor: a drone qualifies for the role when its
 //   manifest offers that tool AND its owner lends the consent the tool needs.
 // - Singular roles (brain, gateway): one task, given to the best qualified drone

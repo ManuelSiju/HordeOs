@@ -1,6 +1,6 @@
 # Edge cases
 
-Every row must be tested **on phones only** (CLAUDE.md M3) and marked here.
+Every row must be tested **on phones only** (DEVELOPMENT_NOTES.md M3) and marked here.
 Status: ✅ pass · ❌ fail · ⏳ not tested yet · 🚧 not built yet.
 "How to test" is what to do on real phones; `make …` targets are in the root Makefile.
 

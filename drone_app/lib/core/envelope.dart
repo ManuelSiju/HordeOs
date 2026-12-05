@@ -66,7 +66,7 @@ Map<String, dynamic> openEnvelope(List<int> key, String mesh, String raw,
   }
   final match = _suffix.firstMatch(raw);
   if (match == null || raw.length < sigSuffixLen + 2) throw Drop('format', 'missing or malformed sig');
-  // Another horde on the same Wi-Fi is not an attack (CLAUDE.md D14): read the
+  // Another horde on the same Wi-Fi is not an attack (DEVELOPMENT_NOTES.md D14): read the
   // top-level mesh id before the HMAC so the caller can drop it silently.
   final other = wireMesh(raw);
   if (other != null && other != mesh) throw Drop('mesh', 'mesh=$other');

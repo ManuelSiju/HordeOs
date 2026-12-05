@@ -1,4 +1,4 @@
-// Bluetooth for the Beacon mission (CLAUDE.md section 7a): the SOS phone's
+// Bluetooth for the Beacon mission (DEVELOPMENT_NOTES.md section 7a): the SOS phone's
 // foreground service (SosService.kt) and the rescuers' scan + contact
 // (BleChannel.kt). Android only; on other platforms every call fails softly.
 

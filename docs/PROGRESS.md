@@ -1,6 +1,6 @@
 # HordeOS — final build progress
 
-This is the resume point for a new session. Read this file first. CLAUDE.md is the brief; it moves to docs/DEVELOPMENT_NOTES.md in item 23.
+This is the resume point for a new session. Read this file first. docs/DEVELOPMENT_NOTES.md is the brief (was CLAUDE.md; a local untracked CLAUDE.md imports it).
 
 Legend:
 - **done**: built and committed.
@@ -31,8 +31,8 @@ Legend:
 | 20 | Store kit | todo | |
 | 21 | Attribution off | done | ~/.claude/settings.json: includeCoAuthoredBy false, attribution empty |
 | 22 | History rewrite (no force push) | todo | |
-| 23 | Repo clean, CLAUDE.md → docs/DEVELOPMENT_NOTES.md | todo | |
-| 24 | LICENSE + THIRD_PARTY_NOTICES | todo | |
+| 23 | Repo clean, CLAUDE.md → docs/DEVELOPMENT_NOTES.md | done | brief moved, refs updated; no logs/scratch/local paths tracked; LAN IPs only in tests/docs examples; keystore, key.properties, mesh keys, config.h never in history (checked against real keys) |
+| 24 | LICENSE + THIRD_PARTY_NOTICES | done | MIT 2026 Manuel Siju; licences read from pub cache; MobileFaceNet Apache-2.0 (AI Hub page), EfficientDet Apache-2.0; models fetched at build time (never in git); Gemma/Qwen not bundled |
 | 25 | README for judges | todo | |
 | 26 | OWNER_GUIDE.md | todo | |
 

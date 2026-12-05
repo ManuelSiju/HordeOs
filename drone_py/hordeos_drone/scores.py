@@ -1,4 +1,4 @@
-"""Leader and Brain scores (CLAUDE.md section 6), in integer milli-units 0..1000.
+"""Leader and Brain scores (DEVELOPMENT_NOTES.md section 6), in integer milli-units 0..1000.
 
 All maths is integer so Python, Dart (incl. JavaScript) and C++ get identical
 results from the same inputs. Inputs come from a drone's manifest["live"]

@@ -47,7 +47,7 @@ def run(cmd, timeout=60, check=False):
     return p.returncode, out
 
 
-# Phones that must never be touched (CLAUDE.md section 3: the Galaxy M52 is a
+# Phones that must never be touched (DEVELOPMENT_NOTES.md section 3: the Galaxy M52 is a
 # personal phone). Matched as a prefix of ro.product.model.
 PERSONAL_MODELS = ("SM-M526",)
 
@@ -642,7 +642,7 @@ def cmd_torture(a):
         if not back and not problem:
             problem = f"{old_name} did not come back into one agreed horde within 45 s"
         elif back and back != nid and nid:
-            preempts += 1  # designed (CLAUDE.md section 6 rule 4): a clearly better phone takes back over after 10 s
+            preempts += 1  # designed (DEVELOPMENT_NOTES.md section 6 rule 4): a clearly better phone takes back over after 10 s
         if a.mission and new_tag and not problem:
             st = dev(next(t for t in base if (s := state(t)) and s["me"] == back), "status") or {"findings": []}
             seen = {}

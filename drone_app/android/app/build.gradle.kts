@@ -40,7 +40,7 @@ android {
         versionName = flutter.versionName
     }
 
-    // Two ways to ship (CLAUDE.md section 10):
+    // Two ways to ship (DEVELOPMENT_NOTES.md section 10):
     // - demo: sideloaded for the hackathon; the Gateway sends SOS SMS directly
     //   (SEND_SMS is declared only in src/demo/AndroidManifest.xml).
     // - store: Play Store; no SEND_SMS, the Gateway opens a pre-filled SMS.

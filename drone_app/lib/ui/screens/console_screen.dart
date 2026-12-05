@@ -1,4 +1,4 @@
-// Console (CLAUDE.md section 9 screen 3): the coordinator's view. One responsive
+// Console (DEVELOPMENT_NOTES.md section 9 screen 3): the coordinator's view. One responsive
 // screen. Phone width: command bar, goal bar, horde nodes, Findings feed.
 // Wide (>= 900 px): nodes + metrics left, Findings + events right (the full v1.2
 // dashboard layout comes later). Every number is measured; unknown = "—".

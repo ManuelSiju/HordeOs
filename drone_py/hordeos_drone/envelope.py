@@ -73,7 +73,7 @@ def open_envelope(key: bytes, mesh: str, raw: bytes, replay=None, current_term: 
     match = _SUFFIX_RE.search(raw)
     if match is None or len(raw) < SIG_SUFFIX_LEN + 2:
         raise Drop("format", "missing or malformed sig")
-    # Another horde on the same Wi-Fi is not an attack (CLAUDE.md D14): read the
+    # Another horde on the same Wi-Fi is not an attack (DEVELOPMENT_NOTES.md D14): read the
     # top-level mesh id before the HMAC so the caller can drop it silently.
     other = wire_mesh(raw)
     if other is not None and other != mesh:

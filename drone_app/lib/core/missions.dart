@@ -1,4 +1,4 @@
-// Missions are data (CLAUDE.md section 9). This file turns one missions/*.yaml
+// Missions are data (DEVELOPMENT_NOTES.md section 9). This file turns one missions/*.yaml
 // document into a Mission object the scheduler and the generic UI read.
 // Pure Dart (package:yaml works on Android, desktop and web).
 

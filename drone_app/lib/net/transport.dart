@@ -42,7 +42,7 @@ class ServerHandlers {
   /// goes through the leader).
   final void Function(WsConn conn) onData;
 
-  /// Read-only snapshot for /view and /api/view (CLAUDE.md D8).
+  /// Read-only snapshot for /view and /api/view (DEVELOPMENT_NOTES.md D8).
   final Map<String, Object?> Function() view;
 
   /// Small snapshot for GET /api/state: term, leader, peers, roles.

@@ -2,7 +2,7 @@
 
   GET /          dashboard (single HTML file)
   GET /ws        signed control channel (hello, heartbeat, state, ...)
-  GET /view      dashboard feed: unsigned, read-only JSON snapshot every second (CLAUDE.md D8)
+  GET /view      dashboard feed: unsigned, read-only JSON snapshot every second (DEVELOPMENT_NOTES.md D8)
   GET /api/view  the same snapshot once, for curl and tests
 """
 

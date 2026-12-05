@@ -1,4 +1,4 @@
-// sms.send (Beacon mission, Gateway role; CLAUDE.md section 7a).
+// sms.send (Beacon mission, Gateway role; DEVELOPMENT_NOTES.md section 7a).
 //
 // The Gateway is the horde's way out: a phone with a SIM whose owner lends `sms`
 // and set a number in the Consent sheet. It watches the SOS Findings the leader

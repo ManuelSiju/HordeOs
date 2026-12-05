@@ -26,7 +26,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Rescuer side of the Beacon mission (CLAUDE.md section 7a).
+ * Rescuer side of the Beacon mission (DEVELOPMENT_NOTES.md section 7a).
  *
  * Channel "hordeos/ble":
  * - startScan / stopScan: ONE continuous scan filtered on the SOS service UUID.

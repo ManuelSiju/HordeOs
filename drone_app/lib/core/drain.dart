@@ -14,7 +14,7 @@
 //   [throttleC]. Android's own thermal status "severe" or worse = throttling now.
 //
 // Times are seconds on the drone's monotonic clock (no wall clock). The values
-// go into `live` as ints (CLAUDE.md D2): tte_s (to empty), ttt_s (to throttle).
+// go into `live` as ints (DEVELOPMENT_NOTES.md D2): tte_s (to empty), ttt_s (to throttle).
 // A debug trigger [simulate] fakes a fast drain for filming; it is marked as
 // simulated wherever it shows up.
 

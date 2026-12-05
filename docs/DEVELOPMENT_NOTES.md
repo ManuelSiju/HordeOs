@@ -1,4 +1,4 @@
-# HordeOS — project brief for Claude Code
+# HordeOS — development notes (design brief and decisions)
 
 > *Many devices. One mind.*
 > Solo entry for SpectoV National Hackathon 2026, App Development track, challenge **SNH-AD-04 DeviceMesh: Phones That Cooperatively Become One Computer**.
@@ -227,7 +227,7 @@ StatusBar, RoleCard, LiveSurface, LendingPill, PhoneNode, FindingCard, EventRow,
 
 ```
 hordeos/
-  CLAUDE.md
+  DEVELOPMENT_NOTES.md
   README.md              problem, demo GIF, architecture diagram, quick start, metrics, roadmap, limits
   docs/                  protocol.md, architecture.md, security.md, edge-cases.md, DESIGN.md, privacy-policy.md
   drone_app/

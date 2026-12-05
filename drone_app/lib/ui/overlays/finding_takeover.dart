@@ -1,4 +1,4 @@
-// Finding takeover (CLAUDE.md section 9 overlay 3, full-screen form): a
+// Finding takeover (DEVELOPMENT_NOTES.md section 9 overlay 3, full-screen form): a
 // high-priority Finding fills the Commander's screen with the big snapshot and
 // the mission's action buttons. Pressing an action sends finding.action to the
 // leader (logged there) and closes the takeover.

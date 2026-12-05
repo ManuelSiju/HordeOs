@@ -1,4 +1,4 @@
-# Seek: find a face in a crowd (M3). Privacy rules: CLAUDE.md section 1.
+# Seek: find a face in a crowd (M3). Privacy rules: DEVELOPMENT_NOTES.md section 1.
 # The photo becomes an embedding on the Brain and is deleted; only the
 # embedding reaches Eyes phones; bystander faces are never stored, sent or logged.
 id: seek

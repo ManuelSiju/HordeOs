@@ -1,4 +1,4 @@
-"""Pure election rules (CLAUDE.md section 6). No I/O, no clocks: drone.py feeds them.
+"""Pure election rules (DEVELOPMENT_NOTES.md section 6). No I/O, no clocks: drone.py feeds them.
 
 Summary (details in docs/protocol.md "Election"):
 - Every drone computes the same expected winner from the same beacons:

@@ -114,7 +114,7 @@ app pre-filled and reports `opened`.
 ## Seek mission: private inputs (M3)
 
 `state` reaches every drone and the unsigned `/view` feed, so the Seek photo and face code never
-go there (CLAUDE.md D13).
+go there (DEVELOPMENT_NOTES.md D13).
 
 - **Launch.** The Commander's `mission` start carries the photo (base64 JPEG, ≤ 400 px, ≤ 48 000
   chars, so the envelope stays under 64 KB). The leader keeps every `type: photo` input in memory

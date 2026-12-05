@@ -7,7 +7,7 @@
 //   `task.assign` (body `secret`), and keeps it in [MissionSecrets.mine] only
 //   while it runs that task;
 // - the photo is dropped as soon as the Brain has turned it into a face code
-//   (CLAUDE.md section 1); everything is wiped when the mission stops or expires.
+//   (DEVELOPMENT_NOTES.md section 1); everything is wiped when the mission stops or expires.
 // Limit: a new leader after a failover has no photo or code. Tools that already
 // run keep theirs; new Eyes wait with a reason ("start Seek again").
 // Pure Dart (unit-tested in test/secrets_test.dart).
@@ -88,7 +88,7 @@ class MissionSecrets {
     final code = r['code'];
     if (isFaceCode(code)) {
       held['code'] = [for (final x in code as List) x as int];
-      held.remove('photo'); // the photo is not needed any more: delete it (CLAUDE.md section 1)
+      held.remove('photo'); // the photo is not needed any more: delete it (DEVELOPMENT_NOTES.md section 1)
       problem = '';
       final n = (r['faces'] as num?)?.toInt() ?? 1;
       return 'Face code ready (${n > 1 ? 'largest of $n faces' : '1 face'}); photo deleted';

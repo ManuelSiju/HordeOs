@@ -39,3 +39,6 @@ release/
 recordings/
 drone_app/android/app/src/main/assets/webapp/
 drone_esp32/hordeos_lite/config.h
+
+# Local Claude Code entry point (points at docs/DEVELOPMENT_NOTES.md)
+CLAUDE.md

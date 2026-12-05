@@ -1,4 +1,4 @@
-// Beacon mission, leader side (CLAUDE.md section 7a): fuse the rescuers' BLE
+// Beacon mission, leader side (DEVELOPMENT_NOTES.md section 7a): fuse the rescuers' BLE
 // readings into ONE Finding per SOS. Pure Dart, leader-local clock only.
 //
 // - Closest rescuer = highest smoothed RSSI heard in the last [staleS] seconds.
@@ -132,7 +132,7 @@ class SosFusion {
     return out;
   }
 
-  /// Finding fields (CLAUDE.md section 9 vocabulary) for one SOS, as display text.
+  /// Finding fields (DEVELOPMENT_NOTES.md section 9 vocabulary) for one SOS, as display text.
   Map<String, Object?> fields(SosTrack t, double now, String Function(String id) name) {
     final live = [
       for (final e in t.heard.entries)

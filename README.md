@@ -61,7 +61,7 @@ laptop drone), 5 force-stops of the leader alternating between the two phones, 2
 The first is shorter because the old leader's last heartbeat came up to 1 s before it was
 killed. Laptop virtual drones on localhost: 3.1–3.6 s, graceful leave < 1.5 s.
 Found on the way: the Oppo drops all incoming UDP broadcast (ColorOS) even with a
-MulticastLock, so beacons are also unicast to known peers (CLAUDE.md D10).
+MulticastLock, so beacons are also unicast to known peers (DEVELOPMENT_NOTES.md D10).
 
 ## Release APKs
 
@@ -154,7 +154,7 @@ and `tests/gen_election_vectors.py`.
 | `make soak MINUTES=20`, Sweep running | 0 crashes, 0 errors, memory flat (A73 ~182 MB, Oppo ~152 MB); one leader change, caused by someone picking up the Oppo (D16, by design) |
 | Virtual: `tools/leader_torture.py` (5 Python drones, 40 events) | 40/40 · kill median 2746 ms, leave 178 ms, handoff 255 ms |
 
-Fixed on the way (CLAUDE.md D16–D19): a rejoining phone made the better leader step down;
+Fixed on the way (DEVELOPMENT_NOTES.md D16–D19): a rejoining phone made the better leader step down;
 the fall check pulled phones lying on a charger out of the horde; Wi-Fi off/on killed the UDP
 socket for good; a phone that hears the leader but can't connect (the Oppo ignores broadcast
 ARP) silently stopped Sweep: it now says so on screen and gets no tasks; a reordered beacon

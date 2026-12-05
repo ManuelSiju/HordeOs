@@ -196,7 +196,7 @@ class Drone {
           if (_missionEnd != null) 'expires_in_s': max(0, (_missionEnd! - now()).round()),
         };
 
-  /// Drones on low battery (CLAUDE.md section 6): Relay = no tool work, they only
+  /// Drones on low battery (DEVELOPMENT_NOTES.md section 6): Relay = no tool work, they only
   /// keep the horde connected. Decided by the leader with hysteresis (in below
   /// [relayIn] %, out at [relayOut] % or when charging) and shared in `state`.
   final Set<String> relays = {};
@@ -216,7 +216,7 @@ class Drone {
 
   int nextSeq() {
     _n++;
-    return bootCount * 4294967296 + _n; // multiplication, not <<, see CLAUDE.md D6
+    return bootCount * 4294967296 + _n; // multiplication, not <<, see DEVELOPMENT_NOTES.md D6
   }
 
   String seal(String type, Map<String, Object?> body) =>
@@ -385,7 +385,7 @@ class Drone {
   final Set<String> retiredMeshes = {};
 
   /// Other hordes on the same Wi-Fi (mesh id -> last heard, monotonic s). Not an
-  /// attack: their messages are dropped silently, before any HMAC (CLAUDE.md D14).
+  /// attack: their messages are dropped silently, before any HMAC (DEVELOPMENT_NOTES.md D14).
   final Map<String, double> _otherHordes = {};
 
   /// How many other hordes were heard in the last 30 s.
@@ -1901,7 +1901,7 @@ class Drone {
   }
 
   /// IPs that also get every beacon by unicast, on top of the broadcast:
-  /// the join-string seeds plus every peer we have heard (CLAUDE.md D10).
+  /// the join-string seeds plus every peer we have heard (DEVELOPMENT_NOTES.md D10).
   /// Some phones (Oppo/ColorOS) drop *incoming* broadcast even with a
   /// MulticastLock; unicast still reaches them, so a drone that hears such a
   /// phone's broadcast answers it directly. Duplicates are deduped on receive.
@@ -2014,7 +2014,7 @@ class Drone {
   }
 
   // -------------------------------------------------------------- dashboard
-  /// Read-only snapshot for the dashboard /view feed (unsigned, CLAUDE.md D8).
+  /// Read-only snapshot for the dashboard /view feed (unsigned, DEVELOPMENT_NOTES.md D8).
   Map<String, Object?> view() {
     final drones = droneViews();
     final online = drones.where((d) => d['status'] == 'alive').length;
@@ -2126,7 +2126,7 @@ class Drone {
       };
 }
 
-const int maxFrameBytes = 200 * 1024; // CLAUDE.md section 5: frame <= 200 KB, never queued
+const int maxFrameBytes = 200 * 1024; // DEVELOPMENT_NOTES.md section 5: frame <= 200 KB, never queued
 const int frameHeaderBytes = 16; // task id hash (8) + frame number (4) + reserved (4)
 
 /// Eyes -> Brain frame link (remote WebSocket or in-process).

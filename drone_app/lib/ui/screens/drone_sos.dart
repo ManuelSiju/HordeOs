@@ -1,4 +1,4 @@
-// Drone screen for a phone in SOS (role Beacon, CLAUDE.md section 7a). Same
+// Drone screen for a phone in SOS (role Beacon, DEVELOPMENT_NOTES.md section 7a). Same
 // building blocks as every Drone screen (RoleCard + LiveSurface `sos`), no horde:
 // the phone is a BLE beacon run by a foreground service, so this screen can be
 // closed and reopened without stopping the SOS.

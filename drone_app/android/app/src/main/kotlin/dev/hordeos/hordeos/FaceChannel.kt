@@ -37,7 +37,7 @@ import kotlin.math.hypot
  *   context), for a possible match only -> {jpeg, box: face box in permille of the crop}.
  * - forget: drop the last frame.
  *
- * Privacy (CLAUDE.md section 1): only the newest frame is kept, in memory, until the
+ * Privacy (DEVELOPMENT_NOTES.md section 1): only the newest frame is kept, in memory, until the
  * next call; crops go to Dart for embedding and are dropped there. Nothing is
  * written to disk or logged.
  *

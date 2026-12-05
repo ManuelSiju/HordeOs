@@ -1,4 +1,4 @@
-// Join screen (CLAUDE.md section 9): device check, name, join with a code, create.
+// Join screen (DEVELOPMENT_NOTES.md section 9): device check, name, join with a code, create.
 // Layout follows the UI/UX prototype v1.1 (docs/DESIGN.md). The SOS button (Beacon
 // mission) needs no horde: the phone becomes a BLE beacon (Android only).
 
