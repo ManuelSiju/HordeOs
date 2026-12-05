@@ -71,7 +71,7 @@ def vo(n):
 
 
 def slide(n):
-    return CARDS / f"slide-{n:02d}.png"
+    return CARDS / (f"slide-{n:02d}.png" if isinstance(n, int) else f"slide-{n}.png")
 
 
 LAPTOP_CAP = "Person shown on a laptop screen for this demo"
@@ -115,7 +115,8 @@ SEGMENTS = [
          vo=[("20", 0.4)]),
     dict(id="B21", parts=[dict(slide=13, dur=20.3)], vo=[("21", 0.4)]),
     dict(id="B22", parts=[dict(slide=8, dur=14.4)], vo=[("22", 0.4)]),
-    dict(id="B23", parts=[dict(slide=18, dur=8.0)], vo=[("23", 0.4)]),
+    # slide 18 without its GitHub / demo-link placeholder lines (cards/slide-18-clean.png)
+    dict(id="B23", parts=[dict(slide="18-clean", dur=8.0)], vo=[("23", 0.4)]),
 ]
 
 
