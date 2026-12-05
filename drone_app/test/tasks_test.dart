@@ -294,6 +294,27 @@ void main() {
       expect(book.snaps[f.id], 'AAA');
     });
 
+    test('Ears events become Findings by kind (Sweep + Beacon); weak or unknown sounds do not', () {
+      Map<String, Object?> ear(String kind, int conf) => {
+            'dets': [
+              [kind, conf, 0, 0, 0, 0],
+            ],
+            'camera': 'j7prime',
+          };
+      for (final m in [sweep, lib['beacon']!]) {
+        final book = FindingBook();
+        (Finding, bool)? hear(String kind, int conf, double now) =>
+            book.apply(mission: m, inputs: const {}, tool: 'mic.keywords', result: ear(kind, conf), brain: 'a73', now: now, clock: 'x');
+        expect(hear('knock', 50, 0), isNull, reason: 'below 65 %');
+        expect(hear('cough', 99, 0), isNull, reason: 'not a rule');
+        expect(hear('knock', 80, 1)!.$1.label, 'Knocking heard');
+        expect(hear('knock', 80, 1)!.$1.source, 'j7prime');
+        expect(hear('whistle', 70, 2)!.$1.label, 'Whistle heard');
+        expect(hear('help', 65, 3)!.$1.label, 'Call for help heard');
+        expect(book.items.every((f) => f.high), isTrue);
+      }
+    });
+
     test('same camera within 30 s updates the Finding; later or other camera makes a new one', () {
       final book = FindingBook();
       Finding add(int conf, double now, {String cam = 'oppo'}) => book

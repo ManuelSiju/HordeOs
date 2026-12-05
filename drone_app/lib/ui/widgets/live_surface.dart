@@ -3,8 +3,8 @@
 // Built: camera_boxes (Eyes), signal_finder (Beacon rescuer), outbox (Gateway),
 // face_boxes (Seek Eyes: same preview, boxes from this phone's own face check),
 // `none` (idle / Relay "saving power" / waiting for a task). `sos` is the SOS
-// phone's own screen (drone_sos.dart, no horde). sound_level falls back to
-// `none` (Ears not built).
+// phone's own screen (drone_sos.dart, no horde). sound_level (Ears): live level
+// meter + the last sounds recognised on this phone (sound_level.dart).
 
 import 'package:flutter/material.dart';
 
@@ -12,6 +12,7 @@ import '../theme.dart';
 import 'camera_surface.dart';
 import '../../tools/sms_view.dart';
 import 'signal_finder.dart';
+import 'sound_level.dart';
 
 export '../../tools/sms_view.dart' show OutboxRow;
 
@@ -46,6 +47,7 @@ class LiveSurface extends StatelessWidget {
       child = switch (kind) {
         'camera_boxes' || 'face_boxes' => CameraBoxesSurface(missionTitle: missionTitle ?? ''),
         'signal_finder' => const SignalFinderSurface(),
+        'sound_level' => const SoundLevelSurface(),
         'outbox' => ValueListenableBuilder<List<OutboxRow>>(
             valueListenable: SmsView.outbox,
             builder: (context, rows, _) => _Outbox(rows: rows),

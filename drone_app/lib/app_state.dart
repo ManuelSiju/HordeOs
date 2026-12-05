@@ -249,6 +249,9 @@ class AppState extends ChangeNotifier {
           'outside': intent.outsideContact, 'ms': sw.elapsedMilliseconds, 'llm': llmStatus,
           'missing': p.missing, 'steps': [for (final s in p.steps) '${s.role}: ${s.devices.join(', ')}'],
         };
+      case 'radar':
+        // Radar check: smoothed Bluetooth signal (dBm) per member this phone hears.
+        return {'ok': true, 'rssi': {for (final e in Presence.instance.rssi.entries) d.display(e.key): e.value}};
       case 'invite':
         // tools/web_check.py: open the web Console in a laptop browser the way the
         // iPhone does (invite link). Localhost + demo build only, like every hook.

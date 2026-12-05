@@ -7,6 +7,7 @@ import '../core/drone.dart';
 import 'ble_scan_tool.dart';
 import 'camera_tool.dart';
 import 'detector.dart';
+import 'ears_tool.dart';
 import 'face_embedder.dart';
 import 'face_tools.dart';
 import '../platform/sms.dart';
@@ -19,6 +20,8 @@ FaceEmbedder? _faces;
 Future<void> registerTools(Drone drone) async {
   if (!Platform.isAndroid) return;
   drone.runner.tools['camera.stream'] = (ctx) => CameraStreamTool.start(ctx, drone);
+  // Ears: every phone has a mic (needs consent `mic`); detection stays on the phone.
+  drone.runner.tools['mic.keywords'] = (ctx) => EarsTool.start(ctx, drone);
   // Beacon rescuer: every Android phone with Bluetooth LE can scan (needs consent `bluetooth`).
   drone.runner.tools['ble.scan'] = (ctx) => BleScanTool.start(ctx, drone);
   // Beacon Gateway: only phones with a mobile radio offer SMS (needs consent `sms` + a number).

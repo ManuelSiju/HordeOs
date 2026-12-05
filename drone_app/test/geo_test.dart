@@ -45,9 +45,9 @@ void main() {
     expect(fx(10, 76, acc: 12).good, isTrue);
     expect(fx(10, 76, acc: 45).good, isFalse); // > 30 m: indoor
     expect(fx(10, 76, age: 600).good, isFalse); // stale
-    expect(rssiBand(-55), 'near');
-    expect(rssiBand(-70), 'medium');
-    expect(rssiBand(-88), 'far');
+    expect(rssiBand(-55), 'very close');
+    expect(rssiBand(-73), 'nearby'); // measured ~1 m, TX medium
+    expect(rssiBand(-88), 'farther away');
     expect(Fix.fromLive({'lat_e7': 100000000, 'lon_e7': 760000000, 'acc_m': 8, 'age_s': 2})!.good, isTrue);
     expect(Fix.fromLive({'lat_e7': 1.5}), isNull);
     expect(formatDistance(12.4), '12 m');

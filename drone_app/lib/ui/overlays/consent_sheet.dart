@@ -16,7 +16,7 @@ const consentRows = [
   (
     'mic',
     'Microphone',
-    'Listens for words like "help"; audio never leaves the phone',
+    'Listens for "help", whistles and knocking; audio never leaves the phone',
   ),
   ('compute', 'Processing', 'Runs AI work for other phones'),
   ('location', 'Location', 'Shows this phone on the horde radar and adds its location to findings'),

@@ -46,7 +46,11 @@ class TaskRunner {
   Future<void> reconcile(List<Task> mine) async {
     final wanted = {for (final t in mine) t.id: t};
     for (final id in running.keys.toList()) {
-      final (task, inst) = running[id]!;
+      // Two reconciles can overlap (each awaits stop()): the other may have
+      // removed this one already (crashed with a null check before).
+      final entry = running[id];
+      if (entry == null) continue;
+      final (task, inst) = entry;
       final w = wanted[id];
       if (w == null || w.attempt != task.attempt) {
         running.remove(id);

@@ -24,3 +24,16 @@ Verified on the Oppo A11k (Android 9) as the host: the LocalOnlyHotspot opened (
 4. iPhone: in the Camera app, scan the Wi-Fi QR and tap Join. Then scan the horde QR, which opens the Console in Safari.
 5. If any step fails, use the documented fallback: the laptop hotspot (`make demo-reset`, unchanged). Write down which phone failed and the message it showed.
 - Known limit: when the host app restarts, it opens a new hotspot with a new name and password, so members need the new invite.
+
+### Ears (item 11)
+Measured on the Oppo A11k, with the laptop speaker about 50 cm away:
+- Whistle (2.2 kHz tone): detected at 96–99 %, 35–50 dB above the background.
+- Knocks (5 taps, 400 ms apart): detected at 85 % ("3 knocks in 800 ms").
+- Spoken "help" (laptop text-to-speech) no longer counts as a whistle (fixed: a whistle must hold half of all energy in one tone).
+- "help": the Oppo's recogniser has no offline language pack (error 13), so Ears says "whistle and knock only".
+
+Check on the A73 and J7 Prime:
+1. Sweep with the phone lending Mic. On its Drone screen the Ears view should say "Listening…".
+2. Say "help, help me" loudly from 1–2 m. Expected: a "Call for help heard" Finding. If the status says "needs an offline language pack", install the offline English pack under Settings → Google → Voice → Offline speech recognition, then try again.
+3. Knock 4 times on a table or door, and whistle once. Expected: "Knocking heard" and "Whistle heard" Findings, each naming the phone as the source.
+4. Keep the room quiet for 2 minutes. Expected: no Findings. If one appears, write down which kind it was.

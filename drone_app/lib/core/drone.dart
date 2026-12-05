@@ -622,6 +622,8 @@ class Drone {
     _stateStep(); // every screen toasts it now, not at the next tick
   }
 
+  double? _drainClearSince; // when the drain/heat cause first looked gone
+
   /// This drone, every beacon (1 s): update the prediction; start or end the handoff.
   void _drainStep(double t) {
     final live = profile.live;
@@ -653,11 +655,25 @@ class Drone {
         _updateRelays(t); // moves my own tasks first; I step down once they run elsewhere (_tick)
         _schedule(t);
       }
-    } else if (draining && (charging || soonest == null || soonest > handoffBeforeS * 3)) {
-      live
-        ..remove('draining')
-        ..remove('drain_why');
-      log('role', '$name no longer predicted to fail (${charging ? 'charging' : 'prediction cleared'}): can take work again');
+    } else if (draining) {
+      // Charging fixes an empty battery, not heat (it adds heat): an overheat
+      // handoff ends only when the temperature trend clears. Either way the cause
+      // must stay gone for 30 s, or a phone near the line flips every second
+      // (seen: Oppo at 42 °C on a charger restarted its tasks every 2 s).
+      final heat = '${live['drain_why']}'.contains('overheat');
+      final cleared = heat
+          ? (ttt == null || ttt > handoffBeforeS * 3)
+          : (charging || soonest == null || soonest > handoffBeforeS * 3);
+      if (!cleared) {
+        _drainClearSince = null;
+      } else if ((_drainClearSince ??= t) <= t - 30) {
+        _drainClearSince = null;
+        live
+          ..remove('draining')
+          ..remove('drain_why');
+        log('role', '$name no longer predicted to ${heat ? 'overheat' : 'run out'}'
+            ' (${!heat && charging ? 'charging' : 'trend cleared for 30 s'}): can take work again');
+      }
     }
   }
 
@@ -1447,6 +1463,8 @@ class Drone {
     onFinding?.call(f, isNew);
     onChange?.call();
   }
+
+  static String clockText() => _clockText();
 
   static String _clockText() {
     final n = DateTime.now(); // display only, never used for logic

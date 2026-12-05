@@ -16,10 +16,10 @@ Legend:
 | 5 | scoring.yaml | done (D22) | Brain: speed .40 energy .20 thermal .15 link .10 load .05 stable .10; Dart+Python+60 vectors agree; pytest 56/56 |
 | 6 | DEMO profile | done (D20) | `make demo-reset` |
 | 7 | Oppo Wi-Fi recover, hot cameras, web build | done (D21) | iPhone Acknowledge: hw (web_check needs a Finding) |
-| 8 | Horde radar | done (D23) | Parts A+B; verified on A73+Oppo (BLE "far · approximate · indoor"); geo_test |
+| 8 | Horde radar | done (D23) | Reworked after owner feedback: outdoors = GPS radar with metre rings + "You"; indoors = plain "Nearby phones" list with Bluetooth bar (very close / nearby / farther away; -71..-75 dBm measured at ~1 m), never a dot at a made-up angle |
 | 9 | Goal chat | done | planner + chat + 20 goal tests + 5 model-parser tests; on Oppo: chat verified on screen, model loads on CPU but >3 s → rules fallback verified. A73 model timing: hw |
 | 10 | Self-hosted network | done (host verified) | Hotspot.kt + join string w/wp + Join switch + host banner + Wi-Fi QR; Oppo hosted AndroidShare_8312 @192.168.43.1; joiners: hw |
-| 11 | Ears | todo | |
+| 11 | Ears | done | EarsChannel.kt DSP (whistle, knock) + offline SpeechRecognizer "help"; Oppo: whistle 96-99 %, knock 85 %, TTS no longer false whistle; "help" needs offline pack (Oppo has none): hw on A73/J7 |
 | 12 | Sighting location | todo | |
 | 13 | Barometer floor | todo | |
 | 14 | Sensors / stability / fall / compass verify | todo | |

@@ -1,10 +1,13 @@
-// Horde radar (D23) on the Drone screen: this phone at the centre with its
-// compass arrow, every member that lends location as a role-coloured dot with
-// name, distance and its own facing arrow. North is up. Updates once a second
-// (no continuous animation). Outdoors (both fixes <= 30 m, fresh) a member is
-// placed by GPS bearing + distance. Otherwise it goes in the "approximate ·
-// indoor" list: by Bluetooth signal band when this phone hears it, else
-// "no position". Tap a dot or a row for name, role, battery, distance, last update.
+// Horde radar (D23) on the Drone screen, in two plain forms:
+//  - Outdoors (this phone and a member both have GPS within 30 m, fresh): a
+//    north-up radar. You are the middle, your arrow is where this phone points;
+//    each member is a role-coloured dot at its GPS direction + distance, with its
+//    own facing arrow; rings are labelled in metres.
+//  - Indoors (GPS too rough): no map, because there is no direction to draw. A
+//    list "Nearby phones" with a Bluetooth signal bar and very close / nearby /
+//    farther away (never metres), and members not heard at all.
+// Updates once a second (no continuous animation). Tap a member for name, role,
+// battery, where, last update.
 
 import 'dart:math' as math;
 
@@ -13,6 +16,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/drone.dart';
 import '../../core/geo.dart';
+import '../../tools/presence.dart';
 import '../theme.dart';
 
 class RadarMember {
@@ -81,8 +85,8 @@ class HordeRadar extends StatelessWidget {
     final where = m.distanceM != null
         ? '${formatDistance(m.distanceM!)} away (GPS ±${m.fix!.accM} m)'
         : m.band != null
-            ? '${m.band} (Bluetooth signal, approximate · indoor)'
-            : (m.fix == null ? 'no position: location not lent' : 'no position: GPS too rough indoors');
+            ? '${m.band} (Bluetooth signal; no direction indoors)'
+            : (m.fix == null ? 'unknown: location not lent' : 'unknown: not heard over Bluetooth, GPS too rough');
     showShadDialog<void>(
       context: context,
       builder: (ctx) => ShadDialog(
@@ -94,7 +98,7 @@ class HordeRadar extends StatelessWidget {
             Text('Role: ${m.role.name}', style: HordeType.body.copyWith(color: m.role.color)),
             Text('Battery: ${m.battery == null ? '—' : '${m.battery} %'}', style: HordeType.body),
             Text('Where: $where', style: HordeType.body),
-            if (m.heading != null) Text('Facing: ${m.heading}°', style: HordeType.body),
+            if (m.heading != null) Text('Facing: ${m.heading}° from north', style: HordeType.body),
             Text('Last update: ${m.ageS <= 1 ? 'just now' : '${m.ageS} s ago'}', style: HordeType.body),
           ]),
         ),
@@ -105,22 +109,28 @@ class HordeRadar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final placed = members.where((m) => m.distanceM != null).toList();
-    // Indoors: on the near / medium / far ring by Bluetooth signal, spread around
-    // (no bearing is known, so the angle means nothing; the dot is hollow).
-    final ringed = members.where((m) => m.distanceM == null && m.band != null).toList();
-    final others = members.where((m) => m.distanceM == null).toList();
-    final far = placed.fold<double>(0, (a, m) => math.max(a, m.distanceM!));
-    final range = radarRangeM(far == 0 ? 10 : far);
-    final myFix = Fix.fromLive(drone.profile.live['geo']);
-    final myHdg = drone.profile.live['hdg'] as int?;
+    final heard = members.where((m) => m.distanceM == null && m.band != null).toList()
+      ..sort((a, b) => (Presence.instance.rssi[b.id] ?? -200).compareTo(Presence.instance.rssi[a.id] ?? -200)); // closest first
+    final unknown = members.where((m) => m.distanceM == null && m.band == null).toList();
     final lending = drone.profile.consent['location'] == true;
-    final status = !lending
-        ? 'Lend location to see the horde around you'
-        : myFix == null
-            ? 'Waiting for a GPS fix…'
-            : myFix.good
-                ? 'GPS ±${myFix.accM} m · ring = ${formatDistance(range.toDouble())}'
-                : 'GPS ±${myFix.accM} m · indoor';
+    final myFix = Fix.fromLive(drone.profile.live['geo']);
+    final outdoor = placed.isNotEmpty;
+
+    final String title;
+    final String explain;
+    if (!lending) {
+      title = 'NEARBY PHONES';
+      explain = 'Lend Location (and Bluetooth) to see where the other phones are.';
+    } else if (outdoor) {
+      title = 'HORDE RADAR · OUTDOORS';
+      explain = 'You are the middle. Your arrow is where this phone points; north is up. '
+          'Dots are phones placed by GPS (±${myFix?.accM ?? '?'} m).';
+    } else {
+      title = 'NEARBY PHONES · INDOORS';
+      explain = myFix == null
+          ? 'No GPS fix yet. Bluetooth shows how close phones are, not which way.'
+          : 'GPS is too rough here (±${myFix.accM} m) to show direction. Bluetooth shows how close phones are, not which way.';
+    }
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
@@ -129,70 +139,93 @@ class HordeRadar extends StatelessWidget {
         border: Border.all(color: HordeColors.border),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // Title and status on separate lines: side by side, a 360 dp phone broke
-        // the status mid-phrase.
-        Text('HORDE RADAR', style: HordeType.label),
-        Text(status, style: HordeType.meta, maxLines: 2),
-        const SizedBox(height: 6),
-        LayoutBuilder(builder: (context, box) {
-          final side = math.min(box.maxWidth, 230.0);
-          final spots = <(Offset, RadarMember)>[];
-          for (final m in placed) {
-            final (x, y) = radarXY(m.bearing!, m.distanceM!, range);
-            spots.add((Offset(side / 2 + x * (side / 2 - 18), side / 2 + y * (side / 2 - 18)), m));
-          }
-          for (var i = 0; i < ringed.length; i++) {
-            final m = ringed[i];
-            final f = m.band == 'near' ? 1 / 3 : (m.band == 'medium' ? 2 / 3 : 1.0);
-            final (x, y) = radarXY(45 + i * 137.5, f, 1);
-            spots.add((Offset(side / 2 + x * (side / 2 - 18), side / 2 + y * (side / 2 - 18)), m));
-          }
-          return Center(
-            child: GestureDetector(
-              onTapUp: (t) {
-                for (final (p, m) in spots) {
-                  if ((p - t.localPosition).distance < 26) return _detail(context, m);
-                }
-              },
-              child: CustomPaint(
-                size: Size(side, side),
-                painter: _RadarPainter(spots: spots, myHeading: myHdg, myColor: myRole.color),
-              ),
-            ),
-          );
-        }),
-        for (final m in others)
-          GestureDetector(
-            onTap: () => _detail(context, m),
-            child: Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Row(children: [
-                Icon(m.role.icon, size: 16, color: m.role.color),
-                const SizedBox(width: 8),
-                // Name and position on two lines: on a 360 dp phone one row
-                // squeezed the name to a letter per line.
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(m.name, style: HordeType.body.copyWith(fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(
-                      m.band != null ? '${m.band} · approximate · indoor' : (m.fix == null ? 'location not lent' : 'no GPS bearing'),
-                      style: HordeType.meta,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ]),
-                ),
-              ]),
-            ),
+        Text(title, style: HordeType.label),
+        const SizedBox(height: 2),
+        Text(explain, style: HordeType.bodyMuted.copyWith(fontSize: 15)),
+        if (outdoor) ...[
+          const SizedBox(height: 8),
+          _radar(context, placed),
+        ],
+        for (final m in heard) _row(context, m, bar: true),
+        for (final m in unknown) _row(context, m, bar: false),
+        if (members.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('No other phones in the horde yet.', style: HordeType.bodyMuted),
           ),
       ]),
     );
   }
+
+  Widget _row(BuildContext context, RadarMember m, {required bool bar}) {
+    final s = Presence.instance.rssi[m.id];
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _detail(context, m),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Row(children: [
+          Icon(m.role.icon, size: 18, color: m.role.color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(m.name, style: HordeType.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(
+                bar ? m.band! : (m.fix == null ? 'location not lent' : 'not heard over Bluetooth'),
+                style: HordeType.meta,
+              ),
+            ]),
+          ),
+          if (bar && s != null)
+            SizedBox(
+              width: 90,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: rssiBar(s),
+                  minHeight: 10,
+                  backgroundColor: HordeColors.border,
+                  color: m.role.color,
+                ),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _radar(BuildContext context, List<RadarMember> placed) {
+    final far = placed.fold<double>(0, (a, m) => math.max(a, m.distanceM!));
+    final range = radarRangeM(far == 0 ? 10 : far);
+    final myHdg = drone.profile.live['hdg'] as int?;
+    return LayoutBuilder(builder: (context, box) {
+      final side = math.min(box.maxWidth, 240.0);
+      final spots = <(Offset, RadarMember)>[];
+      for (final m in placed) {
+        final (x, y) = radarXY(m.bearing!, m.distanceM!, range);
+        spots.add((Offset(side / 2 + x * (side / 2 - 18), side / 2 + y * (side / 2 - 18)), m));
+      }
+      return Center(
+        child: GestureDetector(
+          onTapUp: (t) {
+            for (final (p, m) in spots) {
+              if ((p - t.localPosition).distance < 26) return _detail(context, m);
+            }
+          },
+          child: CustomPaint(
+            size: Size(side, side),
+            painter: _RadarPainter(spots: spots, rangeM: range, myHeading: myHdg, myColor: myRole.color),
+          ),
+        ),
+      );
+    });
+  }
 }
 
 class _RadarPainter extends CustomPainter {
-  _RadarPainter({required this.spots, required this.myHeading, required this.myColor});
+  _RadarPainter({required this.spots, required this.rangeM, required this.myHeading, required this.myColor});
   final List<(Offset, RadarMember)> spots;
+  final int rangeM;
   final int? myHeading;
   final Color myColor;
 
@@ -224,23 +257,17 @@ class _RadarPainter extends CustomPainter {
       ..strokeWidth = 1;
     for (final f in const [1 / 3, 2 / 3, 1.0]) {
       c.drawCircle(o, r * f, ring);
+      // Distance of each ring, at its right edge.
+      _text(c, formatDistance(rangeM * f), o + Offset(r * f * 0.71 + 4, -r * f * 0.71 - 8), HordeColors.subtle, size: 12);
     }
     _text(c, 'N', o + Offset(0, -r - 16), HordeColors.muted, size: 13, bold: true);
-    // Me: centre dot + compass arrow.
     if (myHeading != null) _arrow(c, o, myHeading!.toDouble(), 30, myColor.withValues(alpha: 0.9));
     c.drawCircle(o, 7, Paint()..color = myColor);
+    _text(c, 'You', o + const Offset(0, 9), HordeColors.text, size: 12);
     for (final (p, m) in spots) {
-      final indoor = m.distanceM == null;
       if (m.heading != null) _arrow(c, p, m.heading!.toDouble(), 20, m.role.color.withValues(alpha: 0.8));
-      c.drawCircle(
-          p,
-          8,
-          Paint()
-            ..color = m.role.color
-            ..style = indoor ? PaintingStyle.stroke : PaintingStyle.fill
-            ..strokeWidth = 2.5);
-      _text(c, '${m.name} · ${indoor ? m.band : formatDistance(m.distanceM!)}', p + const Offset(0, 10), HordeColors.text,
-          size: 13);
+      c.drawCircle(p, 8, Paint()..color = m.role.color);
+      _text(c, '${m.name} · ${formatDistance(m.distanceM!)}', p + const Offset(0, 10), HordeColors.text, size: 13);
     }
   }
 

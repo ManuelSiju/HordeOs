@@ -11,6 +11,7 @@ class MainActivity : FlutterActivity() {
         FrameChannel(flutterEngine.dartExecutor.binaryMessenger)
         FaceChannel(flutterEngine.dartExecutor.binaryMessenger)
         BleChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        EarsChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger) // Ears: events only, never audio
         SmsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         MotionChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         CompassChannel(this, flutterEngine.dartExecutor.binaryMessenger)

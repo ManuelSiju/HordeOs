@@ -91,7 +91,12 @@ int radarRangeM(double farthestM) {
 }
 
 /// Indoor fallback: Bluetooth signal strength -> rough band, never metres.
-String rssiBand(int rssi) => rssi >= -60 ? 'near' : (rssi >= -75 ? 'medium' : 'far');
+/// Measured 5 Dec 2026: A73 <-> Oppo A11k about 1 m apart, member adverts at TX
+/// medium: -71 .. -75 dBm. Walls and bodies change this a lot, so only words.
+String rssiBand(int rssi) => rssi >= -70 ? 'very close' : (rssi >= -85 ? 'nearby' : 'farther away');
+
+/// 0..1 signal bar for the indoor list (-100 dBm empty .. -50 dBm full).
+double rssiBar(int rssi) => ((rssi + 100) / 50).clamp(0.0, 1.0);
 
 /// "12 m", "1.4 km".
 String formatDistance(double m) =>

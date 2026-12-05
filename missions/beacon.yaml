@@ -15,6 +15,7 @@ requires:
   needs:
     - {role: default, tool: ble.scan, label: "a phone lending Bluetooth to listen for SOS", hardware: Bluetooth, many: true}
   extras:
+    - {id: ears, role: ears, tool: mic.keywords, label: "a phone lending its mic (hears knocking, whistles, calls for help)"}
     - {id: gateway_sms, role: gateway, tool: sms.send, label: "a phone with a SIM lending Send SMS", hardware: "a SIM card", when: outside_contact}
   outside_contact: true
 
@@ -27,11 +28,15 @@ roles:
   beacon:  {tools: [ble.advertise, sos.gatt], live_surface: sos, optional: true}  # the person in trouble: SOS button, not a horde task
   leader:  {tools: [ble.fuse], live_surface: none, optional: true}  # built into the leader: closest rescuer + rough zone
   gateway: {tools: [sms.send], live_surface: outbox, optional: true}  # phone with a SIM lending sms; it also scans as a rescuer (HTTP uplink: roadmap)
+  ears:    {tools: [mic.keywords], live_surface: sound_level, optional: true}  # a phone lending its mic also listens for knocking, whistles, "help"
   default: {tools: [ble.scan], live_surface: signal_finder, label: Finder, hue: beacon}  # every drone lending Bluetooth = rescuer (relay is built in)
 
 rules:
   - {on: ble.scan, match: {sos: true}, label: "SOS signal", priority: high}
   - {on: sos.contact, label: "SOS contact made", priority: high}
+  - {on: mic.keywords, match: {label: help}, min_confidence: 60, label: "Call for help heard", priority: high, evidence_image: false}
+  - {on: mic.keywords, match: {label: knock}, min_confidence: 65, label: "Knocking heard", priority: high, evidence_image: false}
+  - {on: mic.keywords, match: {label: whistle}, min_confidence: 65, label: "Whistle heard", priority: high, evidence_image: false}
 
 finding:
   label: "SOS"
