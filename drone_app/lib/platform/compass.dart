@@ -12,8 +12,12 @@ const EventChannel _compass = EventChannel('hordeos/compass');
 /// [calibrate] = the magnetometer says its accuracy is low (wave the phone in a figure 8).
 /// [none] = this phone has no magnetometer.
 class Heading {
-  const Heading(this.deg, {this.calibrate = false, this.none = false});
+  const Heading(this.deg, {this.calibrate = false, this.none = false, this.cam});
   final int deg;
+
+  /// Where the back camera looks (0..359 from north) while the phone stands
+  /// upright; null when it lies flat (sighting location, item 12).
+  final int? cam;
   final bool calibrate;
   final bool none;
 }
@@ -40,6 +44,7 @@ class Compass {
   static Stream<Heading> _raw() => _compass.receiveBroadcastStream().map((e) {
         final m = e as Map;
         if (m['none'] == true) return const Heading(0, none: true);
-        return Heading((m['deg'] as num).toInt(), calibrate: ((m['acc'] as num?)?.toInt() ?? 3) < 2);
+        return Heading((m['deg'] as num).toInt(),
+            calibrate: ((m['acc'] as num?)?.toInt() ?? 3) < 2, cam: (m['cam'] as num?)?.toInt());
       });
 }

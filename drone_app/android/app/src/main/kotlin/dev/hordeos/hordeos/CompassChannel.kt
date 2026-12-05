@@ -40,6 +40,7 @@ class CompassChannel(private val activity: Activity, messenger: BinaryMessenger)
     private var accuracy = SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM
     private var lastDeg = -999
     private var lastMs = 0L
+    private var lastCam: Int? = null
 
     init {
         EventChannel(messenger, "hordeos/compass").setStreamHandler(this)
@@ -88,16 +89,33 @@ class CompassChannel(private val activity: Activity, messenger: BinaryMessenger)
             Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
             else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
         }
+        // Back camera direction (sighting location): only while the phone stands
+        // upright (device z axis within ~37° of horizontal); flat, it looks at the floor.
+        // r is device->world; r[8] = how much the device z axis points up.
+        var cam: Int? = null
+        if (Math.abs(r[8]) < 0.6f) {
+            val (cx, cz) = when (screenRotation()) {
+                Surface.ROTATION_90 -> SensorManager.AXIS_Z to SensorManager.AXIS_MINUS_X
+                Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Z
+                Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Z to SensorManager.AXIS_X
+                else -> SensorManager.AXIS_X to SensorManager.AXIS_Z
+            }
+            SensorManager.remapCoordinateSystem(r, cx, cz, remapped)
+            SensorManager.getOrientation(remapped, orient)
+            cam = ((Math.toDegrees(orient[0].toDouble()).toInt() % 360) + 360) % 360
+        }
         SensorManager.remapCoordinateSystem(r, x, y, remapped)
         SensorManager.getOrientation(remapped, orient)
         val deg = ((Math.toDegrees(orient[0].toDouble()).toInt() % 360) + 360) % 360
         val now = SystemClock.elapsedRealtime()
         var diff = Math.abs(deg - lastDeg) % 360
         if (diff > 180) diff = 360 - diff
-        if (diff < 2 || now - lastMs < 100) return
+        val camMoved = cam != lastCam && (cam == null || lastCam == null || Math.abs(cam - lastCam!) % 360 >= 2)
+        if ((diff < 2 && !camMoved) || now - lastMs < 100) return
+        lastCam = cam
         lastDeg = deg
         lastMs = now
-        sink?.success(mapOf("deg" to deg, "acc" to accuracy))
+        sink?.success(mapOf("deg" to deg, "acc" to accuracy, "cam" to cam))
     }
 
     private fun fromAccMag(): Boolean {

@@ -131,6 +131,9 @@ class AppState extends ChangeNotifier {
   bool _locOn = false;
   StreamSubscription<Heading>? _hdgSub;
   final HeadingFilter _hdgFilter = HeadingFilter();
+  final HeadingFilter _camFilter = HeadingFilter();
+  int _camAtMs = -100000; // last upright camera reading (Stopwatch ms)
+  final Stopwatch _camClock = Stopwatch()..start();
 
   void _watchRadar() {
     _radarTimer ??= Timer.periodic(const Duration(seconds: 1), (_) => _radarTick());
@@ -151,7 +154,12 @@ class AppState extends ChangeNotifier {
     if (lend && !_locOn) {
       _locOn = await startLocation();
       _hdgSub ??= Compass.headings().listen((h) {
-        if (!h.none) _hdgFilter.add(h.deg);
+        if (h.none) return;
+        _hdgFilter.add(h.deg);
+        if (h.cam != null) {
+          _camFilter.add(h.cam!);
+          _camAtMs = _camClock.elapsedMilliseconds;
+        }
       });
     } else if (!lend && (_locOn || _hdgSub != null)) {
       _locOn = false;
@@ -160,7 +168,9 @@ class AppState extends ChangeNotifier {
       _hdgSub = null;
       d?.profile.live
         ?..remove('geo')
-        ..remove('hdg');
+        ..remove('hdg')
+        ..remove('cam_hdg')
+        ..remove('place');
       return;
     }
     if (!lend) return;
@@ -173,6 +183,29 @@ class AppState extends ChangeNotifier {
     }
     final h = _hdgFilter.value;
     if (h != null) d.profile.live['hdg'] = h.round() % 360;
+    // Sighting location: where the back camera looks, while it stands upright and
+    // lends its camera (fresh in the last 3 s), and the owner's name for the spot.
+    final cam = _camFilter.value;
+    if (cam != null && d.profile.consent['camera'] == true && _camClock.elapsedMilliseconds - _camAtMs < 3000) {
+      d.profile.live['cam_hdg'] = cam.round() % 360;
+    } else {
+      d.profile.live.remove('cam_hdg');
+    }
+    final place = _storage?.placeLabel ?? '';
+    if (place.isEmpty) {
+      d.profile.live.remove('place');
+    } else {
+      d.profile.live['place'] = place;
+    }
+  }
+
+  String get placeLabel => _storage?.placeLabel ?? '';
+
+  /// Consent sheet: a short name for where this phone is ("North gate").
+  void setPlaceLabel(String v) {
+    final t = v.trim();
+    _storage?.placeLabel = t.length > 24 ? t.substring(0, 24) : t;
+    notifyListeners();
   }
 
   // ------------------------------------------------------------- stability

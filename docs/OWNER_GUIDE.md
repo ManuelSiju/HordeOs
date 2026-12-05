@@ -37,3 +37,11 @@ Check on the A73 and J7 Prime:
 2. Say "help, help me" loudly from 1–2 m. Expected: a "Call for help heard" Finding. If the status says "needs an offline language pack", install the offline English pack under Settings → Google → Voice → Offline speech recognition, then try again.
 3. Knock 4 times on a table or door, and whistle once. Expected: "Knocking heard" and "Whistle heard" Findings, each naming the phone as the source.
 4. Keep the room quiet for 2 minutes. Expected: no Findings. If one appears, write down which kind it was.
+
+### Sighting location (item 12): outdoors, J7 Max + A73 (or any two camera phones)
+Indoors the GPS error is about 100 m, so sightings only show "<camera> at <place name>". The direction needs GPS accurate to 30 m or better, which means going outside.
+1. On each camera phone, open the Consent sheet: lend Camera and Location, and type a place name (e.g. "North gate").
+2. Stand both phones upright about 10–20 m apart, both looking at the same spot, then start Sweep.
+3. A person walks into that spot. Expected Finding "Where" text: `≈ 12 m NE of J7 Max at North gate (±6 m, cameras J7 Max + A73; approximate)`. On the dashboard map it shows as a red dashed circle.
+4. With only one camera: `towards NE (47° ±12°) from J7 Max …; distance unknown with one camera`, shown on the map as a red wedge.
+5. Write down how far the real spot was from the circle. That measurement is the honest accuracy figure for the README.

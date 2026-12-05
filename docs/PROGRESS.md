@@ -20,7 +20,7 @@ Legend:
 | 9 | Goal chat | done | planner + chat + 20 goal tests + 5 model-parser tests; on Oppo: chat verified on screen, model loads on CPU but >3 s → rules fallback verified. A73 model timing: hw |
 | 10 | Self-hosted network | done (host verified) | Hotspot.kt + join string w/wp + Join switch + host banner + Wi-Fi QR; Oppo hosted AndroidShare_8312 @192.168.43.1; joiners: hw |
 | 11 | Ears | done | EarsChannel.kt DSP (whistle, knock) + offline SpeechRecognizer "help"; Oppo: whistle 96-99 %, knock 85 %, TTS no longer false whistle; "help" needs offline pack (Oppo has none): hw on A73/J7 |
-| 12 | Sighting location | todo | |
+| 12 | Sighting location | done (math verified; field test hw) | camera azimuth from compass (upright), place label (Consent sheet), cameraBearing + crossBearings (geo_test 9), Finding "Where" text, dashboard circle/wedge |
 | 13 | Barometer floor | todo | |
 | 14 | Sensors / stability / fall / compass verify | todo | |
 | 15 | Mission report + Preflight | todo | |

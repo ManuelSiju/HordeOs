@@ -149,7 +149,7 @@ class _Fields extends StatelessWidget {
     'battery': 'Battery',
     'signal': 'Signal',
     'heard_by': 'Heard by',
-    'place': 'Last location',
+    'place': 'Where',
     'location_age': 'Location age',
     'delivered': 'Sent out',
     'last_moved': 'Last moved',

@@ -22,6 +22,7 @@ import 'drain.dart';
 import 'election.dart';
 import 'envelope.dart';
 import 'events.dart';
+import 'geo.dart';
 import 'findings.dart';
 import 'missions.dart';
 import 'peers.dart';
@@ -1361,6 +1362,7 @@ class Drone {
     );
     if (res == null) return;
     final (f, isNew) = res;
+    if (task.tool == 'vision.detect' || task.tool == 'face.match') _locate(f, t);
     if (isNew) {
       log(
         'finding',
@@ -1372,6 +1374,66 @@ class Drone {
     if (isNew || r['snap'] != null) {
       _sendAlert(f, sessions.values);
       onFinding?.call(f, isNew);
+    }
+  }
+
+  /// Recent camera bearings per Finding label: (camera id, fix, bearing, leader time).
+  final Map<String, List<(String, Fix, double, double)>> _bearings = {};
+
+  /// Live map of a drone (self or peer) as last heard.
+  Map<String, Object?> _liveOf(String droneId) =>
+      droneId == id ? profile.live : (peers[droneId]?.candidate().live ?? const {});
+
+  /// Leader: where a camera Finding is (item 12), always "approximate".
+  ///  - two cameras saw the same label within 5 s, bearings cross -> a point + radius;
+  ///  - one camera with GPS + upright compass -> a direction (sector) from it;
+  ///  - otherwise just the camera and its place name.
+  void _locate(Finding f, double t) {
+    final live = _liveOf(f.source);
+    final place = live['place'] is String && '${live['place']}'.isNotEmpty ? ' at ${live['place']}' : '';
+    final cam = display(f.source);
+    final fix = Fix.fromLive(live['geo']);
+    final hdg = live['cam_hdg'];
+    final box = f.box;
+    if (fix == null || hdg is! int || box == null || box.length < 6 || box[2] is! num || box[4] is! num) {
+      f.fields['place'] = '$cam camera$place (no direction: needs Location lent and the phone upright)';
+      return;
+    }
+    final brg = cameraBearing(hdg.toDouble(), (box[2] as num).toInt(), (box[4] as num).toInt());
+    final list = _bearings.putIfAbsent(f.label, () => [])
+      ..removeWhere((e) => t - e.$4 > 5 || e.$1 == f.source)
+      ..add((f.source, fix, brg, t));
+    Cross? cross;
+    String? other;
+    for (final e in list) {
+      if (e.$1 == f.source) continue;
+      cross = crossBearings(e.$2, e.$3, fix, brg);
+      if (cross != null) {
+        other = e.$1;
+        break;
+      }
+    }
+    f.fields
+      ..remove('sight_r_m')
+      ..remove('sight_brg');
+    if (cross != null && other != null) {
+      final d = distanceM(fix, cross.at), b = bearingDeg(fix, cross.at);
+      f.fields
+        ..['place'] = '≈ ${formatDistance(d)} ${compassPoint(b)} of $cam$place (±${cross.radiusM} m, '
+            'cameras $cam + ${display(other)}; approximate)'
+        ..['sight_kind'] = 'cross'
+        ..['sight_lat_e7'] = cross.at.latE7
+        ..['sight_lon_e7'] = cross.at.lonE7
+        ..['sight_r_m'] = cross.radiusM;
+    } else {
+      f.fields
+        ..['place'] = 'towards ${compassPoint(brg)} (${brg.round()}° ±${sightErrDeg.round()}°) from $cam$place; '
+            'distance unknown with one camera (approximate)'
+        ..['sight_kind'] = 'sector'
+        ..['sight_lat_e7'] = fix.latE7
+        ..['sight_lon_e7'] = fix.lonE7
+        ..['sight_brg'] = brg.round()
+        ..['sight_spread'] = sightErrDeg.round();
     }
   }
 

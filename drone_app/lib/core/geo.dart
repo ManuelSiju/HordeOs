@@ -101,3 +101,63 @@ double rssiBar(int rssi) => ((rssi + 100) / 50).clamp(0.0, 1.0);
 /// "12 m", "1.4 km".
 String formatDistance(double m) =>
     m < 1000 ? '${m.round()} m' : '${(m / 1000).toStringAsFixed(m < 10000 ? 1 : 0)} km';
+
+// ---- Sighting location (item 12) ---------------------------------------------
+// Where a camera's detection is, from the camera phone's GPS fix, the compass
+// bearing its back camera faces, and where the box sits across the frame. Every
+// answer is approximate and says so.
+
+/// Horizontal field of view of a phone's back camera held upright (portrait).
+/// Typical main cameras are 50-60° on the short side; not measured per phone.
+const double defaultHfovDeg = 55;
+
+/// Bearing error we assume: phone compass indoors/outdoors (~±10°) plus the
+/// field-of-view guess. Used for the sector width and the cross radius.
+const double sightErrDeg = 12;
+
+/// Bearing to a detection: camera azimuth + offset of the box centre across the frame.
+/// [boxX], [boxW]: permille of the upright frame width.
+double cameraBearing(double camDeg, int boxX, int boxW, {double hfovDeg = defaultHfovDeg}) =>
+    (camDeg + ((boxX + boxW / 2) / 1000 - 0.5) * hfovDeg + 360) % 360;
+
+/// N, NE, E... for a bearing.
+String compassPoint(double deg) => const ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][((deg % 360) / 45).round() % 8];
+
+/// East/north metres of [p] from [origin] (flat earth: fine for a few km).
+(double, double) toLocal(Fix origin, Fix p) {
+  final x = _rad(p.lon - origin.lon) * math.cos(_rad(origin.lat)) * earthRadiusM;
+  final y = _rad(p.lat - origin.lat) * earthRadiusM;
+  return (x, y);
+}
+
+Fix fromLocal(Fix origin, double x, double y) => Fix(
+      (origin.latE7 + _deg(y / earthRadiusM) * 1e7).round(),
+      (origin.lonE7 + _deg(x / (earthRadiusM * math.cos(_rad(origin.lat)))) * 1e7).round(),
+    );
+
+class Cross {
+  const Cross(this.at, this.radiusM, this.distA);
+  final Fix at;
+  final int radiusM; // uncertainty
+  final double distA; // metres from camera A
+}
+
+/// Where two bearings from two camera phones cross. Null when they don't cross
+/// usefully: nearly parallel (< 15° apart), crossing behind a camera, or farther
+/// than [maxM]. Radius = bearing error at that distance over the crossing angle,
+/// plus the worse GPS accuracy.
+Cross? crossBearings(Fix a, double ba, Fix b, double bb, {double errDeg = sightErrDeg, double maxM = 300}) {
+  final (bx, by) = toLocal(a, b);
+  final dax = math.sin(_rad(ba)), day = math.cos(_rad(ba));
+  final dbx = math.sin(_rad(bb)), dby = math.cos(_rad(bb));
+  final det = dax * (-dby) - day * (-dbx);
+  final angle = math.asin(det.abs().clamp(0.0, 1.0));
+  if (angle < _rad(15)) return null;
+  // a + t1*da = b + t2*db  ->  solve for t1, t2 (Cramer).
+  final t1 = (bx * (-dby) - by * (-dbx)) / det;
+  final t2 = (dax * by - day * bx) / det;
+  if (t1 <= 0 || t2 <= 0 || t1 > maxM || t2 > maxM) return null;
+  final e = math.tan(_rad(errDeg));
+  final r = math.sqrt(math.pow(t1 * e, 2) + math.pow(t2 * e, 2)) / math.sin(angle) + math.max(a.accM, b.accM);
+  return Cross(fromLocal(a, t1 * dax, t1 * day), r.round(), t1);
+}

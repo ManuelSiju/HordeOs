@@ -99,6 +99,7 @@ Future<void> showConsentSheet(
                         ],
                       ),
                     ),
+                  if (consent['location'] == true) _PlaceLabel(app: app),
                   if (consent['sms'] == true) _SmsNumber(app: app),
                   const SizedBox(height: 4),
                   Text(
@@ -153,6 +154,39 @@ class _SmsNumberState extends State<_SmsNumber> {
         keyboardType: TextInputType.phone,
         placeholder: const Text('Send SOS by SMS to (phone number)'),
         onChanged: widget.app.setSmsNumber,
+      ),
+    );
+  }
+}
+
+/// Owner's name for where this phone stands ("North gate"): shown with what its
+/// camera sees (sighting location, item 12).
+class _PlaceLabel extends StatefulWidget {
+  const _PlaceLabel({required this.app});
+  final AppState app;
+
+  @override
+  State<_PlaceLabel> createState() => _PlaceLabelState();
+}
+
+class _PlaceLabelState extends State<_PlaceLabel> {
+  late final TextEditingController _c = TextEditingController(text: widget.app.placeLabel);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ShadInput(
+        controller: _c,
+        maxLength: 24,
+        placeholder: const Text('Where is this phone? e.g. North gate'),
+        onChanged: widget.app.setPlaceLabel,
       ),
     );
   }

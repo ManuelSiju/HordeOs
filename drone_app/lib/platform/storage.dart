@@ -66,6 +66,10 @@ class Storage {
   /// Filming profile from `make demo-reset` (D20): no voluntary leader moves, and
   /// (on one phone) the leader pinned here. Kept across restarts so kill tests
   /// come back the same; dropped when the phone leaves the horde.
+  /// Owner's name for where this phone is ("North gate"), shown on its sightings.
+  String get placeLabel => _prefs.getString('place_label') ?? '';
+  set placeLabel(String v) => _prefs.setString('place_label', v);
+
   /// This phone hosts the horde's own Wi-Fi (LocalOnlyHotspot, item 10).
   bool get hostWifi => _prefs.getBool('host_wifi') ?? false;
   set hostWifi(bool v) => _prefs.setBool('host_wifi', v);

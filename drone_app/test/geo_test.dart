@@ -53,4 +53,34 @@ void main() {
     expect(formatDistance(12.4), '12 m');
     expect(formatDistance(1430), '1.4 km');
   });
+
+  group('sighting location (item 12)', () {
+    test('box in the middle = camera bearing; at the edges = +-half the field of view', () {
+      expect(cameraBearing(90, 450, 100), closeTo(90, 0.01));
+      expect(cameraBearing(90, 0, 0), closeTo(90 - defaultHfovDeg / 2, 0.01));
+      expect(cameraBearing(10, 1000, 0), closeTo(10 + defaultHfovDeg / 2, 0.01));
+      expect(cameraBearing(5, 0, 0), closeTo(360 + 5 - defaultHfovDeg / 2, 0.01)); // wraps
+    });
+    test('compass points', () {
+      expect(compassPoint(0), 'N');
+      expect(compassPoint(44), 'NE');
+      expect(compassPoint(181), 'S');
+      expect(compassPoint(350), 'N');
+    });
+    test('two cameras 20 m apart looking at the same spot cross there', () {
+      const a = Fix(100000000, 760000000, accM: 5);
+      final b = fromLocal(a, 20, 0); // 20 m east of A
+      final target = fromLocal(a, 10, 10); // 10 m east, 10 m north of A
+      final c = crossBearings(a, bearingDeg(a, target), Fix(b.latE7, b.lonE7, accM: 5), bearingDeg(b, target))!;
+      expect(distanceM(c.at, target), lessThan(0.5));
+      expect(c.distA, closeTo(14.14, 0.2));
+      expect(c.radiusM, inInclusiveRange(5, 12)); // GPS 5 m + bearing error
+    });
+    test('parallel or diverging bearings do not cross', () {
+      const a = Fix(100000000, 760000000);
+      final b = fromLocal(a, 20, 0);
+      expect(crossBearings(a, 0, b, 5), isNull); // nearly parallel
+      expect(crossBearings(a, 300, b, 60), isNull); // crossing behind both
+    });
+  });
 }

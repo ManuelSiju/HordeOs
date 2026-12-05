@@ -318,6 +318,25 @@ function renderMap(v) {
     el("text", { x: cx, y: cy + 20, "text-anchor": "middle", fill: "var(--text)", "font-size": 12 }).textContent =
       p.d.name + " ±" + p.d.live.geo.acc_m + " m";
   }
+  // Sightings (item 12), always approximate: two cameras -> red circle where their
+  // bearings cross; one camera -> a red wedge (direction only) from that camera.
+  for (const f of v.findings || []) {
+    const s = f.fields || {};
+    if (!s.sight_kind || typeof s.sight_lat_e7 !== "number") continue;
+    const x = (s.sight_lon_e7 / 1e7 - lon0) * Math.cos(lat0 * Math.PI / 180) * 111320;
+    const y = (s.sight_lat_e7 / 1e7 - lat0) * 110540;
+    const cx = 150 + x * k, cy = 115 - y * k;
+    if (s.sight_kind === "cross") {
+      el("circle", { cx, cy, r: Math.max(6, s.sight_r_m * k), fill: "rgba(239,68,68,0.15)", stroke: "var(--alert)", "stroke-dasharray": "4 3" });
+      el("text", { x: cx, y: cy - 8, "text-anchor": "middle", fill: "var(--alert)", "font-size": 12 }).textContent = f.label + " ≈ here";
+    } else if (typeof s.sight_brg === "number") {
+      const len = span * k * 0.8, a1 = (s.sight_brg - s.sight_spread) * Math.PI / 180, a2 = (s.sight_brg + s.sight_spread) * Math.PI / 180;
+      el("path", { d: `M${cx},${cy} L${cx + Math.sin(a1) * len},${cy - Math.cos(a1) * len} L${cx + Math.sin(a2) * len},${cy - Math.cos(a2) * len} Z`,
+        fill: "rgba(239,68,68,0.15)", stroke: "var(--alert)" });
+      el("text", { x: cx + Math.sin(s.sight_brg * Math.PI / 180) * len * 0.6, y: cy - Math.cos(s.sight_brg * Math.PI / 180) * len * 0.6,
+        "text-anchor": "middle", fill: "var(--alert)", "font-size": 12 }).textContent = f.label + " this way";
+    }
+  }
 }
 
 // Newest new high-priority Finding -> red banner across the top.
