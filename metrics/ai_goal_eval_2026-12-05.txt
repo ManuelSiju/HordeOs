@@ -1,0 +1,17 @@
+ 3494 ms llm   sweep  want sweep  OK  '' | search this area for people
+ 2917 ms llm   seek   want beacon BAD '' | someone is trapped after the landslide, tell the control room
+ 2972 ms llm   seek   want seek   OK  '' | find my missing daughter, here is her photo
+ 3016 ms llm   None   want None   OK  '' | measure the air quality
+ 3036 ms llm   seek   want sweep  BAD '' | look for survivors near the river
+ 3025 ms llm   beacon want beacon OK  '' | a phone is sending SOS somewhere, help us find it
+ 2870 ms llm   seek   want sweep  BAD '' | is anyone in this collapsed building
+ 3004 ms llm   seek   want seek   OK  '' | find this boy in the crowd
+ 2893 ms llm   seek   want None   BAD '' | translate this sign
+ 3015 ms llm   sweep  want sweep  OK  '' | people may be buried under the debris, check with cameras
+ 2956 ms llm   seek   want sweep  BAD '' | check the camp for anyone injured
+ 2979 ms llm   seek   want seek   OK  '' | my father is lost at the festival, I have his picture
+ 2857 ms llm   seek   want beacon BAD '' | a climber fell and is stuck, his phone might be beeping
+ 3092 ms llm   None   want None   OK  '' | what is the weather tomorrow
+ 2956 ms llm   seek   want sweep  BAD '' | watch the field for people
+ 3014 ms llm   seek   want None   BAD '' | order food for the team
+correct 8/16; AI answers 16: median 2991.5 ms, max 3494 ms

@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:yaml/yaml.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 
+import 'core/ask.dart';
 import 'core/crypto.dart';
 import 'core/drone.dart';
 import 'core/fall_rule.dart';
@@ -280,13 +281,13 @@ class AppState extends ChangeNotifier {
         touched();
         return {'ok': true};
       case 'goal':
-        // Goal chat check: `text`, optional `llm=1|0` switches the on-device model
-        // first (it loads before answering). Returns the planner's answer + timing.
-        if (args['llm'] != null) await setLlmIntent(args['llm'] == '1');
+        // Goal chat check: `text` -> the same path as the goal bar (this phone's AI,
+        // another phone's AI, or the rules) + who understood it and the timing.
         final sw = Stopwatch()..start();
-        final intent = await goalIntent(args['text'] ?? '');
+        final (intent, note) = await goalIntent(args['text'] ?? '');
         final p = planGoal(args['text'] ?? '', d.missions, d.planDevices(), intent: intent);
         return {
+          'by': intent.by, 'note': note, 'ai_here': IntentLlm.instance.goalReady,
           'ok': true, 'status': p.statusWord, 'mission': p.mission?.id, 'source': intent.source,
           'outside': intent.outsideContact, 'ms': sw.elapsedMilliseconds, 'llm': llmStatus,
           'missing': p.missing, 'steps': [for (final s in p.steps) '${s.role}: ${s.devices.join(', ')}'],
@@ -443,7 +444,6 @@ class AppState extends ChangeNotifier {
   Future<void> init() async {
     _storage = await Storage.open();
     await _loadScoring();
-    unawaited(IntentLlm.instance.warmUp(enabled: llmIntent)); // optional goal-chat model
     SmsView.number.value = _storage!.smsNumber;
     deviceName = _storage!.name ?? await defaultDeviceName();
     await refreshCheck();
@@ -652,6 +652,8 @@ class AppState extends ChangeNotifier {
         unawaited(leave());
       })
       ..missions = await loadMissions()
+      // Remote AI goal understanding (D25): our model reads goals for phones without one.
+      ..aiGoal = _aiGoalHere
       ..onNote = ((from, text) {
         note.value = (from, text);
         HapticFeedback.vibrate();
@@ -672,6 +674,8 @@ class AppState extends ChangeNotifier {
       return;
     }
     drone = d;
+    // Goal AI (D25): load the model if this phone has the file, then offer ai.goal.
+    unawaited(IntentLlm.instance.start(d.missions).then((_) => _syncAi(d)));
     if (kIsWeb) console = true; // a browser is the Commander's screen: Console first
     _watchSteady(d);
     d.profile.live['attended'] = false;
@@ -714,29 +718,57 @@ class AppState extends ChangeNotifier {
   /// Turning on Bluetooth or SMS asks Android's permission right here, where the
   /// owner expects it (not later, while a task's 3 s lease is running). Denied =
   /// the toggle stays off.
-  /// Goal chat intent. Rules (goal_planner.dart parseIntent) unless the optional
-  /// on-device model is switched on and answers valid JSON within 3 s
-  /// (platform/intent_llm.dart); any failure falls back to the rules.
-  bool get llmIntent => _storage?.llmIntent ?? false;
+  /// Goal AI state on this phone, for the dev hook and the log.
   String get llmStatus => IntentLlm.instance.status;
 
-  /// Console switch: read goals with the on-device model (loads it now).
-  Future<void> setLlmIntent(bool on) async {
-    _storage?.llmIntent = on;
-    notifyListeners();
-    await IntentLlm.instance.warmUp(enabled: on);
-    drone?.log('mission', 'On-device goal reading ${on ? 'on' : 'off'}: ${IntentLlm.instance.status}');
+  /// Offer ai.goal once the model passed its speed check (D25).
+  void _syncAi(Drone d) {
+    final ll = IntentLlm.instance;
+    if (ll.goalReady) {
+      d.extraTools.add(aiGoalTool);
+      d.log('mission', 'AI model ready on this phone: understands goals for the horde (test goal ${ll.checkMs} ms)');
+    } else {
+      d.extraTools.remove(aiGoalTool);
+      if (ll.available) d.log('mission', 'AI model not offered: ${ll.status}', 'warn');
+    }
     notifyListeners();
   }
 
-  Future<Intent> goalIntent(String text) async {
-    final lib = drone!.missions;
+  /// This phone's model reading a goal for another phone: {mission, outside}.
+  Future<Map<String, Object?>?> _aiGoalHere(String goal) async {
+    final d = drone;
+    if (d == null || !IntentLlm.instance.goalReady) return null;
+    final it = await IntentLlm.instance.parse(goal, d.missions);
+    return it == null ? null : {'mission': it.mission ?? 'none', 'outside': it.outsideContact};
+  }
+
+  /// Goal bar (D25): this phone's model if it offers ai.goal, else the best AI
+  /// phone in the horde, else the built-in rules. [status] gets "Understanding your
+  /// goal on [phone]…" while it waits. Returns the intent and, when the rules had
+  /// to plan, the one line that says so.
+  Future<(Intent, String)> goalIntent(String text, {void Function(String status)? status}) async {
+    final d = drone!;
+    final lib = d.missions;
     final rules = parseIntent(text, lib);
-    final llm = await IntentLlm.instance.parse(text, lib, enabled: _storage?.llmIntent ?? false);
-    if (llm == null) return rules;
-    drone!.log('mission', 'Goal read by the on-device model: ${llm.mission ?? 'no mission'}'
-        '${llm.outsideContact ? ', wants outside contact' : ''} (rules said ${rules.mission ?? 'none'})');
-    return llm;
+    if (!aiGoalOn) return (rules, '');
+    if (IntentLlm.instance.goalReady) {
+      status?.call('Understanding your goal on this phone…');
+      final it = await IntentLlm.instance.parse(text, lib);
+      if (it != null) return (_aiIntent(it.mission, it.outsideContact, d.name, rules), '');
+      return (rules, aiFailText);
+    }
+    status?.call('Understanding your goal…');
+    final r = await d.aiGoalHorde(text, routed: (name, why) => status?.call('Understanding your goal on $name…'));
+    if (r.ok) return (_aiIntent(r.mission == 'none' ? null : r.mission, r.outside, r.by, rules), '');
+    return (rules, r.error == 'none' ? aiNoneText : aiFailText);
+  }
+
+  Intent _aiIntent(String? mission, bool outside, String by, Intent rules) {
+    final m = mission == null ? null : drone!.missions[mission];
+    if (mission != null && (m == null || m.hidden)) return rules; // not offered: not trusted
+    drone!.log('mission', 'Goal understood by the AI model on $by: ${m?.title ?? 'no mission'}'
+        '${outside ? ', wants outside contact' : ''} (rules said ${rules.mission ?? 'none'})');
+    return Intent(mission: m?.id, outsideContact: outside, source: 'llm', by: by);
   }
 
   Future<void> setConsent(String key, bool on) async {

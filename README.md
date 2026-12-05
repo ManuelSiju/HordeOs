@@ -167,7 +167,7 @@ Not measured yet (listed in [docs/OWNER_GUIDE.md](docs/OWNER_GUIDE.md) → *Hard
 | ML Kit Face Detection (bundled, offline) | every Eyes phone | face boxes + eye landmarks (Seek) | ML Kit terms |
 | MobileFaceNet (Qualcomm AI Hub export) | Brain + Eyes phones | 128-number face code, cosine similarity (Seek) | Apache-2.0 |
 | On-device speech + DSP | the Ears phone | "help" (offline speech pack), whistle, knocking | Android / own code |
-| Qwen2.5-0.5B or Gemma 3 1B (optional) | the leader phone, `flutter_gemma` | turn a typed goal into a mission plan; validated, with a rules fallback (the mesh never depends on it) | Apache-2.0 / Gemma terms |
+| Qwen2.5-0.5B or Gemma 3 1B (optional, **experimental, off**) | any phone holding the model file (`flutter_gemma`, CPU) | read which mission a typed goal means, for itself and for phones without the model; validated, with a rules fallback (the mesh never depends on it). Off by default: see Limits | Apache-2.0 / Gemma terms |
 
 No dataset was collected or used for training. Thresholds come from calibration tools (`make sweep-calibrate`, `make seek-calibrate`) that record scores on the phones and write the threshold into the mission file. Models are downloaded at build time (`make models`), not stored in git. Licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -216,6 +216,7 @@ Not sure? `adb shell getprop ro.product.cpu.abi` prints the right one. The **dem
 - Some phones (ColorOS) ignore broadcast and broadcast ARP; HordeOS unicasts and shows a fix-it banner, and Android ≤ 9 phones reset their own Wi-Fi. Routers with client isolation block phone-to-phone traffic: use a phone hotspot.
 - **iPhone** joins only through the web build in Safari. One Wi-Fi network per horde.
 - Android 7.0+ (minSdk 24).
+- **Remote AI goal reading is experimental and off** (`--dart-define=AI_GOAL=true` turns it on). A phone with the model file that passes a speed check offers `ai.goal`; a phone without it sends the goal to that phone through the leader, which picks by brain score, gives each AI phone 10 s and falls back to the next, then to the built-in rules. Measured 5 Dec, Qwen2.5-0.5B on the Galaxy A73 (CPU): Oppo → A73 median 2992 ms, max 3494 ms over 16 goals; AI phone killed mid-request → rules 1.1 s later. But only 8 of 16 goals were read right (the model picks Seek for most), so the built-in rules plan every goal by default. The MediaPipe GPU back end crashed the app on the A73 with this model, so only CPU is used.
 
 ## Roadmap
 

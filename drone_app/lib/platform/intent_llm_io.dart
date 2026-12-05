@@ -1,11 +1,16 @@
-// On-device intent model for goal chat (item 9), Android only, via flutter_gemma
-// (MediaPipe LLM inference). Off by default (Console switch). The model file is
-// not bundled: the owner copies it to the phone once (docs/OWNER_GUIDE.md):
+// On-device intent model for goal chat (item 9, D25), Android only, via
+// flutter_gemma (MediaPipe LLM inference). The model file is not bundled: the
+// owner copies it to the phone once (docs/OWNER_GUIDE.md):
 //   adb push <model>.task /sdcard/Android/data/dev.hordeos.hordeos/files/models/
 // Gemma 3 1B (licence acceptance needed on Hugging Face) or Qwen2.5-0.5B (Apache-2.0).
 //
+// A phone with the file loads it at start-up and runs one test goal. Under
+// aiCheckSeconds it is [goalReady]: it offers "ai.goal" and understands goals for
+// itself and for phones without the model (Drone.aiGoalHorde). A phone without
+// the file, or too slow, simply doesn't offer it; nothing is shown on that phone.
+//
 // The model only reads intent (which mission, outside contact?). Strict JSON,
-// 3 s budget per goal, one goal at a time; anything else -> null -> rules.
+// one goal at a time; anything else -> null -> the next AI phone or the rules.
 
 import 'dart:async';
 import 'dart:io';
@@ -13,6 +18,7 @@ import 'dart:io';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/ask.dart';
 import '../core/goal_planner.dart';
 import '../core/intent_prompt.dart';
 import '../core/missions.dart';
@@ -21,7 +27,7 @@ class IntentLlm {
   IntentLlm._();
   static final IntentLlm instance = IntentLlm._();
 
-  static const budget = Duration(seconds: 3);
+  static const budget = Duration(seconds: aiTrySeconds - 1);
 
   InferenceModel? _model;
   File? _file;
@@ -30,6 +36,12 @@ class IntentLlm {
   bool _initialized = false;
   String _backend = '';
   String status = 'off';
+
+  /// Loaded and passed the speed check: offers ai.goal.
+  bool goalReady = false;
+
+  /// Test goal time at start-up (ms), for the log.
+  int? checkMs;
 
   bool get available => _file != null;
 
@@ -52,33 +64,26 @@ class IntentLlm {
     return ModelType.gemmaIt;
   }
 
-  /// Load the model once (outside the 3 s budget). Safe to call repeatedly.
-  Future<void> warmUp({required bool enabled}) async {
-    if (!enabled) {
-      status = 'off';
-      final m = _model;
-      _model = null;
-      if (m != null && !_busy) await m.close(); // free its memory (~600 MB)
-      return;
-    }
-    if (_model != null || _loading) return;
+  /// Start-up: load the model if this phone has the file, then the speed check.
+  /// Safe to call repeatedly; does nothing without a file.
+  Future<void> start(MissionLibrary lib) async {
+    if (!aiGoalOn || _model != null || _loading) return;
     _loading = true;
     try {
       _file ??= await _find();
       final f = _file;
-      if (f == null) {
-        status = 'no model file on this phone';
-        return;
-      }
+      if (f == null) return; // no model on this phone: say nothing, others may have one
       status = 'loading ${f.uri.pathSegments.last}…';
       if (!_initialized) {
         await FlutterGemma.initialize();
         _initialized = true;
       }
       await FlutterGemma.installModel(modelType: _typeOf(f.path)).fromFile(f.path).install();
-      // GPU first; old GPUs (Oppo A11k) reject MediaPipe's OpenCL program and the
-      // load can hang, so give each back end a time limit and fall back to CPU.
-      for (final backend in [PreferredBackend.gpu, PreferredBackend.cpu]) {
+      // CPU only. Measured 5 Dec: on the A73 (Adreno) MediaPipe's GPU back end
+      // loads Qwen2.5-0.5B, then its first answer emits token -1 and the native
+      // detokenizer crashes the whole app (SIGSEGV, can't be caught in Dart); the
+      // Oppo's old GPU rejects the OpenCL program outright.
+      for (final backend in [PreferredBackend.cpu]) {
         try {
           _model = await FlutterGemma.getActiveModel(maxTokens: 512, preferredBackend: backend)
               .timeout(const Duration(seconds: 60));
@@ -88,23 +93,38 @@ class IntentLlm {
           status = '${backend.name} failed, trying CPU…';
         }
       }
-      status = _model == null ? 'failed to load on this phone' : 'ready: ${f.uri.pathSegments.last} ($_backend)';
+      if (_model == null) {
+        status = 'failed to load on this phone';
+        return;
+      }
+      // Speed check: one real goal, must be understood within aiCheckSeconds.
+      final sw = Stopwatch()..start();
+      final it = await parse('search this area for people', lib,
+          limit: const Duration(seconds: aiCheckSeconds));
+      checkMs = sw.elapsedMilliseconds;
+      goalReady = it != null;
+      status = goalReady
+          ? 'ready: ${f.uri.pathSegments.last} ($_backend), test goal $checkMs ms'
+          : 'too slow or unclear on this phone (test goal $checkMs ms): not offered';
+      if (!goalReady) {
+        final m = _model;
+        _model = null;
+        if (m != null && !_busy) await m.close(); // free its memory
+      }
     } catch (e) {
       status = 'failed to load: $e';
       _model = null;
+      goalReady = false;
     } finally {
       _loading = false;
     }
   }
 
-  Future<Intent?> parse(String goal, MissionLibrary lib, {required bool enabled}) async {
-    if (!enabled) return null;
+  /// The model's reading of [goal], or null (no model, busy with another goal,
+  /// over the time limit, or not valid JSON).
+  Future<Intent?> parse(String goal, MissionLibrary lib, {Duration limit = budget}) async {
     final model = _model;
-    if (model == null) {
-      unawaited(warmUp(enabled: true)); // next goal may use it
-      return null;
-    }
-    if (_busy) return null; // a slow earlier goal still runs: rules now
+    if (model == null || _busy) return null;
     _busy = true;
     final sw = Stopwatch()..start();
     // The job keeps running after a timeout (generation can't be cancelled);
@@ -120,18 +140,22 @@ class IntentLlm {
     }();
     unawaited(job.then((_) {}, onError: (_) {}).whenComplete(() => _busy = false));
     try {
-      final reply = await job.timeout(budget);
+      final reply = await job.timeout(limit);
       final it = parseModelIntent(reply, lib);
-      status = it == null
-          ? 'answer not valid JSON (${sw.elapsedMilliseconds} ms): rules used'
-          : 'ready ($_backend, last goal ${sw.elapsedMilliseconds} ms)';
+      lastMs = sw.elapsedMilliseconds;
+      if (goalReady) {
+        status = it == null ? 'answer not valid JSON ($lastMs ms)' : 'ready ($_backend, last goal $lastMs ms)';
+      }
       return it;
     } on TimeoutException {
-      status = 'over ${budget.inSeconds} s: rules used';
+      if (goalReady) status = 'over ${limit.inSeconds} s';
       return null;
     } catch (e) {
-      status = 'error: $e';
+      if (goalReady) status = 'error: $e';
       return null;
     }
   }
+
+  /// Time of the last understood goal (ms).
+  int? lastMs;
 }

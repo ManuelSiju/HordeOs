@@ -17,6 +17,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' show md5;
 
 import '../net/transport.dart';
+import 'ask.dart';
 import 'crypto.dart';
 import 'drain.dart';
 import 'election.dart';
@@ -214,6 +215,15 @@ class Drone {
   /// Horde messages (Console "Message"), see notes.dart.
   final NoteBoard notes = NoteBoard();
   int _noteN = 0;
+
+  /// Remote AI goal understanding (D25). [aiGoal] runs this phone's model on a
+  /// goal and returns {mission, outside}, or null; set by the app (the core loads
+  /// no models). [extraTools] holds 'ai.goal' while the model passed its check.
+  Future<Map<String, Object?>?> Function(String goal)? aiGoal;
+  final Set<String> extraTools = {};
+  final Map<String, ({Completer<AiGoalReply> done, void Function(String name, String why)? routed})> _asks = {};
+  final Map<String, _AiJob> _aiJobs = {}; // leader: goals being understood
+  int _askN = 0;
   static const noteMaxChars = NoteBoard.maxChars;
 
   bool running = false;
@@ -234,7 +244,7 @@ class Drone {
       sealEnvelope(key, mesh, id, nextSeq(), type, term, body);
 
   Map<String, Object?> manifest() {
-    profile.tools = runner.tools.keys.toList()..sort();
+    profile.tools = {...runner.tools.keys, ...extraTools}.toList()..sort();
     final m = profile.manifest(id);
     final x = kx;
     if (x != null) m['kx'] = x.publicB64;
@@ -518,6 +528,19 @@ class Drone {
       case 'task.fail':
       case 'finding.action':
         if (isLeader) _onLeaderMsg(env['type'] as String, _body(env), env['from'] as String);
+      case 'ask':
+        // Leader: a phone sends a goal (D25). Follower: the leader picked us to understand it.
+        if (isLeader) {
+          _onLeaderMsg('ask', _body(env), env['from'] as String);
+        } else if (env['from'] == leader) {
+          unawaited(_answerAsk(_body(env)));
+        }
+      case 'ask.reply':
+        if (isLeader) {
+          _onAskReply(_body(env), env['from'] as String); // from an AI phone: check, pass on
+        } else if (env['from'] == leader) {
+          _gotReply(_body(env));
+        }
       case 'alert':
         if (env['from'] == leader) _onAlert(_body(env));
       case 'task.assign':
@@ -1075,6 +1098,151 @@ class Drone {
     return true;
   }
 
+  /// Goal bar (D25): have the best ai.goal phone understand [goal]. Goes through
+  /// the leader, which picks the phone; [routed] gets its name and the reason.
+  /// Never throws: a failed ask has [AiGoalReply.error] set and the caller plans
+  /// with the rules.
+  Future<AiGoalReply> aiGoalHorde(String goal, {void Function(String name, String why)? routed}) async {
+    final q = goal.trim();
+    if (q.isEmpty || (!isLeader && link == null)) return const AiGoalReply.failed('failed');
+    final askId = '${id.substring(0, 8)}-$bootCount-${++_askN}';
+    final c = Completer<AiGoalReply>();
+    _asks[askId] = (done: c, routed: routed);
+    _toLeader('ask', {'id': askId, 'text': q.length > askMaxChars ? q.substring(0, askMaxChars) : q});
+    try {
+      // Two AI phones at most (10 s each) plus the hops.
+      return await c.future.timeout(const Duration(seconds: 2 * aiTrySeconds + 3));
+    } on TimeoutException {
+      return const AiGoalReply.failed('failed');
+    } finally {
+      _asks.remove(askId);
+    }
+  }
+
+  /// Asker: the link to the leader is gone, so no reply can come: plan with rules now.
+  void _dropAsks() {
+    for (final a in _asks.values) {
+      if (!a.done.isCompleted) a.done.complete(const AiGoalReply.failed('failed'));
+    }
+  }
+
+  /// Leader: send the goal to the best AI phone not tried yet (maybe us).
+  void _routeAsk(String askId) {
+    final job = _aiJobs[askId];
+    if (job == null) return;
+    job.timer?.cancel();
+    final t = now();
+    final pick = pickAnswerer([
+      if (aiGoal != null && extraTools.contains(aiGoalTool))
+        (id: id, name: name, ai: true, linked: true, brainScore: me().brainScore),
+      for (final p in peers.alive(t))
+        (
+          id: p.id,
+          name: p.name,
+          ai: (p.manifest['tools'] as List?)?.contains(aiGoalTool) == true,
+          linked: sessions.containsKey(p.id),
+          brainScore: p.candidate().brainScore,
+        ),
+    ], tried: job.tried);
+    if (pick == null) {
+      _aiJobs.remove(askId);
+      final none = job.tried.isEmpty;
+      log('note', none
+          ? '${plainName(job.asker)} typed a goal: no phone can run the AI model, planned with rules'
+          : 'Goal from ${plainName(job.asker)}: no AI phone answered in time, planned with rules', none ? 'info' : 'warn');
+      _routeReply({'id': askId, 'to': job.asker, 'error': none ? 'none' : 'failed'});
+      return;
+    }
+    job.tried.add(pick.id);
+    job.target = pick.id;
+    final why = 'best brain score ${pick.brainScore}';
+    log('note', 'Goal from ${plainName(job.asker)} understood on ${pick.name}: $why');
+    _routeReply({'id': askId, 'to': job.asker, 'stage': 'routed', 'by': pick.id, 'why': why});
+    // Slow or silent AI phone: the next one gets it.
+    job.timer = Timer(const Duration(seconds: aiTrySeconds), () {
+      if (_aiJobs[askId] != job) return;
+      log('note', '${pick.name} took over $aiTrySeconds s to understand a goal: trying the next AI phone', 'warn');
+      _routeAsk(askId);
+    });
+    final body = {'id': askId, 'text': job.text, 'to': job.asker};
+    if (pick.id == id) {
+      unawaited(_answerAsk(body));
+    } else {
+      sessions[pick.id]!.send(seal('ask', body));
+    }
+  }
+
+  /// Leader: an AI phone went away; move its goals to the next one at once.
+  void _aiPhoneGone(String droneId) {
+    for (final e in _aiJobs.entries.toList()) {
+      if (e.value.target == droneId) _routeAsk(e.key);
+    }
+  }
+
+  /// AI phone: understand the goal with our model, reply through the leader.
+  Future<void> _answerAsk(Map<String, dynamic> body) async {
+    final f = aiGoal;
+    Map<String, Object?>? it;
+    if (f != null) {
+      try {
+        it = await f('${body['text'] ?? ''}');
+      } catch (_) {}
+    }
+    final reply = <String, Object?>{
+      'id': '${body['id'] ?? ''}',
+      'to': '${body['to'] ?? ''}',
+      'by': id,
+      if (it != null) 'intent': it else 'error': 'failed',
+    };
+    if (isLeader) {
+      _onAskReply(reply, id);
+    } else {
+      link?.send(seal('ask.reply', reply));
+    }
+  }
+
+  /// Leader: a reply from an AI phone. Understood -> to the asker; failed -> next phone.
+  void _onAskReply(Map<String, dynamic> body, String from) {
+    final askId = '${body['id'] ?? ''}';
+    final job = _aiJobs[askId];
+    if (job == null || job.target != from) return; // late or from a phone already replaced
+    if (body['intent'] is! Map) {
+      _routeAsk(askId);
+      return;
+    }
+    job.timer?.cancel();
+    _aiJobs.remove(askId);
+    _routeReply({'id': askId, 'to': job.asker, 'by': from, 'intent': body['intent']});
+  }
+
+  /// Leader: deliver to the phone that asked (maybe us).
+  void _routeReply(Map<String, Object?> body) {
+    final to = '${body['to'] ?? ''}';
+    if (to == id) {
+      _gotReply(body);
+    } else {
+      sessions[to]?.send(seal('ask.reply', body));
+    }
+  }
+
+  /// Asker: progress ('routed') or the final answer.
+  void _gotReply(Map<String, dynamic> body) {
+    final a = _asks['${body['id'] ?? ''}'];
+    if (a == null || a.done.isCompleted) return;
+    final by = '${body['by'] ?? ''}';
+    final byName = by.isEmpty ? '' : plainName(by);
+    if (body['stage'] == 'routed') {
+      a.routed?.call(byName, '${body['why'] ?? ''}');
+      return;
+    }
+    final it = body['intent'];
+    if (it is Map && it['mission'] is String) {
+      a.done.complete(AiGoalReply(mission: it['mission'] as String, outside: it['outside'] == true, by: byName));
+    } else {
+      a.done.complete(AiGoalReply.failed(body['error'] == 'none' ? 'none' : 'failed'));
+    }
+  }
+
   void stopMission() => _toLeader('mission', {'action': 'stop', 'id': '${mission?['id'] ?? ''}', 'inputs': {}});
 
   /// Send to the leader, or handle locally when we are the leader.
@@ -1093,6 +1261,11 @@ class Drone {
     final t = now();
     final who = display(from);
     switch (type) {
+      case 'ask':
+        final askId = '${body['id'] ?? ''}', text = '${body['text'] ?? ''}'.trim();
+        if (askId.isEmpty || text.isEmpty || _aiJobs.containsKey(askId)) return;
+        _aiJobs[askId] = _AiJob(from, text.length > askMaxChars ? text.substring(0, askMaxChars) : text);
+        _routeAsk(askId);
       case 'note':
         if (notes.add('${body['id'] ?? ''}', from, plainName(from), '${body['text'] ?? ''}', t)) _seeNotes(t);
       case 'mission':
@@ -1666,7 +1839,10 @@ class Drone {
       (text) => _onWsMessage(text, conn, onHello: (id) => droneId = id),
       () {
         final d = droneId;
-        if (d != null && identical(sessions[d], conn)) sessions.remove(d);
+        if (d != null && identical(sessions[d], conn)) {
+          sessions.remove(d);
+          _aiPhoneGone(d); // a goal it was understanding goes to the next AI phone
+        }
       },
     );
   }
@@ -2000,6 +2176,7 @@ class Drone {
     if (current != null && (target != _linkTarget || current.isClosed)) {
       await current.close();
       link = null;
+      _dropAsks(); // goals in flight can't get a reply over the old link: rules now
     }
     if (link == null && target != null && !_connecting) {
       _connecting = true;
@@ -2192,4 +2369,14 @@ class FrameLink {
   bool get isClosed => _conn?.isClosed ?? false;
   void send(Uint8List frame) => _local != null ? _local(frame) : _conn!.sendBytes(frame);
   Future<void> close() async => _conn?.close();
+}
+
+/// Leader side of one goal being understood (D25).
+class _AiJob {
+  _AiJob(this.asker, this.text);
+  final String asker;
+  final String text;
+  final Set<String> tried = {};
+  String? target;
+  Timer? timer;
 }

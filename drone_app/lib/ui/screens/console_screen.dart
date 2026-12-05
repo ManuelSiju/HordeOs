@@ -64,13 +64,32 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     if (text.isEmpty) return;
     FocusScope.of(context).unfocus();
     _goal.clear();
-    final intent = await widget.app.goalIntent(text);
-    if (!mounted) return;
+    // Goal AI (D25): this phone's model, another horde phone's, or the rules.
+    var waiting = ChatMessage.waiting('Understanding your goal…');
     setState(() {
       _chat
         ..add(ChatMessage.user(text))
-        ..add(ChatMessage.horde(planGoal(text, d.missions, d.planDevices(), intent: intent)));
+        ..add(waiting);
       if (_chat.length > 12) _chat.removeRange(0, _chat.length - 12);
+    });
+    final (intent, note) = await widget.app.goalIntent(text, status: (st) {
+      if (!mounted) return;
+      setState(() {
+        final i = _chat.indexOf(waiting);
+        waiting = ChatMessage.waiting(st);
+        if (i >= 0) _chat[i] = waiting;
+      });
+    });
+    if (!mounted) return;
+    final plan = planGoal(text, d.missions, d.planDevices(), intent: intent);
+    setState(() {
+      final i = _chat.indexOf(waiting);
+      final card = ChatMessage.horde(plan, note: note);
+      if (i >= 0) {
+        _chat[i] = card;
+      } else {
+        _chat.add(card);
+      }
     });
   }
 
@@ -130,9 +149,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
               messages: _chat,
               onStart: (id) => showMissionLauncher(context, app, preselect: id),
               onClose: () => setState(_chat.clear),
-              llmOn: kIsWeb ? null : app.llmIntent,
-              llmStatus: app.llmStatus,
-              onLlm: (v) => app.setLlmIntent(v),
+              // Only phones that hold a model file see the switch (D25); others ask the horde.
             ),
           Expanded(
             child: wide

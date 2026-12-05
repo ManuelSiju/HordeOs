@@ -10,22 +10,28 @@ import '../../core/goal_planner.dart';
 import '../theme.dart';
 
 class ChatMessage {
-  ChatMessage.user(this.text) : plan = null;
-  ChatMessage.horde(GoalPlan this.plan) : text = plan.summary;
+  ChatMessage.user(this.text)
+      : plan = null,
+        note = '',
+        waiting = false;
+  ChatMessage.horde(GoalPlan this.plan, {this.note = ''})
+      : text = plan.summary,
+        waiting = false;
+
+  /// "Understanding your goal on Galaxy A73…" while an AI model reads it (D25).
+  ChatMessage.waiting(this.text)
+      : plan = null,
+        note = '',
+        waiting = true;
   final String text;
   final GoalPlan? plan;
+  final String note; // the rules planned it, and why (one line)
+  final bool waiting;
 }
 
 class GoalChatPanel extends StatefulWidget {
-  const GoalChatPanel(
-      {super.key, required this.messages, required this.onStart, required this.onClose, this.llmOn, this.llmStatus = '', this.onLlm});
+  const GoalChatPanel({super.key, required this.messages, required this.onStart, required this.onClose});
   final List<ChatMessage> messages;
-
-  /// On-device model switch (Android only; null hides it). It only reads which
-  /// mission a goal means; the plan itself is always the deterministic planner.
-  final bool? llmOn;
-  final String llmStatus;
-  final ValueChanged<bool>? onLlm;
   final void Function(String missionId) onStart;
   final VoidCallback onClose;
 
@@ -63,18 +69,8 @@ class _GoalChatPanelState extends State<GoalChatPanel> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
           children: [
-            for (final m in widget.messages) m.plan == null ? _userBubble(m.text) : _planCard(m.plan!),
-            if (widget.llmOn != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Row(children: [
-                  Expanded(
-                    child: Text('Read goals with on-device AI · ${widget.llmOn! ? widget.llmStatus : 'off (rules)'}',
-                        style: HordeType.meta),
-                  ),
-                  ShadSwitch(value: widget.llmOn!, onChanged: widget.onLlm),
-                ]),
-              ),
+            for (final m in widget.messages)
+              m.waiting ? _waiting(m.text) : (m.plan == null ? _userBubble(m.text) : _planCard(m.plan!, m.note)),
           ],
         ),
         Positioned(
@@ -100,7 +96,23 @@ class _GoalChatPanelState extends State<GoalChatPanel> {
         ),
       );
 
-  Widget _planCard(GoalPlan p) {
+  Widget _waiting(String text) => Container(
+        margin: const EdgeInsets.only(top: 8, right: 32),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: HordeColors.background,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: HordeColors.brain.withValues(alpha: 0.6)),
+        ),
+        child: Row(children: [
+          const Icon(LucideIcons.sparkles, size: 18, color: HordeColors.brain),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: HordeType.body.copyWith(color: HordeColors.brain))),
+          const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+      );
+
+  Widget _planCard(GoalPlan p, String note) {
     final (color, word) = switch (p.status) {
       Feasibility.possible => (HordeColors.ok, 'Can do'),
       Feasibility.partial => (HordeColors.warn, 'Partly'),
@@ -124,8 +136,20 @@ class _GoalChatPanelState extends State<GoalChatPanel> {
             child: Text(m == null || p.status == Feasibility.outOfScope ? word : '$word · ${m.title}',
                 style: HordeType.body.copyWith(color: color, fontWeight: FontWeight.w600)),
           ),
-          if (p.intent?.source == 'llm') Text('AI read', style: HordeType.meta),
+
         ]),
+        if (p.intent?.source == 'llm')
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Row(children: [
+              const Icon(LucideIcons.sparkles, size: 14, color: HordeColors.brain),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text('Goal understood by the AI model on ${p.intent!.by}',
+                    style: HordeType.meta.copyWith(color: HordeColors.brain)),
+              ),
+            ]),
+          ),
         const SizedBox(height: 4),
         Text(p.summary, style: HordeType.body),
         for (final s in p.steps) _step(p, s),
@@ -138,6 +162,7 @@ class _GoalChatPanelState extends State<GoalChatPanel> {
               Expanded(child: Text(x, style: HordeType.body.copyWith(fontSize: 15, color: HordeColors.warn))),
             ]),
           ),
+        if (note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(note, style: HordeType.meta)),
         for (final n in p.notes)
           Padding(padding: const EdgeInsets.only(top: 4), child: Text(n, style: HordeType.meta)),
         if (m != null && p.status != Feasibility.outOfScope) ...[

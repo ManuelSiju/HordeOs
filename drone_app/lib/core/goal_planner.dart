@@ -18,11 +18,12 @@ import 'scheduler.dart';
 enum Feasibility { possible, partial, outOfScope }
 
 class Intent {
-  const Intent({this.mission, this.outsideContact = false, this.matched = const [], this.source = 'rules'});
+  const Intent({this.mission, this.outsideContact = false, this.matched = const [], this.source = 'rules', this.by = ''});
   final String? mission; // mission id, null = nothing matched
   final bool outsideContact;
   final List<String> matched; // goal words that decided it (shown as the reason)
   final String source; // rules | llm
+  final String by; // phone whose AI model understood the goal (llm only)
 }
 
 class PlanStep {

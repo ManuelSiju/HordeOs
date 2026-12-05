@@ -51,3 +51,9 @@ drone_app/android/.kotlin/
 
 # make try: throwaway laptop horde
 .hordeos-try/
+
+# Demo video: recordings, renders and voice clips stay local
+docs/video/raw/
+docs/video/out/
+docs/video/vo/
+docs/video/work/
