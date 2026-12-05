@@ -26,7 +26,9 @@ def test_leader_score_formula():
     #      + 0.10*idle (500 still, + 500 screen off)
     assert leader_score({"charging": True, "link": 80, "load_pct": 0}, 600) == 711
     assert leader_score({"charging": True, "link": 80, "load_pct": 0, "still": True}, 600) == 761
-    assert brain_score({"charging": True, "link": 80, "load_pct": 0, "infer_ms": 100, "thermal": "none"}) == 980
+    assert brain_score({"charging": True, "link": 80, "load_pct": 0, "infer_ms": 100, "thermal": "none"}) == 880
+    # D22 brain stability: lying still with the screen off adds 0.10 of 1000
+    assert brain_score({"charging": True, "link": 80, "load_pct": 0, "infer_ms": 100, "thermal": "none", "still": True, "screen_off": True}) == 980
 
 
 def test_eligibility():

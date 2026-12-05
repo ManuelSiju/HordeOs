@@ -22,10 +22,11 @@ leader:
 
 brain:
   speed: 0.40
-  energy: 0.25
+  energy: 0.20
   thermal: 0.15
   link: 0.10
-  load: 0.10
+  load: 0.05
+  stable: 0.10      # same as leader idle: lying still with the screen off (not about to walk away)
 
 election:
   hysteresis_s: 10       # a better drone must lead by preempt_margin for this long to take over

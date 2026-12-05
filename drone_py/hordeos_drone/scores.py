@@ -78,7 +78,7 @@ def s_hands(live: dict) -> int:
 # ---- config/scoring.yaml (weights in whole percent; integer maths) --------------------
 CONFIG_PATH = pathlib.Path(__file__).resolve().parents[2] / "config" / "scoring.yaml"
 LEADER_KEYS = ("energy", "spec", "thermal", "link", "idle")
-BRAIN_KEYS = ("speed", "energy", "thermal", "link", "load")
+BRAIN_KEYS = ("speed", "energy", "thermal", "link", "load", "stable")
 
 
 def _read_simple_yaml(text: str) -> dict:
@@ -128,5 +128,5 @@ def leader_score(live: dict, uptime_s: int = 0) -> int:
 
 def brain_score(live: dict) -> int:
     parts = {"speed": s_speed(live), "energy": s_energy(live), "thermal": s_heat(live),
-             "link": s_link(live), "load": s_idle(live)}
+             "link": s_link(live), "load": s_idle(live), "stable": s_hands(live)}
     return sum(w * parts[k] for k, w in CONFIG["brain"].items()) // 100

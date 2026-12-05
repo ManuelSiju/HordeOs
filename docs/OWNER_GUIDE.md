@@ -12,6 +12,6 @@
 2. Console → type any goal → turn on the switch "Read goals with on-device AI" under the chat. The status should read `ready: … (gpu)`.
 3. Type "find the SOS phone and text the police". The plan card shows "AI read" when the model answered within 3 s.
 4. Measure from the laptop:
-   `adb -s RZCW11V6TLT forward tcp:17800 tcp:7700 && curl -X POST "http://127.0.0.1:17800/api/dev/goal?text=find%20my%20lost%20son"`
+   `adb -s RZCW11V6TLT forward tcp:27800 tcp:7700 && curl -X POST "http://127.0.0.1:27800/api/dev/goal?text=find%20my%20lost%20son"`
    Record `ms` and `source` (llm or rules).
    - Measured on the Oppo A11k (CPU, the GPU is rejected): over 3 s, so the rules were used. That is the expected fallback.

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_state.dart';
+import '../overlays/confirm_sheet.dart';
 import '../theme.dart';
 import '../widgets/role_card.dart';
 import '../widgets/sos_surface.dart';
@@ -16,16 +17,16 @@ class SosDroneView extends StatelessWidget {
   final AppState app;
 
   Future<void> _confirmStop(BuildContext context) async {
-    final ok = await showShadDialog<bool>(
-      context: context,
-      builder: (ctx) => ShadDialog.alert(
-        title: const Text('Stop SOS?'),
-        description: const Text('Rescuers will no longer be able to find this phone.'),
-        actions: [
-          ShadButton.outline(child: const Text('Keep SOS on'), onPressed: () => Navigator.of(ctx).pop(false)),
-          ShadButton.destructive(child: const Text('Stop SOS'), onPressed: () => Navigator.of(ctx).pop(true)),
-        ],
-      ),
+    // Same confirmation sheet as Leave and End mission: what stopping does.
+    final ok = await confirmSheet(
+      context,
+      title: 'Stop SOS?',
+      effects: const [
+        'This phone stops calling for help over Bluetooth: rescuers can no longer find it.',
+        'An SOS a rescuer already received stays with the horde (and any text already sent stays sent).',
+        'You can start SOS again from the Join screen at any time.',
+      ],
+      action: 'Stop SOS',
     );
     if (ok == true) await app.stopSos();
   }

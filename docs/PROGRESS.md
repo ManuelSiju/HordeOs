@@ -9,11 +9,11 @@ Legend:
 
 | # | Item | Status | Evidence / remaining |
 |---|------|--------|----------------------|
-| 1 | Confirm sheets: Leave / End Mission / Cancel SOS | done | confirm_sheet.dart. Cancel SOS uses hold 3 s (check the wording) |
+| 1 | Confirm sheets: Leave / End Mission / Stop SOS | done | confirm_sheet.dart used by all three (Stop SOS moved off the old alert) |
 | 2 | Join screen | done | join_screen.dart |
 | 3 | Plain Events page | done | plain_event.dart, event_row.dart; plain_event_test |
 | 4 | Wording | done | app + dashboard; re-audit in item 19 |
-| 5 | scoring.yaml | done (D22) | Brain "stability bonus" still to add; scoring_test, election vectors 60 |
+| 5 | scoring.yaml | done (D22) | Brain: speed .40 energy .20 thermal .15 link .10 load .05 stable .10; Dart+Python+60 vectors agree; pytest 56/56 |
 | 6 | DEMO profile | done (D20) | `make demo-reset` |
 | 7 | Oppo Wi-Fi recover, hot cameras, web build | done (D21) | iPhone Acknowledge: hw (web_check needs a Finding) |
 | 8 | Horde radar | done (D23) | Parts A+B; verified on A73+Oppo (BLE "far · approximate · indoor"); geo_test |

@@ -76,14 +76,14 @@ class ScoringConfig {
       required this.preemptMargin, required this.pinBonus});
 
   final Map<String, int> leader; // energy, spec, thermal, link, idle (percent)
-  final Map<String, int> brain; // speed, energy, thermal, link, load (percent)
+  final Map<String, int> brain; // speed, energy, thermal, link, load, stable (percent)
   final int hysteresisS;
   final int preemptMargin;
   final int pinBonus;
 
   static const ScoringConfig defaults = ScoringConfig(
     leader: {'energy': 35, 'spec': 25, 'thermal': 15, 'link': 15, 'idle': 10},
-    brain: {'speed': 40, 'energy': 25, 'thermal': 15, 'link': 10, 'load': 10},
+    brain: {'speed': 40, 'energy': 20, 'thermal': 15, 'link': 10, 'load': 5, 'stable': 10},
     hysteresisS: 10,
     preemptMargin: 200,
     pinBonus: 2000,
@@ -110,7 +110,7 @@ class ScoringConfig {
     int num0(String k, int d) => e[k] is num ? (e[k] as num).round() : d;
     return ScoringConfig(
       leader: weights('leader', const ['energy', 'spec', 'thermal', 'link', 'idle']),
-      brain: weights('brain', const ['speed', 'energy', 'thermal', 'link', 'load']),
+      brain: weights('brain', const ['speed', 'energy', 'thermal', 'link', 'load', 'stable']),
       hysteresisS: num0('hysteresis_s', 10),
       preemptMargin: num0('preempt_margin', 200),
       pinBonus: num0('pin_bonus', 2000),
@@ -144,6 +144,7 @@ int brainScore(Map<String, Object?> live) {
     'thermal': sHeat(live),
     'link': sLink(live),
     'load': sIdle(live),
+    'stable': sHands(live), // a Brain lying still is less likely to walk off mid-task
   };
   var sum = 0;
   scoring.brain.forEach((k, w) => sum += w * (parts[k] ?? 0));
