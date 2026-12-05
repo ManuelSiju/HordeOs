@@ -209,15 +209,15 @@ class HordeRadar extends StatelessWidget {
             }
 
             final spots = <(Offset, RadarMember)>[];
-            var unknown = 0;
             for (final m in members) {
               final p = m.place;
               final d = m.direction;
               if (d != null) {
                 spots.add((at(d, p.f), m));
               } else {
-                // No direction yet: spread fixed around the circle so every phone shows.
-                final a = (unknown++ * 137.5 + 30) * math.pi / 180;
+                // No direction yet: a fixed angle per phone (from its id), so the dot
+                // stays put on screen instead of jumping as others come and go.
+                final a = m.id.codeUnits.fold<int>(7, (h, c) => (h * 31 + c) % 360) * math.pi / 180;
                 spots.add((o + Offset(math.sin(a), -math.cos(a)) * (r * p.f), m));
               }
             }
@@ -280,6 +280,17 @@ class _RadarPainter extends CustomPainter {
     );
   }
 
+  void _phone(Canvas c, Offset at, Color color) {
+    final body = RRect.fromRectAndRadius(Rect.fromCenter(center: at, width: 16, height: 26), const Radius.circular(4));
+    c.drawRRect(body, Paint()..color = color);
+    // Screen and home dot in the background colour, so it reads as a phone.
+    c.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromCenter(center: at - const Offset(0, 2), width: 11, height: 16), const Radius.circular(2)),
+      Paint()..color = HordeColors.background,
+    );
+    c.drawCircle(at + const Offset(0, 9), 1.6, Paint()..color = HordeColors.background);
+  }
+
   void _text(Canvas c, String s, Offset at, Color color, {double size = 14, bool bold = false, bool center = true}) {
     final tp = TextPainter(
       text: TextSpan(
@@ -318,7 +329,10 @@ class _RadarPainter extends CustomPainter {
     }
     // You: the middle; your wedge points up (where the phone points) when a compass exists.
     if (heading != null) _wedge(c, o, 0, r * 0.35, 0.35, myColor.withValues(alpha: 0.35));
+    // You: the phone showing this radar, always the middle.
+    c.drawCircle(o, 11, Paint()..color = myColor.withValues(alpha: 0.25));
     c.drawCircle(o, 7, Paint()..color = myColor);
+    _text(c, 'You', o + const Offset(0, 20), HordeColors.text, size: 13, bold: true);
     // Sightings: red spot (two cameras crossed) or red wedge (one camera's direction).
     final red = Paint()..color = HordeColors.alert.withValues(alpha: 0.25);
     final redLine = Paint()
@@ -354,11 +368,12 @@ class _RadarPainter extends CustomPainter {
         final label = m.distanceM != null ? '${m.name} · ${formatDistance(m.distanceM!)}' : m.name;
         _text(c, label, o + v * 0.78, HordeColors.text, size: 13);
       } else {
-        c.drawCircle(p, 9, Paint()..color = m.role.color);
+        // Another phone: a small phone shape in its role colour (You are the round dot).
+        _phone(c, p, m.role.color);
         _text(
           c,
           m.distanceM != null ? '${m.name} · ${formatDistance(m.distanceM!)}' : m.name,
-          p + const Offset(0, 19),
+          p + const Offset(0, 23),
           HordeColors.text,
           size: 13,
         );

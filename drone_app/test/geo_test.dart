@@ -3,8 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hordeos/core/geo.dart';
 
-Fix fx(double lat, double lon, {int acc = 5, int age = 1}) =>
-    Fix((lat * 1e7).round(), (lon * 1e7).round(), accM: acc, ageS: age);
+Fix fx(double lat, double lon, {int acc = 5, int age = 1}) => Fix((lat * 1e7).round(), (lon * 1e7).round(), accM: acc, ageS: age);
 
 void main() {
   test('distance: known pairs', () {
@@ -32,19 +31,20 @@ void main() {
 
   test('radar zones: close phones are always a dot inside, far ones an arrow on the rim', () {
     expect(radarPlace(gpsM: 12).far, isFalse);
-    expect(radarPlace(gpsM: 12).f, closeTo(radarInner * 12 / 30, 1e-9));
-    expect(radarPlace(gpsM: 1).f, 0.15); // never hidden under the middle dot
+    expect(radarPlace(gpsM: 27).f, closeTo(radarInner * 27 / 30, 1e-9));
+    expect(radarPlace(gpsM: 1).f, closeTo(radarInner * 0.6, 1e-9)); // never hidden under the middle dot (You)
     expect(radarPlace(gpsM: 80).far, isTrue);
     // Indoors: Bluetooth band decides (the phones on one table must show a dot).
     expect(radarPlace(band: 'very close').far, isFalse);
     expect(radarPlace(band: 'very close').f < radarInner, isTrue);
     expect(radarPlace(band: 'nearby').f < radarInner, isTrue);
-    expect(radarPlace(band: 'farther away').far, isTrue);
+    expect(radarPlace(band: 'farther away').far, isFalse); // heard over Bluetooth = within ~30 m
     // Good GPS beats Bluetooth; rough GPS only when nothing else.
     expect(radarPlace(gpsM: 200, band: 'very close').far, isTrue);
     expect(radarPlace(roughM: 20).far, isFalse);
     expect(radarPlace(roughM: 300).far, isTrue);
-    expect(radarPlace().far, isTrue);
+    expect(radarPlace(roughM: 300, band: 'nearby').far, isFalse); // Bluetooth hears it: close
+    expect(radarPlace().far, isFalse); // no measurement yet (same Wi-Fi): a dot, never missing
   });
 
   test('indoor fallback', () {

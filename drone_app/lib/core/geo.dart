@@ -43,8 +43,7 @@ double _deg(double r) => r * 180 / math.pi;
 /// Great-circle distance in metres (haversine).
 double distanceM(Fix a, Fix b) {
   final dLat = _rad(b.lat - a.lat), dLon = _rad(b.lon - a.lon);
-  final h = math.pow(math.sin(dLat / 2), 2) +
-      math.cos(_rad(a.lat)) * math.cos(_rad(b.lat)) * math.pow(math.sin(dLon / 2), 2);
+  final h = math.pow(math.sin(dLat / 2), 2) + math.cos(_rad(a.lat)) * math.cos(_rad(b.lat)) * math.pow(math.sin(dLon / 2), 2);
   return 2 * earthRadiusM * math.asin(math.min(1, math.sqrt(h)));
 }
 
@@ -82,8 +81,7 @@ String rssiBand(int rssi) => rssi >= -70 ? 'very close' : (rssi >= -85 ? 'nearby
 double rssiBar(int rssi) => ((rssi + 100) / 50).clamp(0.0, 1.0);
 
 /// "12 m", "1.4 km".
-String formatDistance(double m) =>
-    m < 1000 ? '${m.round()} m' : '${(m / 1000).toStringAsFixed(m < 10000 ? 1 : 0)} km';
+String formatDistance(double m) => m < 1000 ? '${m.round()} m' : '${(m / 1000).toStringAsFixed(m < 10000 ? 1 : 0)} km';
 
 // ---- Sighting location (item 12) ---------------------------------------------
 // Where a camera's detection is, from the camera phone's GPS fix, the compass
@@ -114,9 +112,9 @@ String compassPoint(double deg) => const ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 
 }
 
 Fix fromLocal(Fix origin, double x, double y) => Fix(
-      (origin.latE7 + _deg(y / earthRadiusM) * 1e7).round(),
-      (origin.lonE7 + _deg(x / (earthRadiusM * math.cos(_rad(origin.lat)))) * 1e7).round(),
-    );
+  (origin.latE7 + _deg(y / earthRadiusM) * 1e7).round(),
+  (origin.lonE7 + _deg(x / (earthRadiusM * math.cos(_rad(origin.lat)))) * 1e7).round(),
+);
 
 class Cross {
   const Cross(this.at, this.radiusM, this.distA);
@@ -154,14 +152,18 @@ const radarInner = 0.55; // inner circle radius as a fraction of the disc radius
 /// Where a member goes: `f` = fraction of the disc radius (0 = middle, 1 = rim),
 /// `far` = on the rim as an arrow. `gpsM`: distance from two good GPS fixes;
 /// `band`: Bluetooth band (rssiBand); `roughM`: distance from poor fixes that is
-/// still larger than both accuracies together. First known source wins.
+/// still larger than both accuracies together.
+/// Only a measured distance over 30 m puts a phone on the rim. Hearing it over
+/// Bluetooth at all means it is within Bluetooth range, and a phone with no
+/// measurement yet is on the same Wi-Fi: both stay dots in the inner circle, so a
+/// signal gap never throws a phone that is right next to you out to the rim.
 ({double f, bool far}) radarPlace({double? gpsM, String? band, double? roughM}) {
   if (gpsM != null) {
-    return gpsM <= radarCloseM ? (f: math.max(0.15, radarInner * gpsM / radarCloseM), far: false) : (f: 1.0, far: true);
+    return gpsM <= radarCloseM ? (f: radarInner * math.max(0.6, gpsM / radarCloseM), far: false) : (f: 1.0, far: true);
   }
-  if (band == 'very close') return (f: radarInner * 0.4, far: false);
+  if (band == 'very close') return (f: radarInner * 0.65, far: false);
   if (band == 'nearby') return (f: radarInner * 0.8, far: false);
-  if (band != null) return (f: 1.0, far: true);
-  if (roughM != null && roughM <= radarCloseM) return (f: radarInner * 0.8, far: false);
-  return (f: 1.0, far: true);
+  if (band != null) return (f: radarInner * 0.9, far: false);
+  if (roughM != null && roughM > radarCloseM) return (f: 1.0, far: true);
+  return (f: radarInner * 0.9, far: false);
 }
