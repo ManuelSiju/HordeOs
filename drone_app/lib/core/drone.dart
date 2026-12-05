@@ -24,6 +24,7 @@ import 'envelope.dart';
 import 'events.dart';
 import 'geo.dart';
 import 'findings.dart';
+import 'notes.dart';
 import 'missions.dart';
 import 'peers.dart';
 import 'preflight.dart';
@@ -206,6 +207,14 @@ class Drone {
 
   /// UI hook: a new Finding (or a new snapshot for one) arrived on this drone.
   void Function(Finding f, bool isNew)? onFinding;
+
+  /// A message to the whole horde arrived (not one this phone sent): name, text.
+  void Function(String from, String text)? onNote;
+
+  /// Horde messages (Console "Message"), see notes.dart.
+  final NoteBoard notes = NoteBoard();
+  int _noteN = 0;
+  static const noteMaxChars = NoteBoard.maxChars;
 
   bool running = false;
   final List<Timer> _timers = [];
@@ -503,6 +512,7 @@ class Drone {
       case 'leave':
         _onLeave(env, conn.ip);
       case 'mission':
+      case 'note':
       case 'task.ack':
       case 'task.result':
       case 'task.fail':
@@ -1048,6 +1058,17 @@ class Drone {
   void startMission(String missionId, Map<String, Object?> inputs) =>
       _toLeader('mission', {'action': 'start', 'id': missionId, 'inputs': inputs});
 
+  /// Console: send a short message to every phone in the horde (via the leader).
+  void sendNote(String text) {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    _noteN++;
+    _toLeader('note', {
+      'id': '${id.substring(0, 8)}-$bootCount-$_noteN',
+      'text': clean.length > noteMaxChars ? clean.substring(0, noteMaxChars) : clean,
+    });
+  }
+
   void stopMission() => _toLeader('mission', {'action': 'stop', 'id': '${mission?['id'] ?? ''}', 'inputs': {}});
 
   /// Send to the leader, or handle locally when we are the leader.
@@ -1066,6 +1087,8 @@ class Drone {
     final t = now();
     final who = display(from);
     switch (type) {
+      case 'note':
+        if (notes.add('${body['id'] ?? ''}', from, who, '${body['text'] ?? ''}', t)) _seeNotes(t);
       case 'mission':
         final m = missions['${body['id']}'];
         if (body['action'] == 'stop') {
@@ -1373,6 +1396,15 @@ class Drone {
     if (res == null) return;
     final (f, isNew) = res;
     if (task.tool == 'vision.detect' || task.tool == 'face.match') _locate(f, t);
+    if (task.tool == 'mic.keywords') {
+      // Heard, not seen: where the listening phone is (its place name) and that
+      // it has no direction; every radar rings that phone.
+      final live = _liveOf(f.source);
+      final place = live['place'] is String && '${live['place']}'.isNotEmpty ? ' · ${live['place']}' : '';
+      f.fields
+        ..['place'] = 'next to ${display(f.source)}$place'
+        ..['heard'] = true;
+    }
     if (isNew) {
       log(
         'finding',
@@ -1838,6 +1870,7 @@ class Drone {
       'tasks': table.toJson(),
       'findings': findings.toJson(now: now()),
       'relays': relays.toList(),
+      if (notes.notes.isNotEmpty) 'notes': notes.toState(now()),
       if (lastMigrationMs != null) 'migration': {'ms': lastMigrationMs, 'what': lastMigration},
       if (handoffN > 0) 'handoff': {'n': handoffN, 'text': lastHandoff},
     });
@@ -1865,6 +1898,8 @@ class Drone {
         ..addAll([for (final r in rl) '$r']);
     }
     _adoptMission(body, t);
+    notes.adopt(body['notes'], t);
+    _seeNotes(t);
     // Learn about drones the leader hears but we don't (e.g. broadcast blocked, browsers).
     final drones = body['drones'];
     if (drones is! List) return;
@@ -1891,6 +1926,14 @@ class Drone {
         peer.manifest = {...peer.manifest, 'live': row['live']};
       }
       if (row['status'] == 'alive') peer.heardViaLeader = t;
+    }
+  }
+
+  /// Log each new horde message once; pop it up when fresh and not ours.
+  void _seeNotes(double t) {
+    for (final (name, text, popup) in notes.fresh(t, id)) {
+      log('note', '$name to the horde: $text');
+      if (popup) onNote?.call(name, text);
     }
   }
 

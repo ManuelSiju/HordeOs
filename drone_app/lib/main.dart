@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'app_state.dart';
 import 'platform/device_profile.dart' show moveToBack, reportCrash;
+import 'ui/overlays/note_sheet.dart';
 import 'ui/screens/console_screen.dart';
 import 'ui/screens/drone_screen.dart';
 import 'ui/screens/drone_sos.dart';
@@ -74,6 +75,13 @@ class HordeApp extends StatelessWidget {
               ),
               // Fall check: "Are you OK?" covers whatever screen is showing.
               if (app.okReason.isNotEmpty) Positioned.fill(child: OkPrompt(app: app)),
+              // Horde message: a pop-up over any screen until OK.
+              ValueListenableBuilder<(String, String)?>(
+                valueListenable: app.note,
+                builder: (context, n, _) => n == null
+                    ? const SizedBox.shrink()
+                    : Positioned.fill(child: NoteBanner(from: n.$1, text: n.$2, onClose: () => app.note.value = null)),
+              ),
             ]),
           ),
         ),

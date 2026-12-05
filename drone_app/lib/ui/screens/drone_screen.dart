@@ -17,6 +17,7 @@ import '../plain_event.dart';
 import '../../platform/hotspot.dart' show wifiQr;
 import '../theme.dart';
 import '../overlays/consent_sheet.dart';
+import '../overlays/finding_takeover.dart';
 import '../widgets/event_row.dart';
 import '../widgets/horde_radar.dart';
 import '../../tools/presence.dart';
@@ -45,20 +46,34 @@ class _DroneScreenState extends State<DroneScreen> {
   void initState() {
     super.initState();
     widget.app.newFinding.addListener(_onFinding);
+    widget.app.takeover.addListener(_onTakeover);
   }
 
   @override
   void dispose() {
     widget.app.newFinding.removeListener(_onFinding);
+    widget.app.takeover.removeListener(_onTakeover);
     super.dispose();
+  }
+
+  /// High-priority Finding (call for help, SOS, a match): full screen on every
+  /// phone, not only on the Console, with who saw/heard it and where.
+  void _onTakeover() {
+    final id = widget.app.takeover.value;
+    if (id == null || !mounted) return;
+    widget.app.takeover.value = null;
+    showFindingTakeover(context, widget.app, id);
   }
 
   void _onFinding() {
     final d = widget.app.drone;
     final f = d?.findings[widget.app.newFinding.value ?? ''];
     if (!mounted || f == null) return;
+    if (f.high) return; // shown full screen (_onTakeover)
     final what = f.fields.length > 1 ? f.label : '${f.label} (${f.confidence} %)';
-    showReasonToast(context, 'New finding: $what', 'Open the Console to act on it.', color: HordeColors.alert);
+    final where = '${f.fields['place'] ?? ''}';
+    showReasonToast(context, 'New finding: $what', where.isEmpty ? 'Open the Console to act on it.' : where,
+        color: HordeColors.alert);
   }
 
   void _maybeToast(Drone d) {

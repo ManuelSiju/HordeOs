@@ -77,6 +77,7 @@ Messages from our own UUID are ignored silently (we hear our own broadcasts).
 | `task.ack` | WS assignee→leader | `{"id":"t-3","attempt":2}` tool started; lease renewed |
 | `task.result` | WS assignee→leader | `{"id","attempt","result":{...}}`; a result whose (id, attempt, sender) is not current is **stale** and discarded (counted) |
 | `task.fail` | WS assignee→leader | `{"id","attempt","reason"}`; back to pending, or failed after 3 attempts |
+| `note` | WS any→leader | `{"id":"<sender8>-<boot>-<n>","text":"…"}` (≤ 200 chars): a horde message from the Console. The leader keeps the last 5 and shares them in `state.notes` as `{id, from, name, text, age_s}` (leader-local age, no wall clock); each phone shows each id once, as a pop-up only when ≤ 30 s old and not its own |
 
 Task: `{"id","mission","role","tool","needs":[consent keys],"input":{...},"assigned":"<uuid or empty>","attempt":N,"lease_ms":3000,"status":"pending|assigned|running|done|failed","retries":N,"reason":"<why>"}`.
 Lease deadlines are leader-local monotonic times and never sent; a new leader gives every

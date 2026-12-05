@@ -13,6 +13,7 @@ import '../../core/goal_planner.dart';
 import '../overlays/confirm_sheet.dart';
 import '../overlays/finding_takeover.dart';
 import '../overlays/mission_launcher.dart';
+import '../overlays/note_sheet.dart';
 import '../theme.dart';
 import '../widgets/event_row.dart';
 import '../widgets/finding_card.dart';
@@ -262,6 +263,13 @@ class _CommandBar extends StatelessWidget {
                 style: HordeType.meta),
           ]),
         ),
+        // Message every phone in the horde (works with or without a mission).
+        IconButton(
+          tooltip: 'Message the horde',
+          onPressed: () => showNoteSheet(context, app),
+          icon: const Icon(LucideIcons.messageSquare, color: HordeColors.text),
+        ),
+        const SizedBox(width: 4),
         // While a mission runs, End is one tap away (same confirmation as before);
         // otherwise Mission opens the launcher.
         if (missionTitle != null)

@@ -89,6 +89,11 @@ PlainEvent plainEvent(HordeEvent e) {
     case 'finding':
       return PlainEvent(LucideIcons.bell, e.level == 'alert' ? HordeColors.alert : HordeColors.text, humanize(t),
           group: 'findings');
+    case 'note':
+      if ((x = m(r'^(.+?) to the horde: (.*)$')) != null) {
+        return PlainEvent(LucideIcons.messageSquare, HordeColors.text, 'Message from ${x!.group(1)}', why: x.group(2)!);
+      }
+      return PlainEvent(LucideIcons.messageSquare, HordeColors.text, t);
     case 'mission':
       return PlainEvent(LucideIcons.flag, HordeColors.brain, humanize(t), group: 'findings');
     case 'peer':

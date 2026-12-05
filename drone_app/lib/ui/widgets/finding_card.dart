@@ -50,7 +50,7 @@ class FindingCard extends StatelessWidget {
     // Plain words for the person acting on it (timings live in the report / dashboard).
     final where = '${f.fields['place'] ?? ''}';
     final detail = [
-      'Seen by ${nameOf(f.source)}',
+      '${f.fields['heard'] == true ? 'Heard' : 'Seen'} by ${nameOf(f.source)}',
       if (where.isNotEmpty) where,
       if (f.hits > 1) '${f.hits} times',
     ].join(' · ');

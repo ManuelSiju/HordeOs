@@ -65,6 +65,9 @@ class AppState extends ChangeNotifier {
   /// Id of a new high-priority Finding the Console should show full screen.
   final ValueNotifier<String?> takeover = ValueNotifier(null);
 
+  /// Horde message to show as a pop-up on whatever screen is open: (from, text).
+  final ValueNotifier<(String, String)?> note = ValueNotifier(null);
+
   /// Latest new Finding (any priority), for a toast on the Drone screen.
   final ValueNotifier<String?> newFinding = ValueNotifier(null);
 
@@ -648,6 +651,10 @@ class AppState extends ChangeNotifier {
         unawaited(leave());
       })
       ..missions = await loadMissions()
+      ..onNote = ((from, text) {
+        note.value = (from, text);
+        HapticFeedback.vibrate();
+      })
       ..onFinding = (f, isNew) {
         if (!isNew) return;
         newFinding.value = f.id;
