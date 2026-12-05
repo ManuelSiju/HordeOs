@@ -3,6 +3,7 @@
 // Wide (>= 900 px): nodes + metrics left, Findings + events right (the full v1.2
 // dashboard layout comes later). Every number is measured; unknown = "—".
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -118,6 +119,9 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
               messages: _chat,
               onStart: (id) => showMissionLauncher(context, app, preselect: id),
               onClose: () => setState(_chat.clear),
+              llmOn: kIsWeb ? null : app.llmIntent,
+              llmStatus: app.llmStatus,
+              onLlm: (v) => app.setLlmIntent(v),
             ),
           Expanded(
             child: wide

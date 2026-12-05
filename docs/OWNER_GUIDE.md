@@ -1,0 +1,17 @@
+# HordeOS — Owner guide
+
+(The full guide is written in item 26. This file collects the hardware checks as items are built.)
+
+## Hardware checks for Manuel
+
+### Goal chat on-device model (item 9) — A73
+1. Copy the model to the A73 once. Qwen2.5-0.5B is Apache-2.0 and already downloaded to `~/hordeos-models/`:
+   `adb -s RZCW11V6TLT shell mkdir -p /sdcard/Android/data/dev.hordeos.hordeos/files/models`
+   `adb -s RZCW11V6TLT push ~/hordeos-models/qwen25-05b-q8.task /sdcard/Android/data/dev.hordeos.hordeos/files/models/`
+   - Optional: Gemma 3 1B instead. Accept the licence at huggingface.co/litert-community/Gemma3-1B-IT and download `Gemma3-1B-IT_multi-prefill-seq_q4_ekv1280.task`.
+2. Console → type any goal → turn on the switch "Read goals with on-device AI" under the chat. The status should read `ready: … (gpu)`.
+3. Type "find the SOS phone and text the police". The plan card shows "AI read" when the model answered within 3 s.
+4. Measure from the laptop:
+   `adb -s RZCW11V6TLT forward tcp:17800 tcp:7700 && curl -X POST "http://127.0.0.1:17800/api/dev/goal?text=find%20my%20lost%20son"`
+   Record `ms` and `source` (llm or rules).
+   - Measured on the Oppo A11k (CPU, the GPU is rejected): over 3 s, so the rules were used. That is the expected fallback.

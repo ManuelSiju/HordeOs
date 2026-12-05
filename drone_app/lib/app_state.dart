@@ -230,6 +230,18 @@ class AppState extends ChangeNotifier {
       case 'touch':
         touched();
         return {'ok': true};
+      case 'goal':
+        // Goal chat check: `text`, optional `llm=1|0` switches the on-device model
+        // first (it loads before answering). Returns the planner's answer + timing.
+        if (args['llm'] != null) await setLlmIntent(args['llm'] == '1');
+        final sw = Stopwatch()..start();
+        final intent = await goalIntent(args['text'] ?? '');
+        final p = planGoal(args['text'] ?? '', d.missions, d.planDevices(), intent: intent);
+        return {
+          'ok': true, 'status': p.statusWord, 'mission': p.mission?.id, 'source': intent.source,
+          'outside': intent.outsideContact, 'ms': sw.elapsedMilliseconds, 'llm': llmStatus,
+          'missing': p.missing, 'steps': [for (final s in p.steps) '${s.role}: ${s.devices.join(', ')}'],
+        };
       case 'invite':
         // tools/web_check.py: open the web Console in a laptop browser the way the
         // iPhone does (invite link). Localhost + demo build only, like every hook.
@@ -384,6 +396,7 @@ class AppState extends ChangeNotifier {
   Future<void> init() async {
     _storage = await Storage.open();
     await _loadScoring();
+    unawaited(IntentLlm.instance.warmUp(enabled: llmIntent)); // optional goal-chat model
     SmsView.number.value = _storage!.smsNumber;
     deviceName = _storage!.name ?? await defaultDeviceName();
     await refreshCheck();
@@ -596,6 +609,18 @@ class AppState extends ChangeNotifier {
   /// Goal chat intent. Rules (goal_planner.dart parseIntent) unless the optional
   /// on-device model is switched on and answers valid JSON within 3 s
   /// (platform/intent_llm.dart); any failure falls back to the rules.
+  bool get llmIntent => _storage?.llmIntent ?? false;
+  String get llmStatus => IntentLlm.instance.status;
+
+  /// Console switch: read goals with the on-device model (loads it now).
+  Future<void> setLlmIntent(bool on) async {
+    _storage?.llmIntent = on;
+    notifyListeners();
+    await IntentLlm.instance.warmUp(enabled: on);
+    drone?.log('mission', 'On-device goal reading ${on ? 'on' : 'off'}: ${IntentLlm.instance.status}');
+    notifyListeners();
+  }
+
   Future<Intent> goalIntent(String text) async {
     final lib = drone!.missions;
     final rules = parseIntent(text, lib);

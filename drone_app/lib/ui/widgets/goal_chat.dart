@@ -17,8 +17,15 @@ class ChatMessage {
 }
 
 class GoalChatPanel extends StatefulWidget {
-  const GoalChatPanel({super.key, required this.messages, required this.onStart, required this.onClose});
+  const GoalChatPanel(
+      {super.key, required this.messages, required this.onStart, required this.onClose, this.llmOn, this.llmStatus = '', this.onLlm});
   final List<ChatMessage> messages;
+
+  /// On-device model switch (Android only; null hides it). It only reads which
+  /// mission a goal means; the plan itself is always the deterministic planner.
+  final bool? llmOn;
+  final String llmStatus;
+  final ValueChanged<bool>? onLlm;
   final void Function(String missionId) onStart;
   final VoidCallback onClose;
 
@@ -55,7 +62,20 @@ class _GoalChatPanelState extends State<GoalChatPanel> {
           controller: _scroll,
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-          children: [for (final m in widget.messages) m.plan == null ? _userBubble(m.text) : _planCard(m.plan!)],
+          children: [
+            for (final m in widget.messages) m.plan == null ? _userBubble(m.text) : _planCard(m.plan!),
+            if (widget.llmOn != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(children: [
+                  Expanded(
+                    child: Text('Read goals with on-device AI · ${widget.llmOn! ? widget.llmStatus : 'off (rules)'}',
+                        style: HordeType.meta),
+                  ),
+                  ShadSwitch(value: widget.llmOn!, onChanged: widget.onLlm),
+                ]),
+              ),
+          ],
         ),
         Positioned(
           right: 4,

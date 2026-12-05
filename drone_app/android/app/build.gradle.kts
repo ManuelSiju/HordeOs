@@ -62,6 +62,26 @@ android {
         }
     }
 
+    // flutter_gemma pulls in native libraries HordeOS never loads (vector store,
+    // image generation, vision tasks, Qualcomm NPU and WebGPU back ends, the
+    // .litertlm runtime; we load .task models through MediaPipe). They are loaded
+    // lazily, only when used, so leaving them out saves ~150 MB per APK.
+    packaging {
+        jniLibs {
+            excludes += listOf(
+                "**/libqdrant_edge_ffi.so",
+                "**/libmediapipe_tasks_vision_image_generator_jni.so",
+                "**/libimagegenerator_gpu.so",
+                "**/libmediapipe_tasks_vision_jni.so",
+                "**/libQnn*.so",
+                "**/libLiteRtDispatch_Qualcomm.so",
+                "**/libLiteRtWebGpuAccelerator.so",
+                "**/libLiteRtTopKWebGpuSampler.so",
+                "**/libLiteRtLm.so",
+            )
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = if (releaseKey.isEmpty) {
@@ -70,6 +90,7 @@ android {
             } else {
                 signingConfigs.getByName("release")
             }
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
