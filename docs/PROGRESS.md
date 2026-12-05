@@ -23,7 +23,7 @@ Legend:
 | 12 | Sighting location | done (math verified; field test hw) | camera azimuth from compass (upright), place label (Consent sheet), cameraBearing + crossBearings (geo_test 9), Finding "Where" text, dashboard circle/wedge |
 | 13 | Barometer floor | done (logic verified; hw: needs 2 barometer phones) | Baro.kt; SOS record `pa` + rescuer `by_pa` read at contact; sos.dart floorText (12 Pa/m, 3 m floor, hidden unless both); Finding 'Floor' row + SMS line; sos_test. None of the demo phones has a barometer (Oppo checked) so it stays hidden in the demo. Also fixed CompassChannel.kt `lastCam!` → `!!` (item 12 broke the Android build) |
 | 14 | Sensors / stability / fall / compass verify | done (Oppo verified; walk tests hw) | Oppo: hw.sensors list in manifest (now also in /api/state), still=true after 60 s, screen_off=true, hdg live; stability = scoring_test + vectors; fall rule moved to core/fall_rule.dart: charging suppresses falls too (drop onto charger looked like a fall), fall_rule_test |
-| 15 | Mission report + Preflight | todo | |
+| 15 | Mission report + Preflight | done (Oppo verified) | core/report.dart (every drone records its own: survives failover; +mm:ss monotonic times) → Console panel (Copy / Save / links), GET /report.txt + /report.csv, dashboard links; core/preflight.dart (phones, leader, links, batteries, heat, each mission via goal planner, browser Console) → Console panel; report_test. Oppo: Sweep run → report with devices/roles + timeline; preflight 7/9 with exact fixes |
 | 16 | Calibration → thresholds | todo | tools exist (devmesh sweep-calibrate / seek-calibrate); need data: hw |
 | 17 | Devices / ESP32 / Pi | todo | |
 | 18 | Full test re-run | todo | |
@@ -42,3 +42,7 @@ Legend:
 - Build: `cd drone_app && flutter build apk --release --split-per-abi --flavor demo`
 - Tests: `cd drone_app && flutter test`, and `cd drone_py && .venv/bin/pytest`
 - Commits have no attribution lines.
+
+## Troubleshooting notes collected (for OWNER_GUIDE, item 26)
+- Oppo (ColorOS) dialog "GoogleRecording, therefore HordeOS temporarily unable to record": the Google app holds the mic. Tap OK; turn off "Hey Google"/Voice Match on the Oppo, or don't lend its mic.
+

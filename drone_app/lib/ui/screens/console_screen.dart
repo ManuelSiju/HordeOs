@@ -18,6 +18,8 @@ import '../widgets/finding_card.dart';
 import '../widgets/goal_chat.dart';
 import '../widgets/metric_tile.dart';
 import '../widgets/phone_node.dart';
+import '../widgets/preflight_panel.dart';
+import '../widgets/report_panel.dart';
 import '../widgets/reason_toast.dart';
 
 class ConsoleScreen extends StatefulWidget {
@@ -108,6 +110,12 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     );
     final metrics = _metrics(d);
     final feed = _Findings(app: app, drone: d);
+    // Before a mission: preflight checks. After one: its report (item 15).
+    final report = d.report.last;
+    final before = <Widget>[
+      if (m == null && report != null) ReportPanel(report: report, downloadBase: _downloadBase(app)),
+      if (m == null) PreflightPanel(rows: d.preflightRows()),
+    ];
 
     return Scaffold(
       body: SafeArea(
@@ -126,14 +134,21 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
           Expanded(
             child: wide
                 ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [metrics, nodes])),
+                    Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [...before, metrics, nodes])),
                     Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [feed, _events(d)])),
                   ])
-                : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 24), children: [nodes, metrics, feed]),
+                : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 24), children: [...before, nodes, metrics, feed]),
           ),
         ]),
       ),
     );
+  }
+
+  /// Where a browser can download /report.txt: this phone's server, or in the web
+  /// app the drone that served it.
+  String? _downloadBase(AppState app) {
+    if (kIsWeb) return '${Uri.base.origin}/';
+    return app.dashboardUrl();
   }
 
   /// Tap a phone -> confirm -> the leader removes it and rotates the horde key.

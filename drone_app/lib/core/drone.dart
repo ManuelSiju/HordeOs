@@ -26,9 +26,11 @@ import 'geo.dart';
 import 'findings.dart';
 import 'missions.dart';
 import 'peers.dart';
+import 'preflight.dart';
 import 'profile.dart';
 import 'rekey.dart';
 import 'replay.dart';
+import 'report.dart';
 import 'runner.dart';
 import 'scheduler.dart';
 import 'secrets.dart';
@@ -279,6 +281,10 @@ class Drone {
           dashboardHtml: dashboardHtml,
           webApp: webApp,
           dev: onDev,
+          report: (fmt) {
+            final r = report.last;
+            return r == null ? null : (fmt == 'csv' ? reportCsv(r) : reportText(r));
+          },
         ),
       );
       await transport.startUdp(onDatagram);
@@ -287,7 +293,8 @@ class Drone {
       ..add(Timer.periodic(const Duration(seconds: 1), (_) => _beacon()))
       ..add(Timer.periodic(const Duration(milliseconds: 250), (_) => _safeTick()))
       ..add(Timer.periodic(const Duration(seconds: 1), (_) => _linkStep()))
-      ..add(Timer.periodic(const Duration(seconds: 1), (_) => _stateStep()));
+      ..add(Timer.periodic(const Duration(seconds: 1), (_) => _stateStep()))
+      ..add(Timer.periodic(const Duration(seconds: 1), (_) => _reportStep()));
     log('info', 'Drone $name up on port $port, mesh $mesh');
     _beacon();
   }
@@ -1731,6 +1738,90 @@ class Drone {
     relays.removeWhere((r) => r != id && !peers.alive(t).any((p) => p.id == r));
   }
 
+  // ------------------------------------------------------- mission report (item 15)
+  /// This drone's record of the current / last mission (report.dart).
+  final MissionRecorder report = MissionRecorder();
+  int _repRejected0 = 0, _repHandoffs0 = 0;
+
+  int get _rejectedTotal => rejected.values.fold<int>(0, (a, b) => a + b);
+
+  /// Every second: start recording when a mission appears, sample who does what,
+  /// and build the report when it ends (stopped, expired, or replaced).
+  void _reportStep() {
+    if (!running) return;
+    final cur = mission == null ? null : '${mission!['id']}';
+    final was = report.missionId;
+    if (was != null && cur != was) {
+      final m = missions[was];
+      final mine = [for (final f in findings.items) if (f.mission == was) f];
+      report.finish(
+        clock: _clockText(),
+        events: events,
+        findings: findings.items,
+        name: (x) => display(x).replaceAll(' (me)', ''),
+        actionLabel: (st) => m?.actions.where((a) => a.id == st).firstOrNull?.label ?? st,
+        numbers: {
+          'findings': mine.length,
+          'findings_open': mine.where((f) => f.status == 'new').length,
+          'rejected_messages': _rejectedTotal - _repRejected0,
+          'battery_handoffs': handoffN - _repHandoffs0,
+        },
+      );
+      onChange?.call();
+    }
+    if (cur != null && !report.recording) {
+      final by = '${mission!['by'] ?? ''}';
+      report.start(cur, activeMission?.title ?? cur, by.isEmpty ? 'unknown' : display(by).replaceAll(' (me)', ''),
+          _clockText(), events);
+      _repRejected0 = _rejectedTotal;
+      _repHandoffs0 = handoffN;
+    }
+    if (report.recording) {
+      report.sample({
+        for (final d in droneViews())
+          if (d['status'] == 'alive')
+            '${d['name']}': [
+              if (d['role'] == 'leader') 'Leader',
+              if ('${d['task_role']}'.isNotEmpty && d['task_role'] != 'standby')
+                '${d['task_role']}'[0].toUpperCase() + '${d['task_role']}'.substring(1),
+            ].join(' + '),
+      });
+    }
+  }
+
+  /// Preflight checks for the Console (preflight.dart). The leader knows every
+  /// control link; a follower only its own.
+  List<CheckRow> preflightRows() {
+    final t = now();
+    final rows = droneViews().where((d) => d['status'] == 'alive');
+    final devices = [
+      for (final d in rows)
+        PreDevice(
+          name: '${d['name']}',
+          platform: '${d['platform']}',
+          battery: ((d['live'] as Map?)?['battery'] as num?)?.toInt() ?? 100,
+          charging: (d['live'] as Map?)?['charging'] == true,
+          tempDc: ((d['live'] as Map?)?['temp_dc'] as num?)?.toInt(),
+          thermal: '${(d['live'] as Map?)?['thermal'] ?? 'none'}',
+          linked: d['id'] == leader
+              ? true
+              : isLeader
+              ? sessions[d['id']]?.isClosed == false
+              : d['id'] == id
+              ? (link != null && !link!.isClosed)
+              : null,
+        ),
+    ];
+    return preflight(
+      devices: devices,
+      plan: planDevices(),
+      lib: missions,
+      leaderName: leader.isEmpty || !(leader == id || peers.peers[leader]?.status(t) == 'alive')
+          ? ''
+          : display(leader).replaceAll(' (me)', ''),
+    );
+  }
+
   void _stateStep() {
     if (!running || !isLeader) return;
     _updateRelays(now());
@@ -1956,6 +2047,7 @@ class Drone {
         'handoff_n': handoffN,
         'term': term,
         'stale_results': staleResults,
+        'has_report': report.last != null, // dashboard shows /report.txt + .csv links
         ...missionMetrics(),
       },
       'events': [for (final e in events.recent(60)) e.toJson()],

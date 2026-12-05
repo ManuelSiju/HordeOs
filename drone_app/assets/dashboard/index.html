@@ -382,6 +382,14 @@ function renderPlan(v) {
   if (!mi) {
     box.className = "muted";
     box.textContent = "No mission running. Start one from the Console on a horde phone.";
+    if (v.metrics && v.metrics.has_report) {
+      // Last mission's report, served by this drone (item 15).
+      const p = h("div", "meta", "Last mission report: ");
+      const a = document.createElement("a"); a.href = "report.txt"; a.textContent = "text";
+      const b = document.createElement("a"); b.href = "report.csv"; b.textContent = "CSV";
+      p.append(a, " · ", b);
+      box.append(p);
+    }
     return;
   }
   box.className = "";

@@ -32,6 +32,7 @@ class ServerHandlers {
     required this.dashboardHtml,
     this.webApp,
     this.dev,
+    this.report,
   });
 
   /// A drone connected to /ws (signed control channel).
@@ -46,6 +47,10 @@ class ServerHandlers {
 
   /// Small snapshot for GET /api/state: term, leader, peers, roles.
   final Map<String, Object?> Function() state;
+
+  /// Last mission report as 'txt' or 'csv' (GET /report.txt, /report.csv), null if
+  /// no mission has ended yet. Same exposure as /view (D8): text only, no images.
+  final String? Function(String format)? report;
 
   /// The single-file dashboard.
   final Future<String> Function() dashboardHtml;

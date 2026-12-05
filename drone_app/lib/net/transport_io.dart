@@ -229,6 +229,20 @@ class IoTransport implements Transport {
           req.response.write(jsonEncode(body));
           await req.response.close();
           return;
+        case '/report.txt':
+        case '/report.csv':
+          final csv = req.uri.path.endsWith('.csv');
+          final text = handlers.report?.call(csv ? 'csv' : 'txt');
+          if (text == null) {
+            req.response.statusCode = HttpStatus.notFound;
+            req.response.write('No mission has ended on this drone yet.');
+          } else {
+            req.response.headers.contentType = ContentType(csv ? 'text' : 'text', csv ? 'csv' : 'plain', charset: 'utf-8');
+            req.response.headers.set('Content-Disposition', 'inline; filename="hordeos-report.${csv ? 'csv' : 'txt'}"');
+            req.response.write(text);
+          }
+          await req.response.close();
+          return;
         case '/':
         case '/index.html':
           req.response.headers.contentType = ContentType.html;

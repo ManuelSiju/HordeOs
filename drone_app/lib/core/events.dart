@@ -42,4 +42,8 @@ class EventLog {
   }
 
   List<HordeEvent> get all => _events.toList();
+
+  /// This log's clock (ms since start) and the last event number: mission reports.
+  int get nowMs => _clock.elapsedMilliseconds;
+  int get lastN => _n;
 }
