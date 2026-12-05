@@ -57,6 +57,7 @@ class Drone {
     this.bootCount = 0,
     List<String> seeds = const [],
     required this.dashboardHtml,
+    this.privacy,
     this.webApp,
     this.onChange,
     this.onNewId,
@@ -97,6 +98,7 @@ class Drone {
   final int bootCount;
   final List<String> seeds;
   final Future<String> Function() dashboardHtml;
+  final Future<String> Function()? privacy; // GET /privacy
   final Future<Uint8List?> Function(String path)? webApp; // Flutter web build at /app/
   final void Function()? onChange; // UI refresh hook
 
@@ -279,6 +281,7 @@ class Drone {
           view: view,
           state: apiState,
           dashboardHtml: dashboardHtml,
+          privacy: privacy,
           webApp: webApp,
           dev: onDev,
           report: (fmt) {

@@ -31,6 +31,10 @@ import 'platform/intent_llm.dart';
 import 'platform/permissions.dart';
 import 'platform/storage.dart';
 
+
+/// Bundled privacy policy (symlink to docs/privacy-policy.md): Consent sheet and GET /privacy.
+const privacyAsset = 'assets/privacy-policy.md';
+
 class AppState extends ChangeNotifier {
   Storage? _storage;
   Drone? drone;
@@ -623,6 +627,7 @@ class AppState extends ChangeNotifier {
       bootCount: boot,
       seeds: seeds,
       dashboardHtml: () => rootBundle.loadString('assets/dashboard/index.html'),
+      privacy: () => rootBundle.loadString(privacyAsset),
       webApp: webAppFile,
       onChange: () {
         LocalReference.missionIs(drone?.mission?['id'] as String?);

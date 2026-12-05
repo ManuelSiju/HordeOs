@@ -33,6 +33,7 @@ class ServerHandlers {
     this.webApp,
     this.dev,
     this.report,
+    this.privacy,
   });
 
   /// A drone connected to /ws (signed control channel).
@@ -54,6 +55,9 @@ class ServerHandlers {
 
   /// The single-file dashboard.
   final Future<String> Function() dashboardHtml;
+
+  /// The privacy policy (docs/privacy-policy.md, bundled), served as text at /privacy.
+  final Future<String> Function()? privacy;
 
   /// The Flutter web build (served at /app/ for browsers, e.g. the iPhone
   /// Commander): bytes of one file by its path inside the build, null if absent.

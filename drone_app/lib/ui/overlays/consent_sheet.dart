@@ -5,6 +5,7 @@
 // Gateway); the SMS number is set here, on the phone whose SIM sends it.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_state.dart';
@@ -115,6 +116,8 @@ Future<void> showConsentSheet(
                   Text('FOR YOU', style: HordeType.label),
                   const SizedBox(height: 6),
                   FallCheckRow(app: app),
+                  const SizedBox(height: 10),
+                  const _PrivacyPolicy(),
                 ],
               ),
             ),
@@ -190,4 +193,65 @@ class _PlaceLabelState extends State<_PlaceLabel> {
       ),
     );
   }
+}
+
+/// "Privacy policy" link that unfolds the bundled policy as plain text
+/// (markdown headings in bold, table rows as "a: b"; separator rows dropped).
+class _PrivacyPolicy extends StatefulWidget {
+  const _PrivacyPolicy();
+
+  @override
+  State<_PrivacyPolicy> createState() => _PrivacyPolicyState();
+}
+
+class _PrivacyPolicyState extends State<_PrivacyPolicy> {
+  Future<String>? _text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ShadButton.link(
+          padding: EdgeInsets.zero,
+          onPressed: () => setState(() => _text = _text == null ? rootBundle.loadString(privacyAsset) : null),
+          child: Text(_text == null ? 'Privacy policy' : 'Hide privacy policy'),
+        ),
+        if (_text != null)
+          FutureBuilder<String>(
+            future: _text,
+            builder: (ctx, snap) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [for (final line in policyLines(snap.data ?? '')) line],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Markdown -> simple text widgets (no markdown package needed).
+List<Widget> policyLines(String md) {
+  final out = <Widget>[];
+  for (var line in md.split('\n')) {
+    line = line.trim();
+    if (line.isEmpty || RegExp(r'^\|[-| ]+\|$').hasMatch(line)) continue;
+    line = line.replaceAll('**', '').replaceAll('`', '');
+    if (line.startsWith('#')) {
+      out.add(Padding(
+        padding: const EdgeInsets.only(top: 10, bottom: 2),
+        child: Text(line.replaceFirst(RegExp(r'^#+\s*'), ''), style: HordeType.body.copyWith(fontWeight: FontWeight.w600)),
+      ));
+    } else {
+      if (line.startsWith('|')) {
+        final cells = line.split('|').map((c) => c.trim()).where((c) => c.isNotEmpty).toList();
+        line = cells.length > 1 ? '${cells.first}: ${cells.skip(1).join(' ')}' : cells.join();
+      }
+      out.add(Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text(line, style: HordeType.bodyMuted.copyWith(fontSize: 14)),
+      ));
+    }
+  }
+  return out;
 }

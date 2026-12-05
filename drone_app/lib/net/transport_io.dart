@@ -243,6 +243,16 @@ class IoTransport implements Transport {
           }
           await req.response.close();
           return;
+        case '/privacy':
+          final policy = await handlers.privacy?.call();
+          if (policy == null) {
+            req.response.statusCode = HttpStatus.notFound;
+          } else {
+            req.response.headers.contentType = ContentType('text', 'plain', charset: 'utf-8');
+            req.response.write(policy);
+          }
+          await req.response.close();
+          return;
         case '/':
         case '/index.html':
           req.response.headers.contentType = ContentType.html;

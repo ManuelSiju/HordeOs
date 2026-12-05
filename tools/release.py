@@ -10,6 +10,8 @@ pack      After `make build`: copy the per-ABI release APKs to release/ with
           clear names, check each is signed with the release key (not the
           debug key) using apksigner, and write release/SHA256SUMS and
           release/SIZES.md (the table the README quotes).
+          --flavor store (make store): the store-flavor APKs plus the signed
+          Play App Bundle (.aab) go to store/build/ with their own SHA256SUMS.
 """
 
 import argparse
@@ -30,6 +32,8 @@ KEY_PROPS = APP / "android" / "key.properties"
 KEY_DIR = pathlib.Path.home() / ".config" / "hordeos" / "release"
 KEYSTORE = KEY_DIR / "hordeos-release.jks"
 OUT = ROOT / "release"
+STORE_OUT = ROOT / "store" / "build"
+AAB = APP / "build" / "app" / "outputs" / "bundle" / "storeRelease" / "app-store-release.aab"
 ALIAS = "hordeos"
 
 # Which phone takes which file (DEVELOPMENT_NOTES.md section 3). ABIs: `make doctor` shows each phone's.
@@ -38,6 +42,7 @@ ABI_NOTE = {
     "armeabi-v7a": "32-bit Android phones: old phones that run a 32-bit system "
                    "(check the J7 Max / J7 Prime with `make doctor`)",
     "x86_64": "emulators / x86 Chromebooks only (no demo phone)",
+    "aab": "Google Play upload (Play builds the per-phone APKs from it)",
 }
 
 
@@ -97,6 +102,13 @@ def cert_of(signer, apk):
     return (dn.group(1) if dn else "?"), (sha.group(1) if sha else "?")
 
 
+def aab_signer(aab):
+    """Signer DN of an .aab (a jar-signed zip; apksigner does not read bundles)."""
+    r = subprocess.run(["keytool", "-printcert", "-jarfile", str(aab)], capture_output=True, text=True)
+    m = re.search(r"Owner:\s*(.+)", r.stdout)
+    return m.group(1).strip() if r.returncode == 0 and m else None
+
+
 def cmd_pack(a):
     apks = sorted(APK_DIR.glob(f"app-*-{a.flavor}-release.apk"))
     if not apks:
@@ -107,7 +119,8 @@ def cmd_pack(a):
     if m:
         version = m.group(1).split("+")[0]
     signer = apksigner()
-    OUT.mkdir(exist_ok=True)
+    out = STORE_OUT if a.flavor == "store" else OUT
+    out.mkdir(parents=True, exist_ok=True)
     rows, sums = [], []
     for apk in apks:
         abi = apk.name[len("app-"):-len(f"-{a.flavor}-release.apk")]
@@ -117,18 +130,28 @@ def cmd_pack(a):
         if "Android Debug" in dn:
             fail(f"{apk.name} is signed with the DEBUG key. Run `make keystore` once, then `make build` again.")
         name = f"hordeos-{version}-{a.flavor}-{abi}.apk"
-        dest = OUT / name
+        dest = out / name
         shutil.copy2(apk, dest)
         digest = hashlib.sha256(dest.read_bytes()).hexdigest()
         sums.append(f"{digest}  {name}")
         rows.append((name, abi, dest.stat().st_size / 1e6))
-    (OUT / "SHA256SUMS").write_text("\n".join(sums) + "\n")
+    if a.flavor == "store":
+        if not AAB.exists():
+            fail(f"no {AAB.relative_to(ROOT)}: run make store")
+        owner = aab_signer(AAB)
+        if owner is None or "Android Debug" in owner:
+            fail(f"{AAB.name} is unsigned or signed with the DEBUG key")
+        name = f"hordeos-{version}-store.aab"
+        shutil.copy2(AAB, out / name)
+        sums.append(f"{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}")
+        rows.append((name, "aab", (out / name).stat().st_size / 1e6))
+    (out / "SHA256SUMS").write_text("\n".join(sums) + "\n")
     lines = ["| File | Size | For |", "|---|---|---|"]
     lines += [f"| `{n}` | {mb:.1f} MB | {ABI_NOTE.get(abi, abi)} |" for n, abi, mb in rows]
-    (OUT / "SIZES.md").write_text("\n".join(lines) + "\n")
+    (out / "SIZES.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     print(f"\nSigned by: {dn}\nCert SHA-256: {sha}")
-    print(f"Written to {OUT.relative_to(ROOT)}/ (+ SHA256SUMS, SIZES.md). Install: make install, or adb install <file>.")
+    print(f"Written to {out.relative_to(ROOT)}/ (+ SHA256SUMS, SIZES.md). Install: make install, or adb install <file>.")
 
 
 def main():

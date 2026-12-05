@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="HordeOS logo: three linked devices">
+  <rect width="512" height="512" rx="112" fill="#09090B"/>
+  <!-- links between the three drones -->
+  <g stroke="#FAFAFA" stroke-width="28" stroke-linecap="round" fill="none">
+    <line x1="256" y1="164" x2="165" y2="330"/>
+    <line x1="256" y1="164" x2="347" y2="330"/>
+    <line x1="165" y1="330" x2="347" y2="330"/>
+  </g>
+  <!-- the drones: leader on top in the leader yellow -->
+  <g stroke-width="26">
+    <circle cx="256" cy="164" r="38" fill="#09090B" stroke="#FACC15"/>
+    <circle cx="165" cy="330" r="38" fill="#09090B" stroke="#FAFAFA"/>
+    <circle cx="347" cy="330" r="38" fill="#09090B" stroke="#FAFAFA"/>
+  </g>
+</svg>

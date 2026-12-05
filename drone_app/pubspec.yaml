@@ -71,6 +71,7 @@ flutter:
   default-flavor: demo   # Android: demo (sideload, direct SMS) | store (Play, pre-filled SMS)
   assets:
     - assets/dashboard/index.html
+    - assets/privacy-policy.md   # symlink to ../../docs/privacy-policy.md (also GET /privacy)
     - assets/models/     # efficientdet_lite0.tflite via `make models` (not committed) + labels.txt
     - assets/config/     # symlink to ../../config (scoring.yaml, D22)
     - assets/missions/   # symlink to ../../missions (the only place a mission is defined)

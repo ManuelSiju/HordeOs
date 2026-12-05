@@ -1,202 +1,218 @@
-# HordeOS
+<p align="center"><img src="docs/assets/logo.svg" width="112" alt="HordeOS logo: three linked devices, the leader in yellow"></p>
 
-> *Many devices. One mind.*
+<h1 align="center">HordeOS — Many devices. One mind.</h1>
 
-Nearby phones cooperatively become one computer over local Wi-Fi, with **no internet**.
-Every device runs a **drone**. Drones find each other, publish what they can do, elect a
-**leader**, and (from M2) the leader splits a mission into tasks and leases each one to the
-best drone. If a drone dies, leaves or runs low on battery, its work moves elsewhere.
-Every message is signed.
+<p align="center">Nearby phones form one computer over local Wi-Fi, with no internet: they find each other, elect a leader, share out a mission, and move the work when a phone dies.</p>
 
-SpectoV National Hackathon 2026 · App Development · SNH-AD-04 *DeviceMesh*.
+<p align="center">SpectoV National Hackathon 2026 · App Development · SNH-AD-04 <i>DeviceMesh: Phones That Cooperatively Become One Computer</i></p>
 
-**Phone-first:** every core feature runs on phones alone. Laptop, Raspberry Pi and ESP32
-are optional extras ("open protocol: any device can join").
+<p align="center">
+<img src="store/screenshots/1-drone-screen-radar.png" width="19%" alt="Drone screen: role card and horde radar">
+<img src="store/screenshots/2-mission-launcher.png" width="19%" alt="Mission launcher: Sweep, Beacon, Seek">
+<img src="store/screenshots/3-console-preflight.png" width="19%" alt="Console preflight checklist">
+<img src="store/screenshots/4-consent-sheet.png" width="19%" alt="Consent sheet: what this phone lends">
+<img src="store/screenshots/5-dashboard-in-phone-browser.png" width="19%" alt="Live dashboard in a phone browser">
+</p>
+<p align="center"><sub>Real screenshots from an Oppo A11k (Android 9, 2 GB RAM) in a two-phone horde, 5 Dec 2026.</sub></p>
 
-## Status (honest, 3 Dec 2026, end of M3 core; bug bash 4 Dec below)
+**Demo video:** _link added on submission_
 
-✅ = seen working on real phones (phones only, no laptop drone) · 🟡 = built, partly verified ·
-⏳ = built, not yet run on the device it needs · ❌ = not built. Edge cases with measured results:
-[docs/edge-cases.md](docs/edge-cases.md).
+---
 
-| Challenge goal | How HordeOS does it | State |
-|---|---|---|
-| Multi-device discovery | Signed UDP beacon (broadcast + unicast to known peers) | ✅ A73 + Oppo, incl. a phone that drops all broadcast (M-2) |
-| Capability exchange | Manifest: tools, hardware + sensor list, battery, thermal, consent, measured model latency | ✅ |
-| Workload distribution | Leader turns a mission file into tasks, leases each to the best consenting drone | ✅ Sweep: Eyes → Brain on A73 + Oppo |
-| Distributed execution | Eyes streams frames straight to the Brain (EfficientDet-Lite0); rescuers scan BLE | ✅ |
-| Device failure handling | Election by terms; tasks moved as soon as a drone is silent 3 s | ✅ leader failover 5/5, median 2738 ms (M-1) |
-| Workload migration | Crash, graceful leave, consent withdrawn, low battery → task moves with a new attempt id | ✅ Brain crash → first result 4233 ms; leave → 661 ms (T-1..T-6). ⏳ J7 Max as second Brain (T-9) |
-| Result aggregation | Leader rules → Findings; one SOS card fused from every rescuer | ✅ single rescuer; ⏳ several rescuers on phones (B-6, unit tests pass) |
-| Security controls | HMAC on every message, replay window, expected-winner check, remove + key rotation | ✅ rogue_sender rejected and counted (M-4); other hordes on the same Wi-Fi ignored, not counted (M-5); removal re-keys (S-1..S-4) |
-| Latency handling | Newest frame only (drop, never queue), motion skip, measured infer ms in the Brain score | 🟡 works; live infer ms on the A73 is well above its 45 ms benchmark (open issue) |
-| Intermittent connectivity | State every 1 s on every drone; SOS store-and-forward until the leader confirms; Gateway retries | ✅ SOS held while no Gateway (B-5) |
-| Privacy | Consent OFF by default, frames in memory only, SOS id random per SOS | ✅ |
+## Problem
 
-| Feature (brief) | State |
+When disaster strikes (a landslide, a collapsed building, a flood, a crowd that loses a child), the network is the first thing to go. Rescuers and volunteers still carry phones with cameras, microphones, GPS, Bluetooth and fast processors, but each phone works alone, and the apps that would help them need the cloud.
+
+## Target users
+
+- **Search-and-rescue teams and volunteers** who need to search an area, or reach a trapped person, without mobile coverage.
+- **Relief-camp and event organisers** who need to reunite families or find a lost person in a crowd.
+- **The person in trouble**, who should be able to call for help with one tap, without joining or setting up anything.
+
+## Solution
+
+Every phone runs a **drone**. Drones on the same Wi-Fi (a router, or one phone's hotspot) discover each other and publish what they can do: camera, mic, compute, battery, temperature and what their owner agreed to lend. They elect a **leader**. The leader turns a mission into tasks and leases each task to the best phone. When a phone dies, leaves, overheats or runs low, its work moves to another phone automatically, and the screen says why. Every message is signed, and every lending switch starts OFF.
+
+A **mission is a YAML file**. The app has 3 screens and 3 overlays, and renders any mission from its file. No screen is mission-specific.
+
+## Key features
+
+| Challenge goal | How HordeOS does it |
 |---|---|
-| Sweep: person in front of a camera → Finding with snapshot | ✅ on phones; ⏳ "< 2 s on the iPhone" not measured yet |
-| Console, Mission launcher, Finding (full-screen takeover, actions), Consent sheet, QR join | ✅ |
-| Beacon: SOS button, foreground-service BLE advert, rescuer Finder (hot/cold), contact over GATT, last location + age | ✅ Oppo SOS → A73 rescuer: heard < 1 s after mission start, contact 2 s later |
-| Beacon: Gateway sends the SOS by SMS (demo flavor) | 🟡 no-SIM path ✅; ⏳ real SMS from the J7 Prime |
-| Beacon: SOS phone that cannot advertise scans and posts to `/sos` (B-1) | ❌ capability logged only (roadmap) |
-| Fall check: "Are you OK?" 30 s → auto-SOS | ✅ stillness (5 min) on the Oppo; ⏳ drop test |
-| Battery roles: Relay < 25 %, heartbeat-only < 10 %, stability in the leader score | ✅ Relay in/out (R-1), low-battery fallback leader (R-2) |
-| Predictive handoff: predicted time to empty / to throttle → work moves before the phone fails, measured downtime | 🟡 leader handoff on the Oppo → laptop drone, failover 32 ms (P-2); prediction shown (P-3); ⏳ Brain handoff between two phones with measured downtime (P-1) |
-| Web app served by every phone; iPhone opens the Console from the invite QR | ✅ headless Chrome with no internet; ⏳ iPhone 8 Safari |
-| Finder compass arrow (turn a full circle; strongest side, body-shadow method) | 🟡 built, compass verified on the Oppo; ⏳ a real turn test |
-| Seek: photo → face code on the Brain (photo deleted) → each Eyes phone matches on its own camera → only a possible match leaves the phone → Confirm / Not them; 2 h expiry | 🟡 enrolment + privacy ✅ on the Oppo (code in 0.9 s, nothing private in `state`/`/view`); ⏳ a real person in front of an Eyes camera |
-| Watch | hidden from the launcher (`hidden: true`): needs the ESP32 sensor, never tested end to end |
-| Pi drone, ESP32 lite drone, LLM planner, MCP bridge | ❌ extras, after the phone features (Python laptop drone exists) |
-| Metrics CSV export, store kit | ❌ M4 |
+| Multi-device discovery | Signed UDP beacon every second, broadcast **and** unicast to known peers (some phones drop all broadcast) |
+| Capability exchange | Manifest in every heartbeat: tools, RAM, cores, sensors, battery, temperature, measured AI speed, consent |
+| Workload distribution | Leader splits a mission into tasks; each task goes to the best phone that lends what it needs |
+| Distributed execution | Camera phones stream frames straight to the AI phone (never via the leader); every rescuer scans Bluetooth |
+| Device failure handling | Elections with terms; every phone computes the same expected winner; new leader in ~1.7 s on phones |
+| Workload migration | Crash, leave, consent withdrawn, low battery or **predicted** failure → task moves with a new attempt id |
+| Result aggregation | Leader rules turn tool results into Findings; one SOS card fused from every rescuer that hears it |
+| Security controls | HMAC-SHA256 on every message, replay window, signed leader claims, remove a phone = new key |
+| Latency handling | Newest frame only (drop, never queue), motion skip, measured inference time in the AI-phone score |
+| Intermittent connectivity | Full state on every phone each second; SOS records are stored and forwarded until delivered |
+| Privacy | Consent OFF by default; frames in memory only; audio never leaves the phone; Seek deletes the photo |
 
-Measured on phones only (Galaxy A73, Android 16 + Oppo A11k, Android 9; home Wi-Fi, no
-laptop drone), 5 force-stops of the leader alternating between the two phones, 2 Dec 2026:
+## Missions
 
-| Measure | min | median | max |
-|---|---|---|---|
-| force-stop → new leader seen via `/api/state` (laptop clock, 100 ms polling) | 2641 ms | 2738 ms | 3037 ms |
-| last contact with old leader → new leader accepted (drone's own clock) | 3012 ms | 3107 ms | 3184 ms |
-
-The first is shorter because the old leader's last heartbeat came up to 1 s before it was
-killed. Laptop virtual drones on localhost: 3.1–3.6 s, graceful leave < 1.5 s.
-Found on the way: the Oppo drops all incoming UDP broadcast (ColorOS) even with a
-MulticastLock, so beacons are also unicast to known peers (DEVELOPMENT_NOTES.md D10).
-
-## Release APKs
-
-`make keystore` once (release key in `~/.config/hordeos/release/`, password in the
-gitignored `drone_app/android/key.properties`; back both up, never commit them), then
-`make release`: signed, split per ABI, copied to `release/` with `SHA256SUMS`. It refuses
-APKs signed with the debug key. Each phone needs only the file for its ABI (`make doctor`
-prints it; `make install` picks it automatically). Demo flavor, 1.0.0, 3 Dec:
-
-| File | Size | Which phone |
+| Mission | What happens | Roles |
 |---|---|---|
-| `hordeos-1.0.0-demo-arm64-v8a.apk` | 64.2 MB | 64-bit Android: Oppo A11k (installed and run with this file), Galaxy A73 |
-| `hordeos-1.0.0-demo-armeabi-v7a.apk` | 54.6 MB | phones running a 32-bit Android; check the J7 Max and J7 Prime with `make doctor` |
-| `hordeos-1.0.0-demo-x86_64.apk` | 69.7 MB | emulators only (no demo phone) |
+| **Sweep**: find people in an area | Volunteer phones lend their cameras. The AI phone runs person detection (EfficientDet-Lite0). A Finding with a snapshot, place and time reaches whoever started the mission | Eyes, Brain, Ears, Gateway |
+| **Beacon**: SOS without a network | A person taps **SOS** on the Join screen, with no horde needed. Their phone calls out over Bluetooth (foreground service, survives swipe-away). Rescuer phones hear it; the leader shows who is closest; a hot/cold Finder and a direction from one slow turn guide the rescuer in. Up close the rescuer reads the full SOS (message, last location and its age), and it is relayed to a phone with a SIM that sends it by SMS | Finder (every rescuer), Gateway |
+| **Seek**: find one face | Built for **relief-camp reunification** and a **lost person at a crowded event**. The enrolled photo becomes a face code on one phone and is deleted. Only the code goes to camera phones, and each one compares faces from its own camera **on the phone**. Only a possible match (crop, score, place, time) leaves the phone, for a person to confirm. Bystander faces are never stored or sent. Seek ends by itself after 2 h and wipes the code | Eyes, Brain |
+| **Watch** (experimental, hidden) | Old phones and an ESP32 water sensor guard a fence or a water level. Tested with a Python stand-in for the sensor, not with the real board yet | Eyes, Brain, Sentinel |
 
-Most of each file is the two bundled models and the web app (served to the iPhone at `/app/`).
-Phones that had a debug-signed build must uninstall it once (`make demo-reset` does this).
-The store flavor (`make build-store`, no SEND_SMS) is packed with `python3 tools/release.py pack --flavor store`.
+### Disaster → mission
+
+| Situation | HordeOS answer | State |
+|---|---|---|
+| Landslide or building collapse: person trapped, phone network down | **Beacon** SOS over Bluetooth, store-and-forward relay, SMS out through any phone with a SIM; Ears hear knocking, whistles and calls for help | **Built** (SOS → rescuer verified on phones; real SMS from a SIM phone and multi-rescuer fusion: hardware checks) |
+| Searching a flooded or damaged area | **Sweep** with volunteer phone cameras, findings with snapshot + place | **Built** |
+| Families separated in a relief camp | **Seek** with an enrolled photo, human confirmation | **Built** (threshold still being tuned on live faces) |
+| Child lost at a crowded festival or event | **Seek** | **Built** |
+| No router at all | One phone hosts a local hotspot; the invite QR carries the Wi-Fi | **Built** (host verified; joiners: hardware check) |
+| Phone dropped or owner collapsed | Fall / stillness check: "Are you OK?" for 30 s, then automatic SOS | **Built** (stillness verified; drop test: hardware check) |
+| Rising water, animals at a fence at night | **Watch** with an ESP32 water sensor and a siren | **Experimental** |
+| Finding the floor of a trapped person | Barometer difference between SOS phone and rescuer | **Experimental** (needs two phones with barometers) |
+| Rescue across several Wi-Fi networks, per-device keys, native iOS | — | **Roadmap** |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Horde["Local Wi-Fi (router or a phone's hotspot) — no internet"]
+    L["Leader phone<br/>election · task table · rules → Findings<br/>serves dashboard + web Console :7700"]
+    B["Brain phone<br/>person detection / face code"]
+    E1["Eyes phone<br/>camera, face match on-device"]
+    E2["Eyes phone"]
+    G["Gateway phone<br/>SIM: SOS out by SMS"]
+    C["Commander<br/>iPhone Safari → web Console"]
+  end
+  S(("SOS phone<br/>not in the horde"))
+  E1 -- "binary frames, direct (data channel)" --> B
+  E2 -- frames --> B
+  B -- "task.result (signed)" --> L
+  E1 -. "heartbeat + manifest 1 Hz" .-> L
+  L -. "state 1 Hz to every drone" .-> E2
+  L -- "task.assign" --> G
+  C <-- "WebSocket (signed)" --> L
+  S -- "Bluetooth advert + GATT contact" --> E2
+```
+
+- **One protocol, three runtimes:** Flutter app (Android + web build for the iPhone), a Python drone (laptop / Raspberry Pi) and an ESP32 lite drone. They share test vectors, so the same message gets the same signature in Dart, Python and C++.
+- **Discovery:** signed UDP beacon on port 7701. **Control:** WebSocket + JSON on port 7700, star around the leader. **Data:** direct phone-to-phone WebSocket with binary frames; heavy data never passes through the leader.
+- **State** lives in memory only; the leader broadcasts it every second, so a new leader resumes without loss.
+- Details: [docs/protocol.md](docs/protocol.md) (wire format), [docs/DEVELOPMENT_NOTES.md](docs/DEVELOPMENT_NOTES.md) (design brief and every decision D1–D24), [docs/edge-cases.md](docs/edge-cases.md) (each edge case with its result).
+
+## Leader and role selection
+
+Scores are integers 0–1000, from one file ([config/scoring.yaml](config/scoring.yaml)) that the Dart and Python drones both read:
+
+```
+leader = 0.35·energy + 0.25·spec + 0.15·thermal + 0.15·link + 0.10·idle
+brain  = 0.40·speed  + 0.25·energy + 0.15·thermal + 0.10·link + 0.10·(1 − load)
+```
+
+- `energy` = 1000 when charging, else battery %, 0 below 15 %. `spec` = RAM, cores and **measured** AI speed. `thermal` = worse of Android's thermal status and battery temperature (35 °C full → 45 °C zero). `idle` = lying still with the screen off (a phone in someone's pocket or hand makes a worse leader).
+- Leader-eligible: not a browser or ESP32, battery > 20 % or charging, ≥ 3 GB RAM, not hot. If nobody qualifies only because of battery, the best phone leads anyway.
+- **Election:** 3 missed heartbeats → raise the term → claim only if you are the expected winner (every phone computes the same one; ties → lower id). Higher term always wins. A healthy leader is replaced only if beaten by > 200 for > 10 s (no flapping).
+- **Roles** are rechecked every 5 s and change only if clearly better: Brain (best compute score), Eyes (lends camera), Ears (lends mic), Gateway (SIM / internet), Relay (battery < 25 %), Commander (the person who started the mission), Finder (rescuer in Beacon). Every change shows its reason: *"You are now Relay: battery 18 % (below 25 %)"*.
+- **Predictive handoff:** each phone predicts its time to empty and time to overheat. Below 2 minutes it hands its work over **before** failing, and the leader measures the downtime.
+
+## Security and privacy
+
+- **Pairing:** the first phone creates a random 256-bit horde key; others join from a QR / invite link (mesh id, key, peer addresses).
+- **Every message** carries an HMAC-SHA256 over canonical JSON, a per-sender sequence number (64-wide replay window) and the election term. Wrong horde, bad signature, replay or stale term → dropped and counted. No wall clock anywhere: phone clocks differ.
+- **Remove a phone** → the key rotates; the removed phone can no longer sign.
+- `tools/rogue_sender.py` sends forged and replayed messages; the dashboard counts them as blocked.
+- **Consent:** camera, mic, compute, location, Bluetooth, SMS, internet and frame sharing each have a switch, all OFF on a new phone. Turning one off cancels the task that uses it at once.
+- **Data minimisation:** frames live in memory, newest frame only; audio never leaves the Ears phone; Seek's photo is deleted once the face code exists, and private mission inputs never enter the shared state. Policy: [docs/privacy-policy.md](docs/privacy-policy.md).
+
+## Measured results
+
+All on real hardware. Phones: Galaxy A73 (Android 16, 8 GB) and Oppo A11k (Android 9, 2 GB) on home Wi-Fi, no laptop in the horde unless stated.
+
+| Test | Date | Result |
+|---|---|---|
+| Leader failover, `make failover-test RUNS=20` (force-stop the leader, alternating phones) | 4 Dec 2026 | 20/20 · force-stop → new leader: min 1626, **median 1663**, max 2367 ms |
+| `make torture`: 20 leader kills + 10 leaves + 10 predictive handoffs with Sweep running | 4 Dec 2026 | 39/40 · kill median 1829 ms · leave median 334 ms · handoff median 17 ms. The failure (a lone hot phone with nobody to hand over to) was fixed afterwards |
+| Task migration after the Brain phone crashed | 3 Dec 2026 | task moved in 3.1 s, first result from the new Brain 4233 ms after the crash |
+| Soak, 20 min with Sweep running | 4 Dec 2026 | 0 crashes, 0 errors, memory flat (A73 ~182 MB, Oppo ~152 MB) |
+| Beacon: Oppo SOS → A73 rescuer | 3 Dec 2026 | SOS heard < 1 s after mission start, full SOS contact 2 s later; location age shown and counting |
+| Seek: face code from the enrolled photo | 4 Dec 2026 | 0.9 s on the Oppo; nothing private in the shared state or dashboard feed |
+| Seek: live match of the enrolled person (Oppo camera) | 5 Dec 2026 | 79–80 % similarity (threshold 60 %). A keyboard once scored 73 %, fixed by requiring two plausible eyes |
+| Ears on the Oppo | 5 Dec 2026 | whistle 96–99 %, knocking 85 % |
+| Forged and replayed messages (`rogue_sender.py`) | 3 Dec 2026 | every one rejected and counted on both phones |
+| Python camera drone (laptop webcam) → A73 Brain | 5 Dec 2026 | 75 frames, 0 dropped |
+| Scale: 12 virtual drones on the laptop | 5 Dec 2026 | one leader (term 1); leader killed → the 11 others agree on one new leader (term 2), no errors |
+| Virtual 5-drone failover | 5 Dec 2026 | new leader 3017 ms after last contact (localhost, 1 s heartbeat) |
+| Unit tests | 5 Dec 2026 | Flutter 202 · Python 63 · ESP32 host 28 — all pass; `flutter analyze` clean |
+
+Not measured yet (listed in [docs/OWNER_GUIDE.md](docs/OWNER_GUIDE.md) → *Hardware checks*): the iPhone 8 Safari Console end to end, a real SMS from the J7 Prime, several rescuers fused on one SOS, a drop test for the fall check, ESP32 and Raspberry Pi on real boards.
+
+## Tech stack
+
+| Part | Stack |
+|---|---|
+| App | Flutter 3.41 / Dart 3.11, shadcn_ui + Lucide icons + Geist fonts (bundled), flutter_animate. Android minSdk 24 |
+| Android native | Kotlin platform channels: multicast lock, BLE advertise / GATT server, SOS foreground service, ML Kit faces, SMS, compass, barometer, hotspot |
+| iPhone | the Flutter **web** build, served by every phone at `/app/` and opened in Safari |
+| Dashboard | one HTML file, vanilla JS, no build step, served by every phone on port 7700 |
+| Python drone | Python 3.11+, aiohttp, psutil (laptop / Raspberry Pi; `--virtual N` for test clusters) |
+| ESP32 lite drone | Arduino C++, own SHA-256 / HMAC / canonical JSON, host-tested |
+
+## AI, models and datasets
+
+| Model | Runs on | Used for | Licence |
+|---|---|---|---|
+| EfficientDet-Lite0 (TFLite, COCO) | the Brain phone, `tflite_flutter` | person detection (Sweep, Watch) | Apache-2.0 |
+| ML Kit Face Detection (bundled, offline) | every Eyes phone | face boxes + eye landmarks (Seek) | ML Kit terms |
+| MobileFaceNet (Qualcomm AI Hub export) | Brain + Eyes phones | 128-number face code, cosine similarity (Seek) | Apache-2.0 |
+| On-device speech + DSP | the Ears phone | "help" (offline speech pack), whistle, knocking | Android / own code |
+| Qwen2.5-0.5B or Gemma 3 1B (optional) | the leader phone, `flutter_gemma` | turn a typed goal into a mission plan; validated, with a rules fallback (the mesh never depends on it) | Apache-2.0 / Gemma terms |
+
+No dataset was collected or used for training. Thresholds come from calibration tools (`make sweep-calibrate`, `make seek-calibrate`) that record scores on the phones and write the threshold into the mission file. Models are downloaded at build time (`make models`), not stored in git. Licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Quick start (phones only)
 
-1. Plug in the phones (USB debugging on) and run `make onboard`. It builds per-ABI release
-   APKs, installs the right one on each phone, grants the permissions, keeps the screen on
-   while on USB, exempts the app from battery optimisation and launches it.
-2. Put all phones on the same Wi-Fi (a router or one phone's hotspot; internet not needed).
-3. Phone A: **Create a new horde**. Tap the QR icon (top right) for the invite QR.
-4. Other phones: **Scan QR to join**. An iPhone points its Camera app at the same QR: Safari
-   opens the Console, served by the phone (`make build` bundles the web app into the APK).
-5. The read-only dashboard is at `http://<any phone>:7700/` in any browser on the Wi-Fi.
-6. Force-stop the leader app: another phone becomes leader within about 3 s, and the
-   event log says why.
+1. Install the APK for your phone (table below) on two or more Android phones on the same Wi-Fi. No router? On the first phone switch on **Host the Wi-Fi on this phone** before starting.
+2. Phone 1: **Start a new horde**. Phone 2: **Scan QR to join**, pointed at the QR that phone 1 shows (QR icon, top right).
+3. On each phone, tap the lending pill at the bottom and switch on what it lends (camera, processing, …).
+4. **Console → Mission → Sweep → Start Sweep**. Stand in front of a lending camera: a Finding appears with a snapshot.
+5. iPhone: scan the same QR with the Camera app → Safari opens the web Console.
+6. Anyone on the Wi-Fi: `http://<any phone's IP>:7700` shows the live dashboard.
 
-## Phone fleet commands (`make help`)
+Building from source: `make doctor`, `make models`, `make build`, `make install` (see [docs/OWNER_GUIDE.md](docs/OWNER_GUIDE.md)).
 
-Every target acts on all connected phones; add `DEV=<serial>` for one. Logic is in
-`tools/devmesh.py` (Python stdlib only).
+### Which APK for which phone
 
-| Command | What it does |
+| File | For |
 |---|---|
-| `make doctor` | flutter doctor, adb devices, model / Android / ABI / battery / Wi-Fi IP / app version per phone |
-| `make onboard` | build + install + grant + prep + launch (one command for a fresh phone) |
-| `make demo-reset BROWSER=…` | demo from scratch on every phone on USB: install, wipe app state, fresh horde on the A73, others join, consent preset per phone, dashboard opened on the browser phone, ready checklist (never prints the key; skips the personal M52) |
-| `make soak MINUTES=30` | every 30 s per phone: memory (TOTAL PSS), battery, temperature, app alive (pid), camera/detection fps, dropped frames, crash.log entries → `metrics/soak.csv`; then a summary of anything abnormal (restarts, memory growth, heat, fast drain, new crashes, leader changes) in `metrics/soak-summary.txt`. Each phone keeps its own crash log (native uncaught exceptions + Dart/Flutter errors) at `/sdcard/Android/data/dev.hordeos.hordeos/files/crash.log` |
-| `make logs DEV=…` | logcat for tag `HordeOS` (every drone event) plus crashes |
-| `make ips` / `make dashboard` | each phone's Wi-Fi IP / its dashboard URL and whether the drone answers |
-| `make failover-test RUNS=5` | finds the leader phone, force-stops it, polls `GET /api/state` on the others every 100 ms, prints the failover ms, appends `metrics/failover.csv`, relaunches the old leader |
-| `make wifi-adb` | ADB over Wi-Fi (port 5555) so phones can be unplugged for filming |
-| `make mirror DEV=…` / `make record DEV=…` | scrcpy window / recording to `recordings/` |
-| `make virtual N=3 JOIN='hordeos://…'` | Python virtual drones on the laptop (dev only) |
+| `hordeos-1.0.0-demo-arm64-v8a.apk` | almost every Android phone from the last 6 years (64-bit): Galaxy A73, Oppo A11k |
+| `hordeos-1.0.0-demo-armeabi-v7a.apk` | older phones running a 32-bit Android |
+| `hordeos-1.0.0-store.aab` | Google Play upload (store build: no direct SMS, Gateway opens a pre-filled SMS) |
 
-`GET /api/state` on any drone (port 7700) returns `{me, name, term, leader, leader_name,
-last_failover_ms, peers:[{id, name, role, status, ip}]}`.
+Not sure? `adb shell getprop ro.product.cpu.abi` prints the right one. The **demo** build sends SOS by SMS directly and is meant for sideloading. The **store** build is in [store/](store/) with its listing, permissions table and screenshots.
 
-## Developer tools (laptop, optional)
+## Limits
 
-```bash
-cd drone_py && python3 -m venv .venv && .venv/bin/pip install aiohttp psutil pytest pytest-asyncio
-.venv/bin/pytest                                              # protocol, election, live cluster tests
-.venv/bin/python -m hordeos_drone --create --virtual 5        # 5 simulated drones, REPL: list / kill i / battery i N ...
-.venv/bin/python -m hordeos_drone --join "hordeos://join?..." # laptop joins a phone horde as an extra drone
-cd ../drone_app && flutter test                               # Dart vectors + election parity with Python
-dart run tool/headless_drone.dart "hordeos://join?..."        # the phone core, headless, for interop runs
-```
+- **Shared horde key:** a compromised member can sign messages until it is removed (which rotates the key). Per-device keys are on the roadmap.
+- The local link is signed but **not encrypted**. The dashboard feed (`/view`) is read-only and unsigned (browsers lack WebCrypto on plain-http LAN pages): anyone on the same Wi-Fi can watch the horde's state, never camera frames or snapshots.
+- **Anyone who sees the invite QR can join.** Don't film it for a horde you keep using.
+- **Beacon:** Bluetooth SOS adverts are unauthenticated by design (anyone in trouble must be able to call), so spoofed adverts are possible; they show as "unverified" until a rescuer makes contact. Distances are signal bands (very close / nearby / farther), never metres. An SOS phone that cannot advertise only logs it (the scan-and-post fallback is roadmap).
+- **Seek:** a match is a lead for a person to check, not an identification. The 60 % threshold is not yet tuned on many live faces. A leader failover loses the face code (re-launch Seek).
+- **Fall check** is a heuristic, not a medical device, and runs only while the app is open.
+- The **store** build cannot send SMS itself (Play policy). There is no HTTP uplink for SOS yet.
+- Some phones (ColorOS) ignore broadcast and broadcast ARP; HordeOS unicasts and shows a fix-it banner, and Android ≤ 9 phones reset their own Wi-Fi. Routers with client isolation block phone-to-phone traffic: use a phone hotspot.
+- **iPhone** joins only through the web build in Safari. One Wi-Fi network per horde.
+- Android 7.0+ (minSdk 24).
 
-Regenerate shared vectors after a protocol change: `drone_py/.venv/bin/python tests/gen_vectors.py`
-and `tests/gen_election_vectors.py`.
+## Roadmap
 
-## Architecture (M1)
+Native iOS app (needs a Mac to build) · per-device keys · encrypted links · SOS scan-and-post fallback for phones that cannot advertise · HTTP uplink for SOS · multi-hop hordes across Wi-Fi networks (Wi-Fi Direct / Nearby) · Watch mission out of experimental once the ESP32 is tested · more calibrated Seek thresholds.
 
-- **Discovery:** signed UDP beacon on port 7701 every second, to 255.255.255.255 and the
-  /24 directed broadcast; Android holds a `MulticastLock`. Every beacon is also unicast to
-  the join-code IPs and to every peer already heard, because some phones (our Oppo A11k,
-  ColorOS) drop incoming broadcast even with the lock held.
-- **Control:** WebSocket on port 7700, star around the leader: drones send `hello` and
-  1 Hz `heartbeat`; the leader sends `state` every second. HTTP on the same port serves the
-  dashboard.
-- **Election:** integer scores, deterministic expected winner, terms. Details in
-  [docs/protocol.md](docs/protocol.md).
-- **Runtimes:** `drone_app/` (Flutter: Android, Linux, web), `drone_py/` (Python asyncio,
-  laptop/Pi + virtual drones). Same protocol, same test vectors.
+## Built with
 
-### Bug bash, 4 Dec 2026 (A73 + Oppo A11k, phones only, home Wi-Fi)
+Built with AI-assisted development (Claude Code). Architecture, decisions, testing and hardware validation by Manuel Siju.
 
-| Test | Result |
-|---|---|
-| `make failover-test RUNS=20` (force-stop the leader, alternating phones) | 20/20 · force-stop → new leader seen: min 1626, median 1663, max 2367 ms (before the fixes: median 2896, max 3805 ms) |
-| `make torture` (20 kills + 10 graceful leaves + 10 predictive handoffs, Sweep running) | 39/40 · kill median 1829, max 2352 ms · leave median 334, max 660 ms · handoff median 17, max 39 ms. The one failure (the Oppo, alone and hot, stepped down with nobody to hand over to) is fixed; not re-run yet |
-| Graceful leave only, 16 in a row | 16/16 · median 339, max 810 ms (before: 2 of 10 took 3.2–3.4 s) |
-| Wi-Fi off/on on a phone (leader or follower) | one horde again within 10 s (before: the phone stayed deaf until restart) |
-| `make soak MINUTES=20`, Sweep running | 0 crashes, 0 errors, memory flat (A73 ~182 MB, Oppo ~152 MB); one leader change, caused by someone picking up the Oppo (D16, by design) |
-| Virtual: `tools/leader_torture.py` (5 Python drones, 40 events) | 40/40 · kill median 2746 ms, leave 178 ms, handoff 255 ms |
+## License
 
-Fixed on the way (DEVELOPMENT_NOTES.md D16–D19): a rejoining phone made the better leader step down;
-the fall check pulled phones lying on a charger out of the horde; Wi-Fi off/on killed the UDP
-socket for good; a phone that hears the leader but can't connect (the Oppo ignores broadcast
-ARP) silently stopped Sweep: it now says so on screen and gets no tasks; a reordered beacon
-revived a leader that had just left; a new leader raised duplicate Findings for a person
-still on camera; a departed Finder's task waited forever; the Console was unreachable from
-the Eyes and Finder screens.
-
-## Limits (stated, not hidden)
-
-- Shared mesh key: a compromised member can sign messages until it is removed (Console →
-  tap a phone → Remove rotates the key, see docs/protocol.md). It could also have tampered
-  with key-exchange values before the removal; per-device keys are roadmap. Python/ESP32
-  drones can't be re-keyed and drop out on rotation.
-- The dashboard feed (`/view`) is read-only and unsigned: anyone on the same Wi-Fi can
-  watch mesh state (no camera frames or snapshots are ever sent on it).
-- Anyone who sees the invite QR can join the horde (it carries the key). Don't film it for a
-  horde you keep using; remove a drone to rotate the key.
-- Beacon: BLE adverts and `/sos` are unauthenticated by design (anyone in trouble must be
-  able to call); spoofed SOS adverts are possible and shown as "unverified" until a rescuer
-  makes contact. Signal zones are RSSI bands (near / close / far), never metres.
-- Fall check is a heuristic, not a medical device, and works only while the app is open
-  (Android stops sensor events for background apps). Dropping the phone also counts as a fall,
-  which is why it asks "Are you OK?" for 30 s first.
-- The store flavor cannot send SMS itself (Play policy): the Gateway opens a pre-filled SMS for
-  its owner to send. HTTP uplink for SOS is roadmap.
-- `make demo-reset` hands each phone a setup file over adb (join code, name, consent preset).
-  Only the sideloaded **demo** build reads it (once, then deletes it); the store build ignores
-  it, because it presets consent without the owner touching the phone. On Android ≤ 10 an app
-  with storage permission could plant such a file for the demo build.
-- Directed broadcast assumes /24 networks (Dart cannot read netmasks).
-- Some phones (the Oppo A11k, ColorOS) ignore broadcast, ARP requests included. If another
-  phone's ARP entry for it expires, the two still hear each other's beacons but cannot
-  connect. The phone shows a red banner ("turn Wi-Fi off and on"), gets no tasks, and
-  `make demo-reset` reconnects its Wi-Fi automatically. Routers with client isolation block
-  phone-to-phone traffic entirely: use a phone hotspot.
-- Leader preference for a phone someone is using (D16): picking up a weak phone moves
-  leadership to it after 10 s. Leave the phones you are not filming alone.
-- iPhone joins through the Flutter **web** build in Safari. A native iOS app is roadmap
-  (needs a Mac to build).
-- Android 7.0+ (minSdk 24, the floor of the Flutter version used).
-- Seek: a match is a lead for a person to check, not an identification. The similarity
-  threshold (60 %) is not tuned on live faces yet: `make seek-calibrate PHOTO=face.jpg`
-  measures same-person vs other-person scores on the phones and suggests one. A leader failover loses the face code for new Eyes
-  phones (re-launch Seek). Models: MobileFaceNet (Qualcomm AI Hub export, Apache-2.0) and ML
-  Kit face detection (bundled, offline).
+MIT © 2026 Manuel Siju. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

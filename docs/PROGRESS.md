@@ -27,13 +27,13 @@ Legend:
 | 16 | Calibration → thresholds | done (tools verified on sample data; real data: hw) | tools/calibrate.py: histograms, threshold rule, in-place yaml edit of one rule line; `make sweep-calibrate` / `seek-calibrate` record or FROM=json, APPLY=1 writes missions/*.yaml; test_calibrate.py 5 passed. Thresholds stay 60 until the owner records data |
 | 17 | Devices / ESP32 / Pi | done (laptop-verified; ESP32/Pi hardware: hw) | tools/devices.py: `make devices` / `deploy` / `esp32-config` / `esp32-test`; Python drone runs tasks (tasks.py) + camera.stream (camera.py: picamera2 / OpenCV) + water.level stand-in (water.py, --water sim); laptop → A73 Brain verified (75 frames, 0 dropped); drone_esp32/hordeos_lite (own SHA-256/HMAC/JSON, host test 28/28; compile not done: arduino-cli install was refused here); Watch restructured, leader logic unit-tested, stays hidden = experimental |
 | 18 | Full test re-run | todo | |
-| 19 | Docs-vs-code audit | todo | |
-| 20 | Store kit | todo | |
+| 19 | Docs-vs-code audit | done | make targets + paths in docs checked by script; D23 rewritten for the head-up radar; D24 added (ble.reading/sos/consent travel as task.result / manifest); Seek K-6 live numbers; `make apk` → `make build` |
+| 20 | Store kit | done (built + signed) | `make store` → store/build/ (gitignored): AAB 185.6 MB + split APKs (arm64 111.8 MB) + SHA256SUMS, release-key checked (AAB via keytool); icon-512, feature graphic, 5 real Oppo screenshots (no faces), listing (short 77/80), permissions.md, docs/privacy-policy.md also in-app (Consent sheet) + GET /privacy; privacy_test |
 | 21 | Attribution off | done | ~/.claude/settings.json: includeCoAuthoredBy false, attribution empty |
 | 22 | History rewrite (no force push) | todo | |
 | 23 | Repo clean, CLAUDE.md → docs/DEVELOPMENT_NOTES.md | done | brief moved, refs updated; no logs/scratch/local paths tracked; LAN IPs only in tests/docs examples; keystore, key.properties, mesh keys, config.h never in history (checked against real keys) |
 | 24 | LICENSE + THIRD_PARTY_NOTICES | done | MIT 2026 Manuel Siju; licences read from pub cache; MobileFaceNet Apache-2.0 (AI Hub page), EfficientDet Apache-2.0; models fetched at build time (never in git); Gemma/Qwen not bundled |
-| 25 | README for judges | todo | |
+| 25 | README for judges | done | logo docs/assets/logo.svg; all requested sections; numbers only from measured runs with device + date; screenshots from store/screenshots |
 | 26 | OWNER_GUIDE.md | todo | |
 
 ## How to resume

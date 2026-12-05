@@ -1,0 +1,1 @@
+../../docs/privacy-policy.md

@@ -42,3 +42,6 @@ drone_esp32/hordeos_lite/config.h
 
 # Local Claude Code entry point (points at docs/DEVELOPMENT_NOTES.md)
 CLAUDE.md
+
+# Store binaries (make store): uploaded to Play / GitHub Releases, not git
+store/build/
