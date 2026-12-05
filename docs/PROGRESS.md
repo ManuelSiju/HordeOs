@@ -21,7 +21,7 @@ Legend:
 | 10 | Self-hosted network | done (host verified) | Hotspot.kt + join string w/wp + Join switch + host banner + Wi-Fi QR; Oppo hosted AndroidShare_8312 @192.168.43.1; joiners: hw |
 | 11 | Ears | done | EarsChannel.kt DSP (whistle, knock) + offline SpeechRecognizer "help"; Oppo: whistle 96-99 %, knock 85 %, TTS no longer false whistle; "help" needs offline pack (Oppo has none): hw on A73/J7 |
 | 12 | Sighting location | done (math verified; field test hw) | camera azimuth from compass (upright), place label (Consent sheet), cameraBearing + crossBearings (geo_test 9), Finding "Where" text, dashboard circle/wedge |
-| 13 | Barometer floor | todo | |
+| 13 | Barometer floor | done (logic verified; hw: needs 2 barometer phones) | Baro.kt; SOS record `pa` + rescuer `by_pa` read at contact; sos.dart floorText (12 Pa/m, 3 m floor, hidden unless both); Finding 'Floor' row + SMS line; sos_test. None of the demo phones has a barometer (Oppo checked) so it stays hidden in the demo. Also fixed CompassChannel.kt `lastCam!` → `!!` (item 12 broke the Android build) |
 | 14 | Sensors / stability / fall / compass verify | todo | |
 | 15 | Mission report + Preflight | todo | |
 | 16 | Calibration → thresholds | todo | tools exist (devmesh sweep-calibrate / seek-calibrate); need data: hw |

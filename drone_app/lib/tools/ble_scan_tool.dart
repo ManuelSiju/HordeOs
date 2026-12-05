@@ -48,6 +48,7 @@ class BleScanTool implements ToolInstance {
     final tool = BleScanTool._(ctx, drone);
     tool._sub = Ble.scans.listen(tool._onEvent);
     tool._compass = Compass.headings().listen((h) => BleView.heading.value = h);
+    unawaited(Ble.pressurePa()); // warm the barometer before any contact
     await tool._startScan();
     tool._timer = Timer.periodic(const Duration(seconds: 1), (_) => tool._tick());
     return tool;
@@ -121,6 +122,7 @@ class BleScanTool implements ToolInstance {
       ..lastTryMs = _clock.elapsedMilliseconds;
     BleView.beacons.value = [...BleView.beacons.value];
     final rec = await Ble.readSos(t.address, drone.name);
+    final myPa = await Ble.pressurePa(); // read within a second of the SOS phone's own
     t.contacting = false;
     if (_stopped) return;
     if (rec == null || '${rec['id']}' != t.id) {
@@ -136,6 +138,10 @@ class BleScanTool implements ToolInstance {
       'battery': (rec['battery'] as num?)?.toInt() ?? t.battery,
       if (rec['last_moved_s'] is num) 'last_moved_s': (rec['last_moved_s'] as num).toInt(),
       if (rec['fix'] is Map) 'fix': {for (final e in (rec['fix'] as Map).entries) '${e.key}': (e.value as num).toInt()},
+      // Air pressure on both phones at contact (only if both have a barometer):
+      // the leader turns it into "about N floors above / below" (sos.dart).
+      if (rec['pa'] is num && myPa != null) 'pa': (rec['pa'] as num).toInt(),
+      if (rec['pa'] is num && myPa != null) 'by_pa': myPa,
       'by': drone.id,
       'rssi': t.rssi.round(),
     };

@@ -153,6 +153,7 @@ class _Fields extends StatelessWidget {
     'location_age': 'Location age',
     'delivered': 'Sent out',
     'last_moved': 'Last moved',
+    'height': 'Floor',
     'time': 'First heard',
     'confidence': 'Confidence',
     'source': 'Source',
@@ -171,6 +172,8 @@ class _Fields extends StatelessWidget {
         const SizedBox(height: 8),
       ],
       for (final k in keys)
+        // 'height' exists only when both phones have a barometer: hidden otherwise.
+        if (k != 'height' || f.fields.containsKey('height'))
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

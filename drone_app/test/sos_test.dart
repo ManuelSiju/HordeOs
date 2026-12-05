@@ -132,4 +132,20 @@ void main() {
     expect(text, contains('Reached by A73'));
     expect(maskNumber('+91 98765 43210'), '…210');
   });
+
+  test('barometer floor: shown only when both phones have one (item 13)', () {
+    // ~12 Pa per metre, ~3 m per floor; lower pressure = higher up.
+    expect(floorText(null, 100000, 'A73'), isNull);
+    expect(floorText(100000, null, 'A73'), isNull);
+    expect(floorText(100000, 100010, 'A73'), 'same floor as A73 (barometer)');
+    expect(floorText(100000, 100072, 'A73'), 'about 2 floors above A73 (barometer)');
+    expect(floorText(100036, 100000, 'A73'), 'about 1 floor below A73 (barometer)');
+    expect(floorText(90000, 100000, 'A73'), isNull); // 830 m: a glitch, not a building
+    final fu = SosFusion();
+    fu.apply('a73', {'contacts': [contact()]}, 100);
+    expect(fu.fields(fu.tracks['89033d59']!, 100, name).containsKey('height'), isFalse);
+    final fu2 = SosFusion();
+    fu2.apply('a73', {'contacts': [{...contact(), 'pa': 100000, 'by_pa': 100072}]}, 100);
+    expect(fu2.fields(fu2.tracks['89033d59']!, 100, name)['height'], 'about 2 floors above A73 (barometer)');
+  });
 }

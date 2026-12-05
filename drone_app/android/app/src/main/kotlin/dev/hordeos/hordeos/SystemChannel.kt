@@ -27,6 +27,7 @@ import io.flutter.plugin.common.MethodChannel
  * - wifiRssi: signal strength in dBm (used for the link score), or null.
  * - battery -> {level, charging} from the sticky battery broadcast.
  * - webFile(path) -> bytes of one file of the bundled Flutter web build, or null.
+ * - pressurePa: smoothed air pressure (Pa) or null (no barometer / no reading yet).
  * - hardware: {ram_gb, cores, camera, mic, gps, ble, telephony, sensors[]} for the manifest.
  * - moveToBack: Back on the root screen hides the app (the drone keeps running).
  * - keepScreenOn(bool): some phones stop delivering broadcasts with the screen off.
@@ -164,6 +165,8 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
             }
             "moveToBack" -> result.success(activity.moveTaskToBack(true))
             "hardware" -> result.success(hardware())
+            // Rescuer side of the floor difference: start on first call, null until a reading.
+            "pressurePa" -> { Baro.start(activity); result.success(Baro.latestPa()) }
             "takeProvision" -> result.success(takeProvision())
             "crash" -> {
                 CrashLog.append(activity, call.argument<String>("kind") ?: "error", call.argument<String>("text") ?: "")

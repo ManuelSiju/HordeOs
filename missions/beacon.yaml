@@ -42,7 +42,7 @@ finding:
   label: "SOS"
   evidence_image: false
   reference_image: false
-  fields: [who, battery, last_moved, signal, heard_by, place, location_age, delivered, time]
+  fields: [who, battery, last_moved, signal, heard_by, place, height, location_age, delivered, time]
 
 actions:
   - {id: guide, label: "Guide me", style: primary, final: false}  # opens the signal finder on this phone; card stays open

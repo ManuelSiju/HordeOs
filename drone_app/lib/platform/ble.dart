@@ -129,6 +129,18 @@ class Ble {
     }
   }
 
+  /// This phone's air pressure in Pa (barometer), or null without one / before the
+  /// first reading. The first call starts the sensor (item 13: floor difference).
+  static Future<int?> pressurePa() async {
+    try {
+      return await _system.invokeMethod<int>('pressurePa');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   // ------------------------------------------------------------- SOS phone
   static Future<bool> sosStart(String name, String message, {int stillS = 0}) async {
     try {

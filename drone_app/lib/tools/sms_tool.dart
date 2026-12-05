@@ -151,6 +151,7 @@ String smsText(Finding f) {
     if (msg.isNotEmpty) '"$msg"',
     'Location: ${fl['place']} (${fl['location_age']})',
     if ('${fl['map'] ?? ''}'.isNotEmpty) '${fl['map']}',
+    if (fl['height'] != null) 'Height: ${fl['height']}',
     'Battery ${fl['battery']}, ${fl['last_moved']}. Reached by ${fl['reached_by']}.',
   ].join('\n');
 }

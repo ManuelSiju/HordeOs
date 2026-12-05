@@ -110,7 +110,7 @@ class CompassChannel(private val activity: Activity, messenger: BinaryMessenger)
         val now = SystemClock.elapsedRealtime()
         var diff = Math.abs(deg - lastDeg) % 360
         if (diff > 180) diff = 360 - diff
-        val camMoved = cam != lastCam && (cam == null || lastCam == null || Math.abs(cam - lastCam!) % 360 >= 2)
+        val camMoved = cam != lastCam && (cam == null || lastCam == null || Math.abs(cam - lastCam!!) % 360 >= 2)
         if ((diff < 2 && !camMoved) || now - lastMs < 100) return
         lastCam = cam
         lastDeg = deg

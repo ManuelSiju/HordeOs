@@ -28,6 +28,19 @@ String movedText(int? lastMovedS, int sinceContactS) {
 String ageText(int s) =>
     s < 90 ? '$s s old' : (s < 5400 ? '${(s / 60).round()} min old' : '${(s / 3600).round()} h old');
 
+/// Floor difference from air pressure (item 13). [sosPa] on the SOS phone and [byPa]
+/// on the rescuer that reached it, both read at contact (seconds apart, so weather
+/// cancels out). Air near the ground: ~12 Pa per metre; a floor ~3 m. Null (line
+/// hidden) unless both phones have a barometer, or if the gap is implausible.
+String? floorText(int? sosPa, int? byPa, String byName) {
+  if (sosPa == null || byPa == null) return null;
+  final metres = (byPa - sosPa) / 12.0; // lower pressure = higher up
+  if (metres.abs() > 300) return null; // sensor glitch, not a building
+  if (metres.abs() < 2) return 'same floor as $byName (barometer)';
+  final n = (metres.abs() / 3).round().clamp(1, 100);
+  return 'about $n floor${n == 1 ? '' : 's'} ${metres > 0 ? 'above' : 'below'} $byName (barometer)';
+}
+
 class SosTrack {
   SosTrack(this.id, this.firstSeen);
   final String id; // 8 hex, random per SOS
@@ -158,6 +171,8 @@ class SosFusion {
       'place': place,
       'location_age': locAge,
       'reached_by': rec == null ? '' : name(t.contactBy),
+      if (rec != null && floorText(_int(rec['pa']), _int(rec['by_pa']), name(t.contactBy)) != null)
+        'height': floorText(_int(rec['pa']), _int(rec['by_pa']), name(t.contactBy)),
       'last_moved': rec == null
           ? 'unknown until a rescuer reaches it'
           : movedText((rec['last_moved_s'] as num?)?.toInt(), (now - t.contactAt).round()),
@@ -175,3 +190,5 @@ class SosFusion {
     };
   }
 }
+
+int? _int(Object? v) => v is num ? v.toInt() : null;

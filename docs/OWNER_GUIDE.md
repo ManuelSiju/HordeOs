@@ -45,3 +45,10 @@ Indoors the GPS error is about 100 m, so sightings only show "<camera> at <place
 3. A person walks into that spot. Expected Finding "Where" text: `≈ 12 m NE of J7 Max at North gate (±6 m, cameras J7 Max + A73; approximate)`. On the dashboard map it shows as a red dashed circle.
 4. With only one camera: `towards NE (47° ±12°) from J7 Max …; distance unknown with one camera`, shown on the map as a red wedge.
 5. Write down how far the real spot was from the circle. That measurement is the honest accuracy figure for the README.
+
+### Barometer floor (item 13)
+Needs two phones that both have a barometer (`adb shell dumpsys sensorservice | grep -i pressure`; the Oppo has none, the A73 / J7s most likely none either). If you can borrow two:
+1. Phone A on the Join screen → SOS. Phone B in the horde, Beacon mission running, Bluetooth lent.
+2. Carry A one floor up (stairs). Wait for B to reach it (Finder contact).
+3. Expect on the SOS Finding: **Floor: about 1 floor above B (barometer)**. Same floor → "same floor as B". If either phone lacks a barometer the Floor row is not shown at all.
+

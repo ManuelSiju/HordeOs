@@ -133,6 +133,7 @@ class SosService : Service() {
             openGatt()
             startLocation()
             motion.start()
+            Baro.start(this) // floor difference at contact (null without a barometer)
             motion.lastMoved -= initialStillS * 1000L // still before SOS started (auto-SOS)
             tick()
         }
@@ -148,6 +149,7 @@ class SosService : Service() {
         gattServer = null
         try { gps?.removeUpdates(locationListener) } catch (_: SecurityException) {}
         motion.stop()
+        Baro.stop()
         status = mapOf("running" to false)
         Log.i(TAG, "[sos] SOS stopped")
         super.onDestroy()
@@ -323,6 +325,7 @@ class SosService : Service() {
             .put("name", name.take(40))
             .put("battery", battery)
             .put("last_moved_s", motion.stillS())
+        Baro.latestPa()?.let { j.put("pa", it) } // air pressure, Pa (item 13)
         fix?.let {
             j.put("fix", JSONObject()
                 .put("lat_e6", Math.round(it.latitude * 1e6))
