@@ -1,4 +1,4 @@
-"""Python drone follower tasks (item 17): run exactly what the leader assigns, ack,
+"""Python drone follower tasks: run exactly what the leader assigns, ack,
 report, stop on move / new attempt / consent; water.level stand-in for the ESP32."""
 
 import asyncio

@@ -1,4 +1,4 @@
-"""Find and deploy to every kind of drone (item 17): `make devices`, `make deploy`,
+"""Find and deploy to every kind of drone: `make devices`, `make deploy`,
 `make esp32-config`. Python stdlib only.
 
   devices        Android phones (adb), ESP32 boards (USB serial), Raspberry Pi (ssh)

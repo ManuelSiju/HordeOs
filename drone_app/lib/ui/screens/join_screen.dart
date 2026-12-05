@@ -1,5 +1,5 @@
-// Join screen (DEVELOPMENT_NOTES.md section 9): device check, name, join with a code, create.
-// Layout follows the UI/UX prototype v1.1 (docs/DESIGN.md). The SOS button (Beacon
+// Join screen (docs/OWNER_GUIDE.md "UI and design"): device check, name, join with a code, create.
+// Layout follows the design in docs/OWNER_GUIDE.md "UI and design". The SOS button (Beacon
 // mission) needs no horde: the phone becomes a BLE beacon (Android only).
 
 import 'package:flutter/foundation.dart' show kIsWeb;

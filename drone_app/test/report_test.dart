@@ -1,4 +1,4 @@
-// Mission report + preflight (item 15).
+// Mission report + preflight.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hordeos/core/events.dart';

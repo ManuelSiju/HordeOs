@@ -65,7 +65,7 @@ void main() {
     expect(formatDistance(1430), '1.4 km');
   });
 
-  group('sighting location (item 12)', () {
+  group('sighting location', () {
     test('box in the middle = camera bearing; at the edges = +-half the field of view', () {
       expect(cameraBearing(90, 450, 100), closeTo(90, 0.01));
       expect(cameraBearing(90, 0, 0), closeTo(90 - defaultHfovDeg / 2, 0.01));

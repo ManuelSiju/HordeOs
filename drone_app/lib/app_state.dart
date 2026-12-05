@@ -44,7 +44,7 @@ class AppState extends ChangeNotifier {
   List<String> myIps = [];
   bool starting = false;
 
-  /// This phone hosts the horde's own Wi-Fi (item 10); null = it uses the Wi-Fi it is on.
+  /// This phone hosts the horde's own Wi-Fi; null = it uses the Wi-Fi it is on.
   HotspotResult? hosting;
 
   /// Shown under the Join buttons while the phone switches Wi-Fi.

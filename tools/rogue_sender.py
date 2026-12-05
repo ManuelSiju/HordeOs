@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rogue sender: attacks a horde from the same Wi-Fi WITHOUT the mesh key.
 
-For the security demo (DEVELOPMENT_NOTES.md section 8). Every attack must be rejected
+For the security demo (docs/OWNER_GUIDE.md "Security"). Every attack must be rejected
 and counted ("Blocked msgs" on the dashboard, "Rejected ..." in the event log).
 
 What an outsider can do on the LAN, and what we send:

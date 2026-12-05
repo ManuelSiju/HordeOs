@@ -1,4 +1,4 @@
-"""Seal and open signed envelopes (docs/protocol.md).
+"""Seal and open signed envelopes (docs/OWNER_GUIDE.md "Protocol").
 
 Wire form: canonical JSON of the envelope without "sig", with
 ',"sig":"<64 hex>"' inserted before the final '}'. The receiver checks the
@@ -73,7 +73,7 @@ def open_envelope(key: bytes, mesh: str, raw: bytes, replay=None, current_term: 
     match = _SUFFIX_RE.search(raw)
     if match is None or len(raw) < SIG_SUFFIX_LEN + 2:
         raise Drop("format", "missing or malformed sig")
-    # Another horde on the same Wi-Fi is not an attack (DEVELOPMENT_NOTES.md D14): read the
+    # Another horde on the same Wi-Fi is not an attack (docs/OWNER_GUIDE.md D14): read the
     # top-level mesh id before the HMAC so the caller can drop it silently.
     other = wire_mesh(raw)
     if other is not None and other != mesh:

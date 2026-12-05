@@ -83,7 +83,7 @@ double rssiBar(int rssi) => ((rssi + 100) / 50).clamp(0.0, 1.0);
 /// "12 m", "1.4 km".
 String formatDistance(double m) => m < 1000 ? '${m.round()} m' : '${(m / 1000).toStringAsFixed(m < 10000 ? 1 : 0)} km';
 
-// ---- Sighting location (item 12) ---------------------------------------------
+// ---- Sighting location ---------------------------------------------
 // Where a camera's detection is, from the camera phone's GPS fix, the compass
 // bearing its back camera faces, and where the box sits across the frame. Every
 // answer is approximate and says so.

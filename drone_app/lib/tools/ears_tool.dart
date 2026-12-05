@@ -1,4 +1,4 @@
-// mic.keywords (Ears, item 11): this phone's microphone listens for a call for
+// mic.keywords (Ears): this phone's microphone listens for a call for
 // help ("help", "save", "rakshikkane", "bachao"), a whistle and knocking.
 // Detection runs on the phone (EarsChannel.kt); only an event with its
 // confidence goes to the leader, which turns it into a Finding by the mission's

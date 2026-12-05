@@ -1,7 +1,7 @@
 // Seek face codes (pure Dart, unit-tested in test/facecode_test.dart).
 //
 // MobileFaceNet turns an aligned 112 x 112 face into 128 floats. Signed JSON
-// carries no floats (DEVELOPMENT_NOTES.md D2), so a code is the L2-normalised vector
+// carries no floats (docs/OWNER_GUIDE.md D2), so a code is the L2-normalised vector
 // scaled to ints in -127..127. Two faces are compared by cosine similarity,
 // shown as a percentage. A high similarity is a lead for a person to check,
 // never an identification.

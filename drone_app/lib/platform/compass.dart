@@ -16,7 +16,7 @@ class Heading {
   final int deg;
 
   /// Where the back camera looks (0..359 from north) while the phone stands
-  /// upright; null when it lies flat (sighting location, item 12).
+  /// upright; null when it lies flat (sighting location).
   final int? cam;
   final bool calibrate;
   final bool none;

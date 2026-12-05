@@ -1,5 +1,5 @@
 // The HordeOS mark: three nodes joined in a triangle, black on a white tile
-// (DESIGN.md "App icon"). Drawn in code so no SVG asset is needed.
+// (docs/OWNER_GUIDE.md "UI and design"). Drawn in code so no SVG asset is needed.
 
 import 'package:flutter/material.dart';
 

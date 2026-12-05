@@ -1,12 +1,12 @@
 // Findings: the leader aggregates task results into Findings using the active
-// mission's `rules` (DEVELOPMENT_NOTES.md section 9). Pure Dart; the drone broadcasts them.
+// mission's `rules` (docs/OWNER_GUIDE.md "Missions"). Pure Dart; the drone broadcasts them.
 //
 // - A rule matches a result when `on` equals the task's tool, the detection label
 //   matches `match.label` (string or list) and confidence >= min_confidence.
 // - Same rule + same camera within [mergeWindowS]: the open Finding is updated
 //   (best confidence, newest snapshot) instead of creating a new one.
 // - Times: `seen` is the leader's monotonic clock (logic); `clock` is a display
-//   string only (DEVELOPMENT_NOTES.md: no wall-clock dependence).
+//   string only (docs/OWNER_GUIDE.md "Project rules": no wall-clock dependence).
 
 import 'dart:math' as math;
 

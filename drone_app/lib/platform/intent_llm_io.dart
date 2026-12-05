@@ -1,6 +1,6 @@
-// On-device intent model for goal chat (item 9, D25), Android only, via
+// On-device intent model for goal chat (D25), Android only, via
 // flutter_gemma (MediaPipe LLM inference). The model file is not bundled: the
-// owner copies it to the phone once (docs/OWNER_GUIDE.md):
+// owner copies it to the phone once (docs/OWNER_GUIDE.md "Other features"):
 //   adb push <model>.task /sdcard/Android/data/dev.hordeos.hordeos/files/models/
 // Gemma 3 1B (licence acceptance needed on Hugging Face) or Qwen2.5-0.5B (Apache-2.0).
 //

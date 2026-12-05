@@ -371,7 +371,7 @@ void main() {
     });
   });
 
-  test('Watch: an ESP32-like drone gets the water.level task; >= 70 % raises "Water rising" (item 17)', () {
+  test('Watch: an ESP32-like drone gets the water.level task; >= 70 % raises "Water rising"', () {
     final watch = lib['watch']!;
     expect(watch.hidden, isTrue); // experimental until the real ESP32 passes
     final table = TaskTable();

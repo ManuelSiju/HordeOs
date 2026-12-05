@@ -1,4 +1,4 @@
-// Mission report (item 15): what happened during one mission, built when it ends.
+// Mission report: what happened during one mission, built when it ends.
 //
 // Every drone records its own copy from what it saw (its event log, the roles and
 // Findings in the leader's state), so a report survives a leader failover and the

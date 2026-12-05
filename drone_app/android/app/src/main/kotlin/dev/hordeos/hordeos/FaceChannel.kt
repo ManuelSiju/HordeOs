@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.YuvImage
+import android.media.ExifInterface
 import android.os.Handler
 import android.os.Looper
 import com.google.android.gms.tasks.Tasks
@@ -19,6 +20,7 @@ import com.google.mlkit.vision.face.FaceLandmark
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 import kotlin.math.atan2
@@ -37,7 +39,7 @@ import kotlin.math.hypot
  *   context), for a possible match only -> {jpeg, box: face box in permille of the crop}.
  * - forget: drop the last frame.
  *
- * Privacy (DEVELOPMENT_NOTES.md section 1): only the newest frame is kept, in memory, until the
+ * Privacy (docs/OWNER_GUIDE.md "Seek"): only the newest frame is kept, in memory, until the
  * next call; crops go to Dart for embedding and are dropped there. Nothing is
  * written to disk or logged.
  *
@@ -67,7 +69,7 @@ class FaceChannel(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler 
                 val out: Any? = when (call.method) {
                     "inJpeg" -> {
                         val jpeg = call.argument<ByteArray>("jpeg")!!
-                        faces(scaled(BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size), 1024))
+                        faces(scaled(upright(jpeg, BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)), 1024))
                     }
                     "inYuv" -> faces(frame(call))
                     "evidence" -> evidence(call)
@@ -85,6 +87,34 @@ class FaceChannel(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler 
         val old = last
         last = b
         if (old != null && old !== b) old.recycle()
+    }
+
+    /**
+     * Phone cameras store most photos sideways plus an EXIF "orientation" tag, and
+     * BitmapFactory ignores that tag. Rotate/flip by it, or ML Kit sees a sideways
+     * face and finds none (seen with a gallery photo from the A73, orientation 6).
+     */
+    private fun upright(jpeg: ByteArray, bmp: Bitmap): Bitmap {
+        val o = try {
+            ExifInterface(ByteArrayInputStream(jpeg)).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        } catch (e: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+        val m = Matrix()
+        when (o) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> m.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> m.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> m.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> m.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> m.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> { m.postRotate(90f); m.postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_TRANSVERSE -> { m.postRotate(270f); m.postScale(-1f, 1f) }
+            else -> return bmp
+        }
+        val out = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+        if (out !== bmp) bmp.recycle()
+        return out
     }
 
     private fun scaled(bmp: Bitmap, maxSide: Int): Bitmap {

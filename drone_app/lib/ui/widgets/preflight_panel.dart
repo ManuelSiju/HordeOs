@@ -1,4 +1,4 @@
-// Preflight panel (item 15): green / red rows before a mission, in the Console.
+// Preflight panel: green / red rows before a mission, in the Console.
 // Collapsed it shows "7 of 9 ready"; tap to see every check with its fix.
 
 import 'package:flutter/material.dart';

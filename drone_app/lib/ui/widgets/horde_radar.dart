@@ -170,7 +170,7 @@ class HordeRadar extends StatelessWidget {
     );
   }
 
-  /// Open Findings that carry a sighting (item 12): where on the map, from me.
+  /// Open Findings that carry a sighting: where on the map, from me.
   List<_Sight> _sights() {
     final me = Fix.fromLive(drone.profile.live['geo']);
     final out = <_Sight>[];

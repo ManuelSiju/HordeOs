@@ -1,4 +1,4 @@
-"""water.level for the Python drone: a stand-in for the ESP32 water sensor (item 17).
+"""water.level for the Python drone: a stand-in for the ESP32 water sensor.
 
 Lets the Watch mission be tested end to end without the ESP32: `--water sim`
 ramps the level 0 -> 100 % over 60 s, `--water <file>` reads a number (0-100)

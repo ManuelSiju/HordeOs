@@ -1,2 +1,2 @@
-SSE6HQ5SWCAAGIAU CPH2083: app process restarted 1x (pid changed): crash or kill
-SSE6HQ5SWCAAGIAU CPH2083: saw 3 different leaders: , A73, Oppo A11k
+CPH2083: app process restarted 1x (pid changed): crash or kill
+CPH2083: saw 3 different leaders: , A73, Oppo A11k

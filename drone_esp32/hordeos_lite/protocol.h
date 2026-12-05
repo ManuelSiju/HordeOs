@@ -1,6 +1,6 @@
 // HordeOS protocol v1 for the ESP32 lite drone: seal / open envelopes and the
 // per-sender replay window. Same rules as drone_app/lib/core/envelope.dart and
-// drone_py/hordeos_drone/envelope.py (DEVELOPMENT_NOTES.md section 5 + D2-D7):
+// drone_py/hordeos_drone/envelope.py (docs/OWNER_GUIDE.md "Protocol" + D2-D7):
 //   wire = canonical(envelope without sig) with ,"sig":"<64 hex>" before the last }
 //   verify = HMAC over the raw bytes with that suffix removed (no re-canonicalising)
 //   checks: size -> sig suffix -> HMAC -> JSON -> v -> mesh -> replay -> term

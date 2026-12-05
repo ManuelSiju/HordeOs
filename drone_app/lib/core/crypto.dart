@@ -33,7 +33,7 @@ String _b64url(List<int> data) => base64Url.encode(data).replaceAll('=', '');
 Uint8List _unb64url(String text) => base64Url.decode(text + '=' * ((4 - text.length % 4) % 4));
 
 /// `hordeos://join?m=<mesh id>&k=<base64url key>&p=ip:port,ip:port[&w=<ssid>&wp=<password>]`
-/// `w`/`wp`: the horde's own Wi-Fi (a phone hosting a LocalOnlyHotspot, item 10).
+/// `w`/`wp`: the horde's own Wi-Fi (a phone hosting a LocalOnlyHotspot).
 String makeJoinString(List<int> key, List<String> peers, {String? wifiSsid, String? wifiPass}) {
   var out = 'hordeos://join?m=${meshId(key)}&k=${_b64url(key)}';
   if (peers.isNotEmpty) out += '&p=${peers.join(',')}';

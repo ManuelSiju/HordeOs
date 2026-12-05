@@ -36,7 +36,7 @@ STORE_OUT = ROOT / "store" / "build"
 AAB = APP / "build" / "app" / "outputs" / "bundle" / "storeRelease" / "app-store-release.aab"
 ALIAS = "hordeos"
 
-# Which phone takes which file (DEVELOPMENT_NOTES.md section 3). ABIs: `make doctor` shows each phone's.
+# Which phone takes which file (docs/OWNER_GUIDE.md "Devices"). ABIs: `make doctor` shows each phone's.
 ABI_NOTE = {
     "arm64-v8a": "64-bit Android phones: Oppo A11k (installed and run), Galaxy A73",
     "armeabi-v7a": "32-bit Android phones: old phones that run a 32-bit system "

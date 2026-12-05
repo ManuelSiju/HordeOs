@@ -1,4 +1,4 @@
-"""Follower task runner for the Python drone (Pi / laptop, item 17).
+"""Follower task runner for the Python drone (Pi / laptop).
 
 The leader (a phone) plans; this drone only runs what it is given:
   - tasks come from the leader's `state` task table and direct `task.assign`;

@@ -1,4 +1,4 @@
-// Mission report panel (item 15): after End Mission (or expiry) the Console shows
+// Mission report panel: after End Mission (or expiry) the Console shows
 // what happened: timeline, Findings with time and place, devices and their roles,
 // leader changes, messages sent out. Export: Copy, Save (Android), or download
 // /report.txt and /report.csv from this phone in any browser.

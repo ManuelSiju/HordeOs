@@ -1,4 +1,4 @@
-// Beacon mission, leader side (DEVELOPMENT_NOTES.md section 7a): fuse the rescuers' BLE
+// Beacon mission, leader side (docs/OWNER_GUIDE.md "Beacon"): fuse the rescuers' BLE
 // readings into ONE Finding per SOS. Pure Dart, leader-local clock only.
 //
 // - Closest rescuer = highest smoothed RSSI heard in the last [staleS] seconds.
@@ -28,7 +28,7 @@ String movedText(int? lastMovedS, int sinceContactS) {
 String ageText(int s) =>
     s < 90 ? '$s s old' : (s < 5400 ? '${(s / 60).round()} min old' : '${(s / 3600).round()} h old');
 
-/// Floor difference from air pressure (item 13). [sosPa] on the SOS phone and [byPa]
+/// Floor difference from air pressure. [sosPa] on the SOS phone and [byPa]
 /// on the rescuer that reached it, both read at contact (seconds apart, so weather
 /// cancels out). Air near the ground: ~12 Pa per metre; a floor ~3 m. Null (line
 /// hidden) unless both phones have a barometer, or if the gap is implausible.
@@ -132,7 +132,7 @@ class SosFusion {
     return out;
   }
 
-  /// Finding fields (DEVELOPMENT_NOTES.md section 9 vocabulary) for one SOS, as display text.
+  /// Finding fields (docs/OWNER_GUIDE.md "Missions" vocabulary) for one SOS, as display text.
   Map<String, Object?> fields(SosTrack t, double now, String Function(String id) name) {
     final live = [
       for (final e in t.heard.entries)

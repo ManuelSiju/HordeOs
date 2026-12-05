@@ -1,4 +1,4 @@
-// Key rotation on revoke (DEVELOPMENT_NOTES.md section 8). Pure Dart (works on the web).
+// Key rotation on revoke (docs/OWNER_GUIDE.md "Security"). Pure Dart (works on the web).
 //
 // Problem: the horde shares ONE mesh key. To remove a drone we need a new key
 // that the removed drone cannot learn, even though it knows the old key and can

@@ -1,6 +1,6 @@
 package dev.hordeos.hordeos
 
-// Self-hosted horde Wi-Fi (item 10). The host phone opens an Android
+// Self-hosted horde Wi-Fi. The host phone opens an Android
 // LocalOnlyHotspot: a Wi-Fi network with no internet whose name and password the
 // system picks. The join QR carries them; joiners connect with wifiJoin.
 //

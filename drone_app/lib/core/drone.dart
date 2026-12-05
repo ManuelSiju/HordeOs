@@ -200,7 +200,7 @@ class Drone {
           if (_missionEnd != null) 'expires_in_s': max(0, (_missionEnd! - now()).round()),
         };
 
-  /// Drones on low battery (DEVELOPMENT_NOTES.md section 6): Relay = no tool work, they only
+  /// Drones on low battery (docs/OWNER_GUIDE.md "Election, scores and roles"): Relay = no tool work, they only
   /// keep the horde connected. Decided by the leader with hysteresis (in below
   /// [relayIn] %, out at [relayOut] % or when charging) and shared in `state`.
   final Set<String> relays = {};
@@ -237,7 +237,7 @@ class Drone {
 
   int nextSeq() {
     _n++;
-    return bootCount * 4294967296 + _n; // multiplication, not <<, see DEVELOPMENT_NOTES.md D6
+    return bootCount * 4294967296 + _n; // multiplication, not <<, see docs/OWNER_GUIDE.md D6
   }
 
   String seal(String type, Map<String, Object?> body) =>
@@ -407,7 +407,7 @@ class Drone {
   final Set<String> retiredMeshes = {};
 
   /// Other hordes on the same Wi-Fi (mesh id -> last heard, monotonic s). Not an
-  /// attack: their messages are dropped silently, before any HMAC (DEVELOPMENT_NOTES.md D14).
+  /// attack: their messages are dropped silently, before any HMAC (docs/OWNER_GUIDE.md D14).
   final Map<String, double> _otherHordes = {};
 
   /// How many other hordes were heard in the last 30 s.
@@ -1605,7 +1605,7 @@ class Drone {
   Map<String, Object?> _liveOf(String droneId) =>
       droneId == id ? profile.live : (peers[droneId]?.candidate().live ?? const {});
 
-  /// Leader: where a camera Finding is (item 12), always "approximate".
+  /// Leader: where a camera Finding is, always "approximate".
   ///  - two cameras saw the same label within 5 s, bearings cross -> a point + radius;
   ///  - one camera with GPS + upright compass -> a direction (sector) from it;
   ///  - otherwise just the camera and its place name.
@@ -1954,7 +1954,7 @@ class Drone {
     relays.removeWhere((r) => r != id && !peers.alive(t).any((p) => p.id == r));
   }
 
-  // ------------------------------------------------------- mission report (item 15)
+  // ------------------------------------------------------- mission report
   /// This drone's record of the current / last mission (report.dart).
   final MissionRecorder report = MissionRecorder();
   int _repRejected0 = 0, _repHandoffs0 = 0;
@@ -2128,7 +2128,7 @@ class Drone {
   }
 
   /// IPs that also get every beacon by unicast, on top of the broadcast:
-  /// the join-string seeds plus every peer we have heard (DEVELOPMENT_NOTES.md D10).
+  /// the join-string seeds plus every peer we have heard (docs/OWNER_GUIDE.md D10).
   /// Some phones (Oppo/ColorOS) drop *incoming* broadcast even with a
   /// MulticastLock; unicast still reaches them, so a drone that hears such a
   /// phone's broadcast answers it directly. Duplicates are deduped on receive.
@@ -2242,7 +2242,7 @@ class Drone {
   }
 
   // -------------------------------------------------------------- dashboard
-  /// Read-only snapshot for the dashboard /view feed (unsigned, DEVELOPMENT_NOTES.md D8).
+  /// Read-only snapshot for the dashboard /view feed (unsigned, docs/OWNER_GUIDE.md D8).
   Map<String, Object?> view() {
     final drones = droneViews();
     final online = drones.where((d) => d['status'] == 'alive').length;
@@ -2336,7 +2336,7 @@ class Drone {
         'battery': profile.live['battery'],
         'charging': profile.live['charging'],
         'tte_s': profile.live['tte_s'],
-        'hw': profile.hw, // hardware + sensor list (item 14 check)
+        'hw': profile.hw, // hardware + sensor list
         'role': roleOf(id).$1,
         'live': profile.live, // fps, dropped frames, temperature... (make soak)
         'term': term,
@@ -2354,7 +2354,7 @@ class Drone {
       };
 }
 
-const int maxFrameBytes = 200 * 1024; // DEVELOPMENT_NOTES.md section 5: frame <= 200 KB, never queued
+const int maxFrameBytes = 200 * 1024; // docs/OWNER_GUIDE.md "Protocol": frame <= 200 KB, never queued
 const int frameHeaderBytes = 16; // task id hash (8) + frame number (4) + reserved (4)
 
 /// Eyes -> Brain frame link (remote WebSocket or in-process).

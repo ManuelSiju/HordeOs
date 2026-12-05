@@ -1,4 +1,4 @@
-"""camera.stream for the Python drone: a Pi camera (Sentinel) or a laptop webcam (item 17).
+"""camera.stream for the Python drone: a Pi camera (Sentinel) or a laptop webcam.
 
 Same wire contract as the phone Eyes (drone_app/lib/tools/camera_tool.dart):
   - frames go straight to the drone running the task named in input["to"] (the

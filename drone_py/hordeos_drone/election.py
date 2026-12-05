@@ -1,6 +1,6 @@
-"""Pure election rules (DEVELOPMENT_NOTES.md section 6). No I/O, no clocks: drone.py feeds them.
+"""Pure election rules (docs/OWNER_GUIDE.md "Election, scores and roles"). No I/O, no clocks: drone.py feeds them.
 
-Summary (details in docs/protocol.md "Election"):
+Summary (details in docs/OWNER_GUIDE.md "Election, scores and roles"):
 - Every drone computes the same expected winner from the same beacons:
   the eligible candidate with the highest leader score; ties -> lower UUID.
 - A drone claims term+1 only when the leader is gone and it is its own

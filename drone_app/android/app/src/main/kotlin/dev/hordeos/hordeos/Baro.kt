@@ -1,6 +1,6 @@
 package dev.hordeos.hordeos
 
-// Barometer (item 13): air pressure for "about N floors above / below" between an
+// Barometer: air pressure for "about N floors above / below" between an
 // SOS phone and the rescuer who reached it. Both read at contact time, seconds
 // apart and a few metres apart, so weather drift cancels out. Phones without a
 // pressure sensor return null and the app hides the line.

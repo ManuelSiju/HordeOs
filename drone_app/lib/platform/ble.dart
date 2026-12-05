@@ -1,4 +1,4 @@
-// Bluetooth for the Beacon mission (DEVELOPMENT_NOTES.md section 7a): the SOS phone's
+// Bluetooth for the Beacon mission (docs/OWNER_GUIDE.md "Beacon"): the SOS phone's
 // foreground service (SosService.kt) and the rescuers' scan + contact
 // (BleChannel.kt). Android only; on other platforms every call fails softly.
 
@@ -130,7 +130,7 @@ class Ble {
   }
 
   /// This phone's air pressure in Pa (barometer), or null without one / before the
-  /// first reading. The first call starts the sensor (item 13: floor difference).
+  /// first reading. The first call starts the sensor (barometer floor difference).
   static Future<int?> pressurePa() async {
     try {
       return await _system.invokeMethod<int>('pressurePa');

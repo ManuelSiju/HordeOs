@@ -1,4 +1,4 @@
-"""tools/calibrate.py: threshold rule and the in-place mission-file edit (item 16)."""
+"""tools/calibrate.py: threshold rule and the in-place mission-file edit."""
 
 import pathlib
 import sys

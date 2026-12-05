@@ -1,4 +1,4 @@
-// Fall check decision (item 14), pure so it can be unit-tested.
+// Fall check decision, pure so it can be unit-tested.
 // The motion sensor reports "fall" (free fall + impact + quiet) or "still"
 // (no movement for N s). On a charger neither means the owner is hurt: a phone
 // set down on its charger can look like a short drop, and phones lie still on

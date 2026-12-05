@@ -1,4 +1,4 @@
-// Self-hosted horde Wi-Fi (item 10): Dart side of Hotspot.kt. Android only; on
+// Self-hosted horde Wi-Fi: Dart side of Hotspot.kt. Android only; on
 // the web and desktop every call answers "not here" and the horde uses whatever
 // Wi-Fi the device is on (a router or the laptop hotspot, the documented fallback).
 

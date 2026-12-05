@@ -1,4 +1,4 @@
-// Goal chat (item 9) under the Console goal bar: the person's goals as bubbles on
+// Goal chat under the Console goal bar: the person's goals as bubbles on
 // the right, the horde's answer on the left as a plan card. The answer comes from
 // goal_planner.dart (deterministic); Start opens the Mission launcher with that
 // mission picked, so inputs (Seek's photo) are still asked for and confirmed.

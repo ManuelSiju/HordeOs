@@ -40,7 +40,7 @@ recordings/
 drone_app/android/app/src/main/assets/webapp/
 drone_esp32/hordeos_lite/config.h
 
-# Local Claude Code entry point (points at docs/DEVELOPMENT_NOTES.md)
+# Local Claude Code entry point (points at docs/OWNER_GUIDE.md)
 CLAUDE.md
 
 # Store binaries (make store): uploaded to Play / GitHub Releases, not git
@@ -52,10 +52,6 @@ drone_app/android/.kotlin/
 # make try: throwaway laptop horde
 .hordeos-try/
 
-# Demo video: recordings, renders and voice clips stay local
-docs/video/raw/
-docs/video/out/
-docs/video/vo/
-docs/video/work/
-docs/video/cards/
-docs/video/music/
+# Demo video: script, takes, recordings, renders and the editing tools stay local
+docs/video/
+tools/video/

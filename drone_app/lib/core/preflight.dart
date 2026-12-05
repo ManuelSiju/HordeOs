@@ -1,4 +1,4 @@
-// Preflight (item 15): green / red checks before a demo or a real search, shown
+// Preflight: green / red checks before a demo or a real search, shown
 // in the Console. Pure: the Drone hands in what it knows. Mission rows reuse the
 // goal planner's requirement check (missions/*.yaml `requires`), so the
 // preflight and goal chat can never disagree about what a mission needs.

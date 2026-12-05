@@ -1,4 +1,4 @@
-// Console (DEVELOPMENT_NOTES.md section 9 screen 3): the coordinator's view. One responsive
+// Console (docs/OWNER_GUIDE.md "UI and design"): the coordinator's view. One responsive
 // screen. Phone width: command bar, goal bar, horde nodes, Findings feed.
 // Wide (>= 900 px): nodes + metrics left, Findings + events right (the full v1.2
 // dashboard layout comes later). Every number is measured; unknown = "—".
@@ -132,7 +132,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     );
     final metrics = _metrics(d);
     final feed = _Findings(app: app, drone: d);
-    // Before a mission: preflight checks. After one: its report (item 15).
+    // Before a mission: preflight checks. After one: its report.
     final report = d.report.last;
     final before = <Widget>[
       if (m == null && report != null) ReportPanel(report: report, downloadBase: _downloadBase(app)),

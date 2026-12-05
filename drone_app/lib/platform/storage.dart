@@ -54,7 +54,7 @@ class Storage {
     _prefs.setStringList('seeds', seeds);
   }
 
-  /// What the owner lends (DEVELOPMENT_NOTES.md privacy: every key OFF until turned on).
+  /// What the owner lends (docs/OWNER_GUIDE.md "Privacy": every key OFF until turned on).
   Map<String, bool> get consent {
     final raw = _prefs.getStringList('consent_on') ?? const [];
     return {for (final k in raw) k: true};
@@ -70,7 +70,7 @@ class Storage {
   String get placeLabel => _prefs.getString('place_label') ?? '';
   set placeLabel(String v) => _prefs.setString('place_label', v);
 
-  /// This phone hosts the horde's own Wi-Fi (LocalOnlyHotspot, item 10).
+  /// This phone hosts the horde's own Wi-Fi (LocalOnlyHotspot).
   bool get hostWifi => _prefs.getBool('host_wifi') ?? false;
   set hostWifi(bool v) => _prefs.setBool('host_wifi', v);
 

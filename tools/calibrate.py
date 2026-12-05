@@ -1,4 +1,4 @@
-"""Calibration maths for `make sweep-calibrate` / `make seek-calibrate` (item 16).
+"""Calibration maths for `make sweep-calibrate` / `make seek-calibrate`.
 
 Pure stdlib, no phones: devmesh.py records the numbers, this file turns them into
 a score distribution, a suggested threshold, and (with --apply) writes that

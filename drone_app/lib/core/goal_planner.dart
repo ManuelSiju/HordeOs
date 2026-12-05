@@ -1,4 +1,4 @@
-// Goal chat planner (item 9): a person types a goal, the horde answers whether it
+// Goal chat planner: a person types a goal, the horde answers whether it
 // can do it with the phones present right now. Deterministic and pure Dart (runs
 // on every phone and in the web build; no LLM needed).
 //

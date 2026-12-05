@@ -133,7 +133,7 @@ void main() {
     expect(maskNumber('+91 98765 43210'), '…210');
   });
 
-  test('barometer floor: shown only when both phones have one (item 13)', () {
+  test('barometer floor: shown only when both phones have one', () {
     // ~12 Pa per metre, ~3 m per floor; lower pressure = higher up.
     expect(floorText(null, 100000, 'A73'), isNull);
     expect(floorText(100000, null, 'A73'), isNull);

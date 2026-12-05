@@ -1,5 +1,5 @@
 // Tiny JSON for the ESP32 lite drone: parse, and write the protocol's canonical
-// form (DEVELOPMENT_NOTES.md D2/D3) byte for byte like Python
+// form (docs/OWNER_GUIDE.md D2/D3) byte for byte like Python
 // json.dumps(sort_keys=True, separators=(',',':'), ensure_ascii=True):
 //   - object keys sorted (std::map, ASCII keys), no whitespace;
 //   - integers only (D2): a number with '.', 'e' or 'E' is a parse error;

@@ -1,6 +1,6 @@
-// HordeOS lite drone for an ESP32 (item 17): water sensor + siren, Watch mission.
+// HordeOS lite drone for an ESP32: water sensor + siren, Watch mission.
 //
-// What it does (DEVELOPMENT_NOTES.md section 4, "lite"):
+// What it does (docs/OWNER_GUIDE.md "Architecture", "lite"):
 //  - joins the horde Wi-Fi, signs every message with the mesh key (HMAC-SHA256),
 //    checks every message it receives (sig, mesh, replay window, term);
 //  - UDP beacon on 7701 every second (broadcast + unicast to the leader) with its

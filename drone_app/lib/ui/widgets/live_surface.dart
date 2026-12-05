@@ -1,5 +1,5 @@
 // LiveSurface: the role's live view on the Drone screen, picked by the mission's
-// `live_surface` value (DEVELOPMENT_NOTES.md section 9). Unknown values fall back to `none`.
+// `live_surface` value (docs/OWNER_GUIDE.md "Missions"). Unknown values fall back to `none`.
 // Built: camera_boxes (Eyes), signal_finder (Beacon rescuer), outbox (Gateway),
 // face_boxes (Seek Eyes: same preview, boxes from this phone's own face check),
 // `none` (idle / Relay "saving power" / waiting for a task). `sos` is the SOS

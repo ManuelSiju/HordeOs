@@ -1,6 +1,6 @@
 package dev.hordeos.hordeos
 
-// Ears (item 11): listens on this phone and reports only events, never audio.
+// Ears: listens on this phone and reports only events, never audio.
 //
 // One AudioRecord loop (16 kHz mono, 32 ms frames) runs two small detectors:
 //  - whistle: a narrow tone 800-4000 Hz standing well above the rest of the band
