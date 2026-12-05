@@ -206,7 +206,9 @@ class HordeRadar extends StatelessWidget {
         final hdg = (h == null || h.none) ? null : h.deg; // null: no compass -> north-up
         return LayoutBuilder(
           builder: (context, box) {
-            final side = math.min(box.maxWidth, 280.0);
+            // Small phones (Oppo A11k: 760 dp tall) must see the whole disc with the
+          // role card above it: at most 30 % of the screen height.
+          final side = math.min(math.min(box.maxWidth, 280.0), math.max(200.0, MediaQuery.sizeOf(context).height * 0.28));
             final r = side / 2 - 22;
             final o = Offset(side / 2, side / 2);
             Offset at(double bearing, double f) {

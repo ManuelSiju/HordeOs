@@ -149,7 +149,7 @@ class BleChannel(private val ctx: Context, messenger: BinaryMessenger) :
             if (!a.isEnabled) return "Bluetooth is off"
             val adv = a.bluetoothLeAdvertiser ?: return "cannot advertise"
             val settings = AdvertiseSettings.Builder()
-                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_POWER)
+                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED) // ~4/s: radar follows movement in ~1 s
                 .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
                 .setConnectable(false)
                 .build()

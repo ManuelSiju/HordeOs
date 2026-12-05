@@ -147,7 +147,7 @@ Cross? crossBearings(Fix a, double ba, Fix b, double bb, {double errDeg = sightE
 /// (GPS <= 30 m, or a "very close" / "nearby" Bluetooth signal) as dots; phones
 /// farther away sit on the outer rim as arrows pointing their way.
 const radarCloseM = 30.0;
-const radarInner = 0.55; // inner circle radius as a fraction of the disc radius
+const radarInner = 0.62; // inner circle radius as a fraction of the disc radius
 
 /// Where a member goes: `f` = fraction of the disc radius (0 = middle, 1 = rim),
 /// `far` = on the rim as an arrow. `gpsM`: distance from two good GPS fixes;
@@ -159,14 +159,15 @@ const radarInner = 0.55; // inner circle radius as a fraction of the disc radius
 /// signal gap never throws a phone that is right next to you out to the rim.
 ({double f, bool far}) radarPlace({double? gpsM, String? band, double? roughM, int? rssi}) {
   if (gpsM != null) {
-    return gpsM <= radarCloseM ? (f: radarInner * math.max(0.6, gpsM / radarCloseM), far: false) : (f: 1.0, far: true);
+    return gpsM <= radarCloseM ? (f: radarInner * math.max(0.72, gpsM / radarCloseM), far: false) : (f: 1.0, far: true);
   }
-  // Live Bluetooth signal: slides smoothly between near the middle (-55 dBm, about
-  // touching) and the edge of the inner circle (-90 dBm), so walking away moves the
-  // phone outwards. Not metres: walls and bodies change the signal.
-  if (rssi != null) return (f: radarInner * (0.45 + 0.5 * ((-55 - rssi) / 35).clamp(0.0, 1.0)), far: false);
-  if (band == 'very close') return (f: radarInner * 0.65, far: false);
-  if (band == 'nearby') return (f: radarInner * 0.8, far: false);
+  // Live Bluetooth signal: slides smoothly from just outside You (-60 dBm, phones
+  // side by side; measured -71..-75 dBm at 1 m) to the edge of the inner circle
+  // (-92 dBm), so walking away moves the phone outwards. Not metres: walls and
+  // bodies change the signal.
+  if (rssi != null) return (f: radarInner * (0.72 + 0.25 * ((-60 - rssi) / 32).clamp(0.0, 1.0)), far: false);
+  if (band == 'very close') return (f: radarInner * 0.75, far: false);
+  if (band == 'nearby') return (f: radarInner * 0.85, far: false);
   if (band != null) return (f: radarInner * 0.9, far: false);
   if (roughM != null && roughM > radarCloseM) return (f: 1.0, far: true);
   return (f: radarInner * 0.9, far: false);

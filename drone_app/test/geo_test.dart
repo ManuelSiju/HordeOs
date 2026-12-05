@@ -32,7 +32,7 @@ void main() {
   test('radar zones: close phones are always a dot inside, far ones an arrow on the rim', () {
     expect(radarPlace(gpsM: 12).far, isFalse);
     expect(radarPlace(gpsM: 27).f, closeTo(radarInner * 27 / 30, 1e-9));
-    expect(radarPlace(gpsM: 1).f, closeTo(radarInner * 0.6, 1e-9)); // never hidden under the middle dot (You)
+    expect(radarPlace(gpsM: 1).f, closeTo(radarInner * 0.72, 1e-9)); // never hidden under the middle dot (You)
     expect(radarPlace(gpsM: 80).far, isTrue);
     // Indoors: Bluetooth band decides (the phones on one table must show a dot).
     expect(radarPlace(band: 'very close').far, isFalse);
