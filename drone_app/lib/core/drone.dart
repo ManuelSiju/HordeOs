@@ -1400,13 +1400,14 @@ class Drone {
   ///  - otherwise just the camera and its place name.
   void _locate(Finding f, double t) {
     final live = _liveOf(f.source);
-    final place = live['place'] is String && '${live['place']}'.isNotEmpty ? ' at ${live['place']}' : '';
+    // Short and plain: the Finding card already says "Seen by <camera>".
+    final place = live['place'] is String && '${live['place']}'.isNotEmpty ? ' · ${live['place']}' : '';
     final cam = display(f.source);
     final fix = Fix.fromLive(live['geo']);
     final hdg = live['cam_hdg'];
     final box = f.box;
     if (fix == null || hdg is! int || box == null || box.length < 6 || box[2] is! num || box[4] is! num) {
-      f.fields['place'] = '$cam camera$place (no direction: needs Location lent and the phone upright)';
+      f.fields['place'] = 'next to $cam$place';
       return;
     }
     final brg = cameraBearing(hdg.toDouble(), (box[2] as num).toInt(), (box[4] as num).toInt());
@@ -1429,16 +1430,14 @@ class Drone {
     if (cross != null && other != null) {
       final d = distanceM(fix, cross.at), b = bearingDeg(fix, cross.at);
       f.fields
-        ..['place'] = '≈ ${formatDistance(d)} ${compassPoint(b)} of $cam$place (±${cross.radiusM} m, '
-            'cameras $cam + ${display(other)}; approximate)'
+        ..['place'] = '≈ ${formatDistance(d)} ${compassPoint(b)} of $cam$place (2 cameras)'
         ..['sight_kind'] = 'cross'
         ..['sight_lat_e7'] = cross.at.latE7
         ..['sight_lon_e7'] = cross.at.lonE7
         ..['sight_r_m'] = cross.radiusM;
     } else {
       f.fields
-        ..['place'] = 'towards ${compassPoint(brg)} (${brg.round()}° ±${sightErrDeg.round()}°) from $cam$place; '
-            'distance unknown with one camera (approximate)'
+        ..['place'] = '${compassPoint(brg)} of $cam$place'
         ..['sight_kind'] = 'sector'
         ..['sight_lat_e7'] = fix.latE7
         ..['sight_lon_e7'] = fix.lonE7

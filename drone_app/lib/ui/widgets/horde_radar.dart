@@ -221,6 +221,12 @@ class HordeRadar extends StatelessWidget {
                 spots.add((o + Offset(math.sin(a), -math.cos(a)) * (r * p.f), m));
               }
             }
+            // Open Findings by camera phone: that phone (or You) gets a red ring on every
+            // radar, indoors too: "the person was seen here".
+            final seen = <String, String>{
+              for (final f in drone.findings.items)
+                if (f.status == 'new') f.source: f.label,
+            };
             final marks = [for (final x in sights) (at(x.bearing, _sightF(x.distanceM)), x)];
             return Column(
               children: [
@@ -234,6 +240,8 @@ class HordeRadar extends StatelessWidget {
                     size: Size(side, side),
                     painter: _RadarPainter(
                       spots: spots,
+                      seen: seen,
+                      myId: drone.id,
                       sights: marks,
                       scale: r * radarInner / radarCloseM,
                       heading: hdg,
@@ -258,8 +266,18 @@ class HordeRadar extends StatelessWidget {
 }
 
 class _RadarPainter extends CustomPainter {
-  _RadarPainter({required this.spots, required this.heading, required this.myColor, this.sights = const [], this.scale = 1});
+  _RadarPainter({
+    required this.spots,
+    required this.heading,
+    required this.myColor,
+    this.seen = const {},
+    this.myId = '',
+    this.sights = const [],
+    this.scale = 1,
+  });
   final List<(Offset, RadarMember)> spots;
+  final Map<String, String> seen; // camera drone id -> label of its open Finding
+  final String myId;
   final List<(Offset, _Sight)> sights;
   final double scale; // pixels per metre inside the inner circle
   final int? heading;
@@ -358,6 +376,24 @@ class _RadarPainter extends CustomPainter {
         final mid = (x.brg! - turn) * math.pi / 180;
         _text(c, x.label, p + Offset(math.sin(mid), -math.cos(mid)) * len * 0.6, HordeColors.alert, size: 13, bold: true);
       }
+    }
+    // "Seen here": red ring + the Finding's label at the phone whose camera saw it.
+    void seenAt(Offset p, String label, double rr) {
+      c.drawCircle(p, rr, Paint()..color = HordeColors.alert.withValues(alpha: 0.18));
+      c.drawCircle(
+        p,
+        rr,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..color = HordeColors.alert,
+      );
+      _text(c, label, p - Offset(0, rr + 10), HordeColors.alert, size: 13, bold: true);
+    }
+
+    if (seen[myId] != null) seenAt(o, seen[myId]!, 20);
+    for (final (p, m) in spots) {
+      if (seen[m.id] != null) seenAt(m.place.far ? o + (p - o) * 0.93 : p, seen[m.id]!, 20);
     }
     for (final (p, m) in spots) {
       if (m.place.far) {
