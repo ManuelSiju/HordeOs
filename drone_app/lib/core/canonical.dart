@@ -1,4 +1,4 @@
-// Canonical JSON: the exact bytes that get signed (docs/OWNER_GUIDE.md "Protocol").
+// Canonical JSON: the exact bytes that get signed.
 //
 // Must match Python's
 //   json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=True)

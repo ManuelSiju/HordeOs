@@ -1,4 +1,4 @@
-// Console (docs/OWNER_GUIDE.md "UI and design"): the coordinator's view. One responsive
+// Console: the coordinator's view. One responsive
 // screen. Phone width: command bar, goal bar, horde nodes, Findings feed.
 // Wide (>= 900 px): nodes + metrics left, Findings + events right (the full v1.2
 // dashboard layout comes later). Every number is measured; unknown = "—".
@@ -64,7 +64,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     if (text.isEmpty) return;
     FocusScope.of(context).unfocus();
     _goal.clear();
-    // Goal AI (D25): this phone's model, another horde phone's, or the rules.
+    // Goal AI: this phone's model, another horde phone's, or the rules.
     var waiting = ChatMessage.waiting('Understanding your goal…');
     setState(() {
       _chat
@@ -149,7 +149,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
               messages: _chat,
               onStart: (id) => showMissionLauncher(context, app, preselect: id),
               onClose: () => setState(_chat.clear),
-              // Only phones that hold a model file see the switch (D25); others ask the horde.
+              // Only phones that hold a model file see the switch; others ask the horde.
             ),
           Expanded(
             child: wide

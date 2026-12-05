@@ -1,4 +1,4 @@
-// Task table (docs/OWNER_GUIDE.md "Tasks"). The leader owns it; followers see a copy in
+// Task table. The leader owns it; followers see a copy in
 // every `state` message, so a new leader resumes from the last broadcast.
 //
 // Leases: each assigned task has a leader-local deadline (monotonic clock, never

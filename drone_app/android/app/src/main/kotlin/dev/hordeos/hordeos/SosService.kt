@@ -37,7 +37,7 @@ import java.security.SecureRandom
 import java.util.UUID
 
 /**
- * Beacon mission, SOS phone (docs/OWNER_GUIDE.md "Beacon"). A foreground service, so it keeps
+ * Beacon mission, SOS phone. A foreground service, so it keeps
  * going when the app is swiped away. It needs no horde and no Wi-Fi.
  *
  * - BLE advert: the HordeOS SOS service UUID (scan filters match it, also with the

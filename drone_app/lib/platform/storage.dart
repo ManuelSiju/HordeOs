@@ -54,7 +54,7 @@ class Storage {
     _prefs.setStringList('seeds', seeds);
   }
 
-  /// What the owner lends (docs/OWNER_GUIDE.md "Privacy": every key OFF until turned on).
+  /// What the owner lends (every key OFF until turned on).
   Map<String, bool> get consent {
     final raw = _prefs.getStringList('consent_on') ?? const [];
     return {for (final k in raw) k: true};
@@ -63,7 +63,7 @@ class Storage {
   set consent(Map<String, bool> c) =>
       _prefs.setStringList('consent_on', [for (final e in c.entries) if (e.value) e.key]);
 
-  /// Filming profile from `make demo-reset` (D20): no voluntary leader moves, and
+  /// Filming profile from `make demo-reset`: no voluntary leader moves, and
   /// (on one phone) the leader pinned here. Kept across restarts so kill tests
   /// come back the same; dropped when the phone leaves the horde.
   /// Owner's name for where this phone is ("North gate"), shown on its sightings.

@@ -21,7 +21,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Platform channel "hordeos/sms": the Gateway's way out (Beacon mission, docs/OWNER_GUIDE.md "Beacon").
+ * Platform channel "hordeos/sms": the Gateway's way out (Beacon mission).
  *
  * Two build flavors decide how an SOS leaves the phone:
  * - demo (sideloaded): the manifest declares SEND_SMS, so we send directly with

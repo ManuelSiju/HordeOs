@@ -1,7 +1,7 @@
-// Horde radar maths (D23). Pure Dart: distance and bearing between two GPS
+// Horde radar maths. Pure Dart: distance and bearing between two GPS
 // fixes, a smoothed compass heading, the radar scale, and whether a fix is good
 // enough to place a phone by GPS (else the indoor fallback: BLE signal rings,
-// no bearing). Positions travel as ints (degrees x 1e7, D2).
+// no bearing). Positions travel as ints (degrees x 1e7).
 
 import 'dart:math' as math;
 

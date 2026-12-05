@@ -48,7 +48,7 @@ def run(cmd, timeout=60, check=False):
     return p.returncode, out
 
 
-# Phones that must never be touched (docs/OWNER_GUIDE.md "Devices": the Galaxy M52 is a
+# Phones that must never be touched (the Galaxy M52 is a
 # personal phone). Matched as a prefix of ro.product.model.
 PERSONAL_MODELS = ("SM-M526",)
 
@@ -662,7 +662,7 @@ def cmd_torture(a):
         if not back and not problem:
             problem = f"{old_name} did not come back into one agreed horde within 45 s"
         elif back and back != nid and nid:
-            preempts += 1  # designed (docs/OWNER_GUIDE.md "Election, scores and roles", preemption): a clearly better phone takes back over after 10 s
+            preempts += 1  # designed: a clearly better phone takes back over after 10 s
         if a.mission and new_tag and not problem:
             st = dev(next(t for t in base if (s := state(t)) and s["me"] == back), "status") or {"findings": []}
             seen = {}
@@ -870,7 +870,7 @@ def cmd_sweep_calibrate(a):
 
 
 # ----------------------------------------------------------------------------- demo reset
-# The DEMO profile for filming (D20), matched by ro.product.model prefix: name shown in
+# The DEMO profile for filming, matched by ro.product.model prefix: name shown in
 # the horde, the consent preset (what the owner lends; everything else stays OFF), and
 # extras. Roles fall out of consent: only the A73 lends compute (Brain), only the J7 Max
 # a camera (Eyes, back camera), only the J7 Prime SMS/internet (Gateway). The A73's
@@ -880,7 +880,7 @@ def cmd_sweep_calibrate(a):
 # The iPhone (Commander) opens the web app from the checklist URL by hand.
 DEMO_CAST = [
     # bluetooth on every horde phone: each is a Finder when the Beacon mission runs.
-    # location everywhere: every horde phone shows on the Horde radar (D23).
+    # location everywhere: every horde phone shows on the Horde radar.
     ("SM-A736", "A73", {"compute": True, "bluetooth": True, "location": True}, {"pin_leader": True}),  # Leader + Brain
     ("SM-G615", "J7 Max", {"camera": True, "bluetooth": True, "location": True}, {}),                  # Eyes (back camera)
     ("SM-G610", "J7 Prime", {"internet": True, "sms": True, "bluetooth": True, "location": True}, {}), # Gateway (SIM)
@@ -986,7 +986,7 @@ def cmd_demo_reset(a):
     code = join_string(key, [f"{ips[d.serial]}:{CONTROL_PORT}" for d in order])
     for d in order:
         name, consent, extras = cast[d.serial]
-        # profile "demo" = no voluntary leader moves (D20); pin_leader only on the A73.
+        # profile "demo" = no voluntary leader moves; pin_leader only on the A73.
         pin = bool(extras.get("pin_leader")) and d is lead
         push_provision(d, a.pkg, {"v": 1, "join": code, "name": name or d.model, "consent": consent,
                                   "profile": "demo", "pin_leader": pin})
@@ -1017,7 +1017,7 @@ def cmd_demo_reset(a):
         return states if ok and online >= want else None
 
     states = wait_for(all_in, 45, 1.0)
-    # Beacons arrive but no TCP link (a phone that ignores broadcast ARP, see D10 and
+    # Beacons arrive but no TCP link (a phone that ignores broadcast ARP, see
     # drone.dart linkTrouble): a Wi-Fi reconnect makes the phone announce itself again.
     for d in order[1:]:
         linked = wait_for(lambda: (api_state(ports[d.serial]) or {}).get("linked", True), 10, 1.0)

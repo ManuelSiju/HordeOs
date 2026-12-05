@@ -7,7 +7,7 @@ import 'dart:convert';
 import 'goal_planner.dart';
 import 'missions.dart';
 
-/// Worked examples for the small model (D25): measured 5 Dec, Qwen2.5-0.5B with
+/// Worked examples for the small model: measured 5 Dec, Qwen2.5-0.5B with
 /// the mission list alone answered "seek" for 8 of 10 goals. Each line is shown
 /// only if its mission is offered.
 const _examples = [

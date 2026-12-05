@@ -1,4 +1,4 @@
-// ble.scan (Beacon mission, every rescuer; docs/OWNER_GUIDE.md "Beacon").
+// ble.scan (Beacon mission, every rescuer).
 //
 // - ONE continuous BLE scan filtered on the SOS service UUID (BleChannel.kt);
 //   RSSI smoothed per SOS id with an EMA (adverts jump by ~10 dB between packets).

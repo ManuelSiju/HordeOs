@@ -1,4 +1,4 @@
-// Remote AI goal understanding (D25). A phone whose on-device model loaded and
+// Remote AI goal understanding. A phone whose on-device model loaded and
 // passed a speed check (test goal < 8 s) offers the tool "ai.goal". The goal bar
 // on a phone without it sends the goal to the best ai.goal phone, through the
 // leader, as signed messages:

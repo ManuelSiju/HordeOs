@@ -34,7 +34,7 @@ class PreDevice {
   final bool? linked; // control link to the leader; null = this drone can't tell
 }
 
-const _hotDc = 400; // camera work leaves a phone above 40 °C (D21)
+const _hotDc = 400; // camera work leaves a phone above 40 °C
 const _lowBattery = 30;
 
 List<CheckRow> preflight({

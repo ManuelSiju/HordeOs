@@ -1,4 +1,4 @@
-// Drone screen (docs/OWNER_GUIDE.md "UI and design"): what every device shows while in a horde.
+// Drone screen: what every device shows while in a horde.
 // StatusBar, RoleCard, LiveSurface, LendingPill, Leave. Layout from the UI/UX
 // prototype v1.1. In M1 there are no missions yet, so the role is Standby and the
 // live surface (`none`) shows the horde and the event log.
@@ -284,7 +284,7 @@ class _DroneScreenState extends State<DroneScreen> {
     }
   }
 
-  /// What is lent right now, in words (docs/OWNER_GUIDE.md "UI and design": persistent LendingPill).
+  /// What is lent right now, in words (persistent LendingPill).
   String _lendingText(Drone d, String role) {
     final m = d.activeMission;
     if (role == 'eyes') {

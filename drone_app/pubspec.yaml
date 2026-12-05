@@ -73,7 +73,7 @@ flutter:
     - assets/dashboard/index.html
     - assets/privacy-policy.md   # symlink to ../../docs/privacy-policy.md (also GET /privacy)
     - assets/models/     # efficientdet_lite0.tflite via `make models` (not committed) + labels.txt
-    - assets/config/     # symlink to ../../config (scoring.yaml, D22)
+    - assets/config/     # symlink to ../../config (scoring.yaml)
     - assets/missions/   # symlink to ../../missions (the only place a mission is defined)
 
   # The following line ensures that the Material Icons font is

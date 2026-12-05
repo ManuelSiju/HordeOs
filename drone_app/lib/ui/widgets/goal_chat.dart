@@ -18,7 +18,7 @@ class ChatMessage {
       : text = plan.summary,
         waiting = false;
 
-  /// "Understanding your goal on Galaxy A73…" while an AI model reads it (D25).
+  /// "Understanding your goal on Galaxy A73…" while an AI model reads it.
   ChatMessage.waiting(this.text)
       : plan = null,
         note = '',

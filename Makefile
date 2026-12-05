@@ -185,7 +185,7 @@ sweep-calibrate: _pkg ## Sweep person threshold: record empty scene + person (SE
 web-check: ## Web Console (iPhone build) in headless Chrome: join by invite link, press a Finding action, leader must record it (MISSION=sweep)
 	@drone_py/.venv/bin/python tools/web_check.py $(if $(MISSION),--mission $(MISSION))
 
-demo-reset: _pkg ## Demo from scratch with the DEMO profile (D20): A73 pinned Leader+Brain, J7 Max Eyes, J7 Prime Gateway, Oppo SOS phone; checklist (BROWSER=J7 Prime)
+demo-reset: _pkg ## Demo from scratch with the DEMO profile: A73 pinned Leader+Brain, J7 Max Eyes, J7 Prime Gateway, Oppo SOS phone; checklist (BROWSER=J7 Prime)
 	@$(DEVMESH) demo-reset $(if $(BROWSER),--browser "$(BROWSER)")
 
 soak: _pkg ## Soak test: every 30 s per phone memory, battery, temp, alive, fps, drops, errors -> metrics/soak.csv + summary (MINUTES=30)

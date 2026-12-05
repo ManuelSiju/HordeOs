@@ -1,4 +1,4 @@
-// Generic form fields for mission inputs (docs/OWNER_GUIDE.md "Missions": photo, text,
+// Generic form fields for mission inputs (photo, text,
 // number). The Mission launcher renders a mission's `inputs` with these, so a
 // new mission needs no new screen.
 
@@ -43,7 +43,7 @@ class TextInputField extends StatelessWidget {
       );
 }
 
-/// Integers only (signed JSON carries no floats, docs/OWNER_GUIDE.md D2); clamped to min/max.
+/// Integers only (signed JSON carries no floats); clamped to min/max.
 class NumberField extends StatelessWidget {
   const NumberField({super.key, required this.input, required this.onChanged});
   final MissionInput input;

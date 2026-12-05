@@ -1,4 +1,4 @@
-// Mission launcher (docs/OWNER_GUIDE.md "UI and design"): MissionTiles from
+// Mission launcher: MissionTiles from
 // missions/*.yaml, the chosen mission's `inputs` as generic form fields, Start.
 // A mission is startable only when the horde offers every tool its required
 // roles need; otherwise its tile says "Coming" and Start is disabled (never a

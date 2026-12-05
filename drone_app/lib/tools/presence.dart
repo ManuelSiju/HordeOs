@@ -1,4 +1,4 @@
-// Horde radar indoors (D23): members hear each other over Bluetooth. Each member
+// Horde radar indoors: members hear each other over Bluetooth. Each member
 // advertises a 4-byte tag (first bytes of sha256(drone id), BleChannel.kt
 // presenceStart) and the one shared BLE scan reports the tags it hears with their
 // signal. Smoothed signal per member -> near / medium / far rings, never metres.

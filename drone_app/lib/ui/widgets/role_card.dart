@@ -1,5 +1,5 @@
 // RoleCard: the big role name (42), why this phone has it, and two key numbers (32).
-// Role change = 420 ms colour flood on the card (docs/OWNER_GUIDE.md "UI and design").
+// Role change = 420 ms colour flood on the card.
 // Relay never animates and is dimmed; reduced-motion settings are respected.
 
 import 'package:flutter/material.dart';

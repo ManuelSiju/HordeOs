@@ -43,14 +43,14 @@ class ServerHandlers {
   /// goes through the leader).
   final void Function(WsConn conn) onData;
 
-  /// Read-only snapshot for /view and /api/view (docs/OWNER_GUIDE.md D8).
+  /// Read-only snapshot for /view and /api/view.
   final Map<String, Object?> Function() view;
 
   /// Small snapshot for GET /api/state: term, leader, peers, roles.
   final Map<String, Object?> Function() state;
 
   /// Last mission report as 'txt' or 'csv' (GET /report.txt, /report.csv), null if
-  /// no mission has ended yet. Same exposure as /view (D8): text only, no images.
+  /// no mission has ended yet. Same exposure as /view: text only, no images.
   final String? Function(String format)? report;
 
   /// The single-file dashboard.

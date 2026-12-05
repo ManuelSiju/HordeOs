@@ -1,4 +1,4 @@
-// Horde radar maths (core/geo.dart, D23).
+// Horde radar maths (core/geo.dart).
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hordeos/core/geo.dart';

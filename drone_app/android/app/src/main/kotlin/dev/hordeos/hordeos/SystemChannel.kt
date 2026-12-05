@@ -135,7 +135,7 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 // -127 means "not connected" on many devices.
                 result.success(if (rssi == null || rssi <= -127) null else rssi)
             }
-            // Horde radar (D23): this phone's position while it lends location.
+            // Horde radar: this phone's position while it lends location.
             "locationStart" -> result.success(startLocation())
             "locationRate" -> { setLocationRate(call.argument<Boolean>("still") == true); result.success(true) }
             "locationStop" -> {
@@ -208,7 +208,7 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 val out = mutableMapOf<String, Any>("level" to level * 100 / scale, "charging" to plugged)
                 if (tempDc != Int.MIN_VALUE && tempDc > -400) out["temp_dc"] = tempDc
                 if (thermal != null) out["thermal"] = thermal
-                // Screen on? Leader score "idle" (D22): a phone nobody holds makes a steady leader.
+                // Screen on? Leader score "idle": a phone nobody holds makes a steady leader.
                 out["interactive"] = (activity.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
                 result.success(if (level < 0) null else out)
             }
@@ -326,7 +326,7 @@ class SystemChannel(private val activity: Activity, messenger: BinaryMessenger) 
         locationManager = null
     }
 
-    /** Ints only (signed JSON, D2): degrees x 1e7, accuracy m, age s (elapsed-realtime, no wall clock). */
+    /** Ints only (signed JSON): degrees x 1e7, accuracy m, age s (elapsed-realtime, no wall clock). */
     private fun locationFix(): Map<String, Any>? {
         val l = bestFix ?: return null
         val age = (android.os.SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000_000L

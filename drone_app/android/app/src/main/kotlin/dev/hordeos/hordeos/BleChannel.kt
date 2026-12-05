@@ -26,7 +26,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Rescuer side of the Beacon mission (docs/OWNER_GUIDE.md "Beacon").
+ * Rescuer side of the Beacon mission.
  *
  * Channel "hordeos/ble":
  * - startScan / stopScan: ONE continuous scan filtered on the SOS service UUID.
@@ -35,7 +35,7 @@ import io.flutter.plugin.common.MethodChannel
  *   is never restarted.
  * - readSos({address, name}): contact exchange. Connect, read SOS_INFO (the full SOS
  *   record, JSON), write our name to SOS_ACK, disconnect. Returns the JSON string.
- * - presenceStart(tag) / presenceStop: horde radar indoors (D23). Every member
+ * - presenceStart(tag) / presenceStop: horde radar indoors. Every member
  *   advertises MEMBER_SERVICE with a 4-byte tag (hash of its drone id), low power;
  *   the same single scan also matches it, so phones measure each other's signal.
  * Event channel "hordeos/ble/scan": {address, rssi, data, member} for every advert

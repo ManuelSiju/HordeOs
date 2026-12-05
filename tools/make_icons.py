@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the HordeOS app icons from the mesh mark (docs/OWNER_GUIDE.md "UI and design").
+"""Generate the HordeOS app icons from the mesh mark.
 
 Three nodes in a triangle, #FAFAFA on #09090B. Same geometry as the HordeMark
 widget and the prototype SVG (24-unit viewbox). Dev tool only: needs Pillow.

@@ -1,4 +1,4 @@
-"""Per-sender anti-replay window (IPsec style, see docs/OWNER_GUIDE.md D5).
+"""Per-sender anti-replay window (IPsec style).
 
 Accept a seq if it is newer than anything seen, or within the last WINDOW
 numbers and not seen before. Everything else is a replay.

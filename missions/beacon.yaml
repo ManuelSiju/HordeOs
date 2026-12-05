@@ -1,4 +1,4 @@
-# Beacon: SOS without a horde (M3, before Seek). Spec: docs/OWNER_GUIDE.md "Beacon".
+# Beacon: SOS without a horde (M3, before Seek).
 # The SOS device (role beacon) starts from the SOS button on the Join screen and
 # needs no horde. Every other drone in the mission is a rescuer.
 id: beacon

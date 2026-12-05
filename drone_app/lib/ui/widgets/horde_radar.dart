@@ -1,4 +1,4 @@
-// Horde radar (D23) on the Drone screen: one disc that is radar and compass.
+// Horde radar on the Drone screen: one disc that is radar and compass.
 //  - Head-up: the top of the disc is where this phone points; N on the rim turns
 //    with the phone. You are the dot in the middle.
 //  - Inner circle = close (GPS <= 30 m, or a strong Bluetooth signal): a dot per

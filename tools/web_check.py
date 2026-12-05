@@ -8,7 +8,7 @@ the action from the browser drone.
     drone_py/.venv/bin/python tools/web_check.py [--mission sweep] [--action Acknowledge]
     make web-check MISSION=sweep
 
-Needs: the demo build on a USB phone that leads (localhost test hooks, D17), the
+Needs: the demo build on a USB phone that leads (localhost test hooks), the
 laptop on the horde Wi-Fi, google-chrome, aiohttp (drone_py/.venv). The invite link
 holds the mesh key: it goes straight to Chrome and is never printed. Nothing from the
 page (no screenshots, no snapshots) is saved.

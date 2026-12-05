@@ -6,7 +6,7 @@ Loops (all asyncio tasks):
   link    1 Hz  follower: keep a WebSocket to the leader, send heartbeats
   state   1 Hz  leader: broadcast the full mesh state to every connected drone
 
-Clocks: only time.monotonic() on this machine (no wall clock, see docs/OWNER_GUIDE.md "Project rules").
+Clocks: only time.monotonic() on this machine (no wall clock).
 """
 
 import asyncio
@@ -59,7 +59,7 @@ class Drone:
         self.events = EventLog(on_event)
         self.rejected: Counter = Counter()
         self._last_reject_log: dict[str, float] = {}
-        self._other_hordes: dict[str, float] = {}  # mesh id -> last heard (other hordes, D14)
+        self._other_hordes: dict[str, float] = {}  # mesh id -> last heard (other hordes)
         self.last_failover_ms: int | None = None
 
         self.started = mono()
@@ -100,7 +100,7 @@ class Drone:
 
     def next_seq(self) -> int:
         self._n += 1
-        return self.boot_count * 2**32 + self._n   # multiplication, not <<, see docs/OWNER_GUIDE.md D6
+        return self.boot_count * 2**32 + self._n   # multiplication, not <<
 
     def seal(self, msg_type: str, body: dict) -> bytes:
         return seal(self.key, self.mesh, self.id, self.next_seq(), msg_type, self.term, body)
@@ -182,7 +182,7 @@ class Drone:
             return env
         except Drop as drop:
             if drop.reason == "mesh":
-                self._other_horde(raw, ip)  # another horde on the Wi-Fi: not an attack (D14)
+                self._other_horde(raw, ip)  # another horde on the Wi-Fi: not an attack
             else:
                 self._reject(drop, ip, channel)
             return None
@@ -223,7 +223,7 @@ class Drone:
 
     def _is_recent_copy(self, raw: bytes) -> bool:
         """The same signed bytes can legitimately arrive more than once: one beacon goes to
-        several broadcast addresses plus unicast (D10), and `leave` goes out on UDP and
+        several broadcast addresses plus unicast, and `leave` goes out on UDP and
         WebSocket. Byte-identical copies within 2 s, on any channel, are dropped silently
         (not a replay attack; older replays still reach the replay check and are counted)."""
         now = mono()
@@ -633,7 +633,7 @@ class Drone:
 
     def _unicast_targets(self) -> list[str]:
         """IPs that also get every beacon by unicast, on top of the broadcast: the
-        join-string seeds plus every peer we have heard (docs/OWNER_GUIDE.md D10). Some phones
+        join-string seeds plus every peer we have heard. Some phones
         (Oppo/ColorOS) drop *incoming* broadcast even with a MulticastLock; unicast
         still reaches them. Duplicates are deduped on receive."""
         ips = {s.split(":")[0] for s in self.seeds}
@@ -718,7 +718,7 @@ class Drone:
                           for d in self.drone_views() if d["id"] != self.id]}
 
     def view(self) -> dict:
-        """Read-only snapshot for the dashboard /view feed (unsigned, see docs/OWNER_GUIDE.md D8)."""
+        """Read-only snapshot for the dashboard /view feed (unsigned)."""
         drones = self.drone_views()
         online = sum(1 for d in drones if d["status"] == "alive")
         return {"me": self.id, "name": self.name, "mesh": self.mesh, "term": self.term, "leader": self.leader,

@@ -1,4 +1,4 @@
-// Consent sheet (docs/OWNER_GUIDE.md "UI and design"): what this phone lends.
+// Consent sheet: what this phone lends.
 // Every toggle starts OFF on a new device. Turning one off stops the tools that
 // use it at once and hands their tasks back to the leader (Drone.setConsent).
 // Copy from prototype v1.2. Bluetooth and SMS are for the Beacon mission (rescuers,

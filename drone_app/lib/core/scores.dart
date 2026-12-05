@@ -1,4 +1,4 @@
-// Leader and Brain scores (docs/OWNER_GUIDE.md "Election, scores and roles") in integer milli-units 0..1000.
+// Leader and Brain scores in integer milli-units 0..1000.
 // Line-by-line port of drone_py/hordeos_drone/scores.py; checked by
 // test/election_vectors_test.dart. Integer maths only, so results match
 // Python and JavaScript exactly. `~/` is Dart's integer division.

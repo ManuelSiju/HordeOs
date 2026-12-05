@@ -1,4 +1,4 @@
-// FindingCard (docs/OWNER_GUIDE.md "UI and design"): renders any mission's Finding generically:
+// FindingCard: renders any mission's Finding generically:
 // label + confidence tag, evidence snapshot with the detection box, the mission's
 // finding note, who saw it / who checked it / how fast, and the mission's
 // action buttons. Used in the Console feed and (big) in the full-screen takeover.
@@ -136,7 +136,7 @@ class FindingCard extends StatelessWidget {
   }
 }
 
-/// The mission's `finding.fields`, from the shared vocabulary (docs/OWNER_GUIDE.md "Missions").
+/// The mission's `finding.fields`, from the shared vocabulary.
 class _Fields extends StatelessWidget {
   const _Fields({required this.finding, required this.mission, required this.nameOf, required this.big});
   final Finding finding;

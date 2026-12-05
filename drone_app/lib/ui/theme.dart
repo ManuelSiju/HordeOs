@@ -1,4 +1,4 @@
-// Design tokens (docs/OWNER_GUIDE.md "UI and design").
+// Design tokens.
 // Monochrome zinc base (shadcn/ui dark) + one hue per role. Colour is never the
 // only cue: every role also shows its icon and its name.
 // Type floor on phones: role name 42, key numbers 32, body 16, metadata 14.

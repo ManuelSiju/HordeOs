@@ -13,7 +13,7 @@ import 'package:tflite_flutter/tflite_flutter.dart';
 const modelAsset = 'assets/models/efficientdet_lite0.tflite';
 const modelInput = 320;
 
-/// One detection; ints only (they go into signed JSON, docs/OWNER_GUIDE.md D2).
+/// One detection; ints only (they go into signed JSON).
 class Detection {
   Detection(this.label, this.conf, this.x, this.y, this.w, this.h);
   final String label;
@@ -87,7 +87,7 @@ class Detector {
     }
   }
 
-  /// Real startup benchmark (docs/OWNER_GUIDE.md "Election, scores and roles": speed from measured inference latency).
+  /// Real startup benchmark (speed from measured inference latency).
   Future<int> benchmark({int runs = 3}) async {
     final blank = Uint8List(modelInput * modelInput * 3);
     await detect(blank); // warm-up

@@ -26,13 +26,13 @@ def random_candidate(rng: random.Random, i: int) -> Candidate:
         del live["link"]          # missing fields use defaults
     if rng.random() < 0.1:
         del live["still"]         # older drones: unknown = not still
-    if rng.random() < 0.8:        # D20: < 3 GB RAM is not leader-eligible; missing = unknown
+    if rng.random() < 0.8:        # < 3 GB RAM is not leader-eligible; missing = unknown
         live["ram_gb"] = rng.choice([1, 2, 3, 4, 6, 8])
-    if rng.random() < 0.8:        # D22 spec score
+    if rng.random() < 0.8:        # spec score
         live["cores"] = rng.choice([2, 4, 8, 12])
-    if rng.random() < 0.7:        # D22 thermal: battery temperature, C x10
+    if rng.random() < 0.7:        # thermal: battery temperature, C x10
         live["temp_dc"] = rng.randint(250, 480)
-    if rng.random() < 0.7:        # D22 idle: not in someone's hand
+    if rng.random() < 0.7:        # idle: not in someone's hand
         live["screen_off"] = rng.random() < 0.5
     return Candidate(id=f"{rng.getrandbits(32):08x}-{i:04d}", name=f"d{i}", platform=rng.choice(PLATFORMS),
                      leader_eligible=rng.random() < 0.9, live=live, uptime_s=rng.randint(0, 1500))
@@ -53,11 +53,11 @@ def main():
         if n % 7 == 3:                      # every phone low on battery: fallback leader (can_lead)
             for c in pool:
                 c.live["battery"], c.live["charging"] = rng.randint(1, 20), False
-        if n % 4 == 2:                      # a person is using this phone (D16)
+        if n % 4 == 2:                      # a person is using this phone
             pool[-1].live["attended"] = True
-        if n % 9 == 4:                      # filming profile (D20): leader pinned on one phone
+        if n % 9 == 4:                      # filming profile: leader pinned on one phone
             pool[rng.randrange(len(pool))].live["pinned"] = True
-        if n % 11 == 5:                     # every phone small or hot (D20): fallback leader
+        if n % 11 == 5:                     # every phone small or hot: fallback leader
             for c in pool:
                 c.live["ram_gb"], c.live["thermal"] = 2, rng.choice(["none", "severe"])
         if n % 6 == 1:                      # predicted to fail soon (drain.dart): never leader-eligible

@@ -1,8 +1,8 @@
 // Tiny JSON for the ESP32 lite drone: parse, and write the protocol's canonical
-// form (docs/OWNER_GUIDE.md D2/D3) byte for byte like Python
+// form byte for byte like Python
 // json.dumps(sort_keys=True, separators=(',',':'), ensure_ascii=True):
 //   - object keys sorted (std::map, ASCII keys), no whitespace;
-//   - integers only (D2): a number with '.', 'e' or 'E' is a parse error;
+//   - integers only: a number with '.', 'e' or 'E' is a parse error;
 //   - strings: \" \\ \b \f \n \r \t, other control chars and every non-ASCII
 //     code point as \uXXXX (lowercase hex, UTF-16 surrogate pairs).
 // Portable C++ (the host test in tests/esp32 builds the same file).
@@ -223,7 +223,7 @@ class Parser {
         std::string k;
         if (p_ >= s_.size() || !string(k)) return false;
         for (char ch : k)
-          if (uint8_t(ch) >= 0x80) return false;  // D3: object keys are ASCII
+          if (uint8_t(ch) >= 0x80) return false;  // object keys are ASCII
         ws();
         if (p_ >= s_.size() || s_[p_++] != ':') return false;
         ws();
@@ -265,9 +265,9 @@ class Parser {
       uint64_t n = 0;
       while (p_ < s_.size() && s_[p_] >= '0' && s_[p_] <= '9') {
         n = n * 10 + uint64_t(s_[p_++] - '0');
-        if (n > 9007199254740991ULL) return false;  // D2: fits +-(2^53-1)
+        if (n > 9007199254740991ULL) return false;  // fits +-(2^53-1)
       }
-      if (p_ < s_.size() && (s_[p_] == '.' || s_[p_] == 'e' || s_[p_] == 'E')) return false;  // D2: no floats
+      if (p_ < s_.size() && (s_[p_] == '.' || s_[p_] == 'e' || s_[p_] == 'E')) return false;  // no floats
       v = Value::integer(neg ? -int64_t(n) : int64_t(n));
       return true;
     }

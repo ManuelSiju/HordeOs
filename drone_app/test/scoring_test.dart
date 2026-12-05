@@ -1,4 +1,4 @@
-// config/scoring.yaml (D22): the file and the built-in defaults agree, and the
+// config/scoring.yaml: the file and the built-in defaults agree, and the
 // score parts behave as documented.
 
 import 'dart:io';

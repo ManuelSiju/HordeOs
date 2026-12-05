@@ -1,6 +1,6 @@
-"""Pure election rules (docs/OWNER_GUIDE.md "Election, scores and roles"). No I/O, no clocks: drone.py feeds them.
+"""Pure election rules. No I/O, no clocks: drone.py feeds them.
 
-Summary (details in docs/OWNER_GUIDE.md "Election, scores and roles"):
+Summary:
 - Every drone computes the same expected winner from the same beacons:
   the eligible candidate with the highest leader score; ties -> lower UUID.
 - A drone claims term+1 only when the leader is gone and it is its own
@@ -25,8 +25,8 @@ LEADER_TIMEOUT_S = 3    # 3 missed 1 Hz heartbeats
 CLAIM_ROUND_S = 2       # wait this long for the expected winner before skipping it
 STARTUP_WAIT_S = 3      # listen for beacons before the first claim
 NOT_ELIGIBLE_PLATFORMS = {"esp32", "web"}
-MIN_LEADER_RAM_GB = 3   # D20: a 2 GB phone runs the horde too slowly to lead
-# D20: Android thermal status at or past "moderate" = throttled.
+MIN_LEADER_RAM_GB = 3   # a 2 GB phone runs the horde too slowly to lead
+# Android thermal status at or past "moderate" = throttled.
 THROTTLED_THERMAL = {"moderate", "severe", "critical", "emergency", "shutdown"}
 
 
@@ -67,7 +67,7 @@ def platform_ok(c: Candidate) -> bool:
 def eligible(c: Candidate) -> bool:
     """Leader-eligible: platform ok, not predicted to fail soon (live.draining,
     see drone_app/lib/core/drain.dart), at least 3 GB RAM (unknown RAM is not held
-    against it), not thermal-throttled, and battery > 20 % or charging (D20)."""
+    against it), not thermal-throttled, and battery > 20 % or charging."""
     if not platform_ok(c):
         return False
     if c.live.get("draining") is True:

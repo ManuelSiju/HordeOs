@@ -2,14 +2,14 @@
 <!--
   HordeOS dashboard. One file, vanilla JS, no build step, no internet.
   Served by every drone at http://<drone>:7700/ . Reads the drone's read-only
-  /view WebSocket (one JSON snapshot per second, see docs/OWNER_GUIDE.md "Protocol").
+  /view WebSocket (one JSON snapshot per second).
   If that drone dies, it reconnects to another drone it knew about within ~2 s.
 
-  Layout (docs/OWNER_GUIDE.md "UI and design"): phone portrait first, everything
+  Layout: phone portrait first, everything
   stacked; wide screens (>= 900 px) get 8/12 left (tiles, mesh map, timeline)
   and 4/12 right (findings, mission plan, events).
 
-  Read-only by design: the /view feed is unauthenticated (Decision D8), so this
+  Read-only by design: the /view feed is unauthenticated, so this
   page never shows the join code, never shows snapshots, and has no action
   buttons. Findings are acted on in the app's Console.
 -->
@@ -19,7 +19,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HordeOS dashboard</title>
 <style>
-  /* Tokens: docs/OWNER_GUIDE.md "UI and design". Zinc base + one hue per role; red only for alerts. */
+  /* Tokens: zinc base + one hue per role; red only for alerts. */
   :root {
     --bg: #09090b; --panel: #111114; --panel2: #18181b; --border: #27272a; --text: #fafafa; --muted: #a1a1aa;
     --leader: #facc15; --drone: #fafafa; --brain: #a78bfa; --eyes: #22d3ee; --ears: #f472b6;
@@ -72,7 +72,7 @@
   svg text { fill: var(--text); font-size: 15px; text-anchor: middle; pointer-events: none; }
   svg .edge { stroke: #52525b; stroke-width: 2; stroke-dasharray: 6 6; }
   svg .data { stroke: var(--eyes); stroke-width: 3; opacity: .8; }
-  /* Continuous motion only on the wide layout, never with reduced motion (docs/OWNER_GUIDE.md "UI and design"). */
+  /* Continuous motion only on the wide layout, never with reduced motion. */
   @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
     svg .edge { animation: flow 1s linear infinite; }
     svg .data { stroke-dasharray: 10 6; animation: flow .6s linear infinite; }
@@ -245,7 +245,7 @@ function render(v) {
   const mi = v.mission_info;
   $("mission").textContent = mi ? mi.title.toUpperCase() : "NO MISSION";
   $("mission").classList.toggle("on", !!mi);
-  // Other hordes on the same Wi-Fi are not attacks: shown here, not in "Blocked" (D14).
+  // Other hordes on the same Wi-Fi are not attacks: shown here, not in "Blocked".
   const oh = m.other_hordes || 0;
   $("sub").textContent = m.online + " device" + (m.online === 1 ? "" : "s") + " · self-healing · via " + v.name +
     (oh > 0 ? " · " + oh + " other horde" + (oh === 1 ? "" : "s") + " nearby" : "");
@@ -273,7 +273,7 @@ function render(v) {
   renderMap(v);
 }
 
-// Horde map (D23): the same live.geo / live.hdg the phones' radar uses. Only fixes
+// Horde map: the same live.geo / live.hdg the phones' radar uses. Only fixes
 // within 30 m and under 2 min old; phones without one are listed, never guessed.
 function renderMap(v) {
   const svg = $("map");

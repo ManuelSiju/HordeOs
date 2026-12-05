@@ -37,9 +37,9 @@ class DeviceProfile extends Profile {
             for (final e in h.entries)
               '${e.key}': e.value is List ? [for (final x in e.value as List) '$x'] : e.value,
           };
-          // Leader eligibility (D20) reads live, which every peer sees in beacons.
+          // Leader eligibility reads live, which every peer sees in beacons.
           if (hw['ram_gb'] is int) live['ram_gb'] = hw['ram_gb'];
-          if (hw['cores'] is int) live['cores'] = hw['cores']; // spec score (D22)
+          if (hw['cores'] is int) live['cores'] = hw['cores']; // spec score
         }
       } catch (_) {}
     }
@@ -52,7 +52,7 @@ class DeviceProfile extends Profile {
         // Android's thermal status on API 29+ (older phones keep 'none').
         if (b['temp_dc'] is int) live['temp_dc'] = b['temp_dc'] as int;
         if (b['thermal'] is String) live['thermal'] = b['thermal'] as String;
-        if (b['interactive'] is bool) live['screen_off'] = b['interactive'] != true; // idle score (D22)
+        if (b['interactive'] is bool) live['screen_off'] = b['interactive'] != true; // idle score
       } else {
         live['battery'] = await _battery.batteryLevel;
         final state = await _battery.batteryState;
@@ -129,7 +129,7 @@ Future<int> androidSdk() async {
 }
 
 /// Without a MulticastLock many Android phones drop incoming broadcasts.
-/// Horde radar (D23): this phone's GPS while it lends location. Android only.
+/// Horde radar: this phone's GPS while it lends location. Android only.
 Future<bool> startLocation() async {
   if (!isAndroid) return false;
   try {

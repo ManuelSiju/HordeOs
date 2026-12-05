@@ -1,4 +1,4 @@
-// camera.stream (Eyes). docs/OWNER_GUIDE.md "Tasks" frame pipeline:
+// camera.stream (Eyes). Frame pipeline:
 // - capture at most 5 fps; a frame arriving while one is in flight is dropped
 //   (never queued);
 // - skip frames with no motion (a cheap luma grid diff), but send one every 1 s

@@ -1,4 +1,4 @@
-// Per-sender anti-replay window (docs/OWNER_GUIDE.md D5). Line-by-line port of
+// Per-sender anti-replay window. Line-by-line port of
 // drone_py/hordeos_drone/replay.py. A Set is used instead of a 64-bit mask
 // because bit operations are 32-bit when compiled to JavaScript.
 

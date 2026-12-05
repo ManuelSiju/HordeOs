@@ -1,4 +1,4 @@
-# Leader and Brain scores (docs/OWNER_GUIDE.md "Election, scores and roles", D22). One file for every runtime:
+# Leader and Brain scores. One file for every runtime:
 # the phone app bundles it (drone_app/assets/config -> here) and the Python drone
 # reads it. Drones compute each other's scores, so every drone must use the same
 # file (tests/election_vectors.json is generated from it). Weights are fractions
@@ -30,5 +30,5 @@ brain:
 
 election:
   hysteresis_s: 10       # a better drone must lead by preempt_margin for this long to take over
-  preempt_margin: 200    # 0.2 of the 0..1000 scale (docs/OWNER_GUIDE.md "Election, scores and roles", preemption)
-  pin_bonus: 2000        # DEMO profile (D20): the pinned phone wins every election it may lead
+  preempt_margin: 200    # 0.2 of the 0..1000 scale
+  pin_bonus: 2000        # DEMO profile: the pinned phone wins every election it may lead

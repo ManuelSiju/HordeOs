@@ -1,6 +1,6 @@
 """Canonical JSON: the exact bytes that get signed.
 
-Rule (see docs/OWNER_GUIDE.md "Protocol"): identical to
+Rule: identical to
     json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
 but we first walk the object and refuse anything the Dart and C++ encoders
 cannot reproduce byte-for-byte: floats, non-ASCII keys, non-string keys and

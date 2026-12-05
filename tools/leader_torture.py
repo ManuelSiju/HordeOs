@@ -7,7 +7,7 @@
 Every event hits the current leader:
   kill     - crash, no goodbye (stop(graceful=False))
   leave    - graceful leave (says goodbye)
-  handoff  - predictive handoff: live.draining (D15) -> steps down with a goodbye, stays in
+  handoff  - predictive handoff: live.draining -> steps down with a goodbye, stays in
 After each event it asserts:
   - a new leader that every running drone agrees on, within --max-failover s (default 3.5)
   - exactly one drone thinks it leads at every 50 ms sample after convergence

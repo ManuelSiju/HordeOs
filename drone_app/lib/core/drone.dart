@@ -136,7 +136,7 @@ class Drone {
   final DrainPredictor drain = DrainPredictor();
   int handoffBeforeS = 120;
 
-  /// Filming profile (D20, `make demo-reset`): never take over from a healthy
+  /// Filming profile (`make demo-reset`): never take over from a healthy
   /// leader just because this drone scores better. Leadership still moves when
   /// the leader dies, leaves or hands off (predictive drain).
   bool noPreempt = false;
@@ -200,7 +200,7 @@ class Drone {
           if (_missionEnd != null) 'expires_in_s': max(0, (_missionEnd! - now()).round()),
         };
 
-  /// Drones on low battery (docs/OWNER_GUIDE.md "Election, scores and roles"): Relay = no tool work, they only
+  /// Drones on low battery: Relay = no tool work, they only
   /// keep the horde connected. Decided by the leader with hysteresis (in below
   /// [relayIn] %, out at [relayOut] % or when charging) and shared in `state`.
   final Set<String> relays = {};
@@ -216,7 +216,7 @@ class Drone {
   final NoteBoard notes = NoteBoard();
   int _noteN = 0;
 
-  /// Remote AI goal understanding (D25). [aiGoal] runs this phone's model on a
+  /// Remote AI goal understanding. [aiGoal] runs this phone's model on a
   /// goal and returns {mission, outside}, or null; set by the app (the core loads
   /// no models). [extraTools] holds 'ai.goal' while the model passed its check.
   Future<Map<String, Object?>?> Function(String goal)? aiGoal;
@@ -237,7 +237,7 @@ class Drone {
 
   int nextSeq() {
     _n++;
-    return bootCount * 4294967296 + _n; // multiplication, not <<, see docs/OWNER_GUIDE.md D6
+    return bootCount * 4294967296 + _n; // multiplication, not <<
   }
 
   String seal(String type, Map<String, Object?> body) =>
@@ -407,7 +407,7 @@ class Drone {
   final Set<String> retiredMeshes = {};
 
   /// Other hordes on the same Wi-Fi (mesh id -> last heard, monotonic s). Not an
-  /// attack: their messages are dropped silently, before any HMAC (docs/OWNER_GUIDE.md D14).
+  /// attack: their messages are dropped silently, before any HMAC.
   final Map<String, double> _otherHordes = {};
 
   /// How many other hordes were heard in the last 30 s.
@@ -452,7 +452,7 @@ class Drone {
   }
 
   /// The same signed bytes can legitimately arrive more than once: one beacon goes to
-  /// several broadcast addresses plus unicast (D10), and `leave` goes out on UDP and
+  /// several broadcast addresses plus unicast, and `leave` goes out on UDP and
   /// WebSocket. Byte-identical copies within 2 s, on any channel, are dropped silently
   /// (not a replay attack; older replays still reach the replay check and are counted).
   bool _isRecentCopy(List<int> data) {
@@ -529,7 +529,7 @@ class Drone {
       case 'finding.action':
         if (isLeader) _onLeaderMsg(env['type'] as String, _body(env), env['from'] as String);
       case 'ask':
-        // Leader: a phone sends a goal (D25). Follower: the leader picked us to understand it.
+        // Leader: a phone sends a goal. Follower: the leader picked us to understand it.
         if (isLeader) {
           _onLeaderMsg('ask', _body(env), env['from'] as String);
         } else if (env['from'] == leader) {
@@ -1098,7 +1098,7 @@ class Drone {
     return true;
   }
 
-  /// Goal bar (D25): have the best ai.goal phone understand [goal]. Goes through
+  /// Goal bar: have the best ai.goal phone understand [goal]. Goes through
   /// the leader, which picks the phone; [routed] gets its name and the reason.
   /// Never throws: a failed ask has [AiGoalReply.error] set and the caller plans
   /// with the rules.
@@ -2128,7 +2128,7 @@ class Drone {
   }
 
   /// IPs that also get every beacon by unicast, on top of the broadcast:
-  /// the join-string seeds plus every peer we have heard (docs/OWNER_GUIDE.md D10).
+  /// the join-string seeds plus every peer we have heard.
   /// Some phones (Oppo/ColorOS) drop *incoming* broadcast even with a
   /// MulticastLock; unicast still reaches them, so a drone that hears such a
   /// phone's broadcast answers it directly. Duplicates are deduped on receive.
@@ -2242,7 +2242,7 @@ class Drone {
   }
 
   // -------------------------------------------------------------- dashboard
-  /// Read-only snapshot for the dashboard /view feed (unsigned, docs/OWNER_GUIDE.md D8).
+  /// Read-only snapshot for the dashboard /view feed (unsigned).
   Map<String, Object?> view() {
     final drones = droneViews();
     final online = drones.where((d) => d['status'] == 'alive').length;
@@ -2354,7 +2354,7 @@ class Drone {
       };
 }
 
-const int maxFrameBytes = 200 * 1024; // docs/OWNER_GUIDE.md "Protocol": frame <= 200 KB, never queued
+const int maxFrameBytes = 200 * 1024; // frame <= 200 KB, never queued
 const int frameHeaderBytes = 16; // task id hash (8) + frame number (4) + reserved (4)
 
 /// Eyes -> Brain frame link (remote WebSocket or in-process).
@@ -2371,7 +2371,7 @@ class FrameLink {
   Future<void> close() async => _conn?.close();
 }
 
-/// Leader side of one goal being understood (D25).
+/// Leader side of one goal being understood.
 class _AiJob {
   _AiJob(this.asker, this.text);
   final String asker;

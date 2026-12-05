@@ -43,7 +43,7 @@ class HordeApp extends StatelessWidget {
         title: 'HordeOS',
         debugShowCheckedModeBanner: false,
         theme: hordeTheme(),
-        // Every touch counts as "a person is using this phone" (leader score, D16).
+        // Every touch counts as "a person is using this phone" (leader score).
         builder: (context, child) => Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: (_) => app.touched(),

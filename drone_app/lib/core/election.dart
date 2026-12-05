@@ -12,8 +12,8 @@ const double leaderTimeoutS = 3; // 3 missed 1 Hz heartbeats
 const double claimRoundS = 2; // wait this long for the expected winner, then skip it
 const double startupWaitS = 3; // listen for beacons before the first claim
 const Set<String> notEligiblePlatforms = {'esp32', 'web'};
-const int minLeaderRamGb = 3; // D20: a 2 GB phone runs the horde too slowly to lead
-// D20: Android thermal status at or past "moderate" = throttled (drain.dart thermalLevels).
+const int minLeaderRamGb = 3; // a 2 GB phone runs the horde too slowly to lead
+// Android thermal status at or past "moderate" = throttled (drain.dart thermalLevels).
 const Set<String> throttledThermal = {'moderate', 'severe', 'critical', 'emergency', 'shutdown'};
 
 class Candidate {
@@ -48,7 +48,7 @@ bool platformOk(Candidate c) =>
 
 /// Leader-eligible: platform ok, not predicted to fail soon (`live.draining`,
 /// drain.dart), at least 3 GB RAM (unknown RAM is not held against it), not
-/// thermal-throttled, and battery > 20 % or charging (D20).
+/// thermal-throttled, and battery > 20 % or charging.
 bool eligible(Candidate c) {
   if (!platformOk(c)) return false;
   if (c.live['draining'] == true) return false;

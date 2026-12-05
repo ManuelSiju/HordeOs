@@ -25,7 +25,7 @@ class Motion {
     }
   }
 
-  /// Low-rate stillness for the leader score (D11): events "steady:still" / "steady:moving".
+  /// Low-rate stillness for the leader score: events "steady:still" / "steady:moving".
   static Future<bool> steady(bool on) async {
     if (!motionPlatform) return false;
     try {

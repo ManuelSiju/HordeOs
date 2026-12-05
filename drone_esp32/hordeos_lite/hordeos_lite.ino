@@ -1,6 +1,6 @@
 // HordeOS lite drone for an ESP32: water sensor + siren, Watch mission.
 //
-// What it does (docs/OWNER_GUIDE.md "Architecture", "lite"):
+// What it does:
 //  - joins the horde Wi-Fi, signs every message with the mesh key (HMAC-SHA256),
 //    checks every message it receives (sig, mesh, replay window, term);
 //  - UDP beacon on 7701 every second (broadcast + unicast to the leader) with its
@@ -51,7 +51,7 @@ static int lastLevel = 0;
 static std::string sirenDone;  // Finding ids already sounded for
 static uint32_t sirenUntil = 0;
 
-static int64_t nextSeq() { return int64_t(bootCount) * 4294967296LL + int64_t(++msgN); }  // D6, no shifts
+static int64_t nextSeq() { return int64_t(bootCount) * 4294967296LL + int64_t(++msgN); }  // multiplication, no shifts
 
 static std::string sealMsg(const char* type, const Value& body) {
   return seal(meshKey, 32, mesh, myId, nextSeq(), type, term, body);
@@ -102,7 +102,7 @@ static bool accept(const std::string& raw, const char* channel, Value& env) {
   if (from == myId) return false;
   if (!replay.accept(from, o.env.getInt("seq"))) { Serial.printf("[security] replay from %s\n", from.c_str()); return false; }
   int64_t t = o.env.getInt("term");
-  if (t < term && type != "beacon" && type != "hello") return false;  // D7
+  if (t < term && type != "beacon" && type != "hello") return false;  // beacon and hello carry the term to new drones
   env = o.env;
   return true;
 }
@@ -205,7 +205,7 @@ void setup() {
   for (int i = 0; i < 32; i++) meshKey[i] = uint8_t(hexVal(hex[2 * i]) << 4 | hexVal(hex[2 * i + 1]));
   mesh = meshId(meshKey, 32);
 
-  // Identity and boot counter survive restarts (seq never repeats, D6).
+  // Identity and boot counter survive restarts (seq never repeats).
   Preferences prefs;
   prefs.begin("hordeos", false);
   String id = prefs.getString("id", "");
@@ -275,7 +275,7 @@ void loop() {
     udp.beginPacket(IPAddress(255, 255, 255, 255), kUdpPort);
     udp.write(reinterpret_cast<const uint8_t*>(w.data()), w.size());
     udp.endPacket();
-    if (leaderPort) {  // unicast too: some phones drop broadcast (D10)
+    if (leaderPort) {  // unicast too: some phones drop broadcast
       udp.beginPacket(leaderIp, kUdpPort);
       udp.write(reinterpret_cast<const uint8_t*>(w.data()), w.size());
       udp.endPacket();

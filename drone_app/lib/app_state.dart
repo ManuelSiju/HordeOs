@@ -133,9 +133,9 @@ class AppState extends ChangeNotifier {
   }
 
   // ------------------------------------------------------------- horde radar
-  // D23: while this phone lends location, its GPS fix and smoothed compass
+  // while this phone lends location, its GPS fix and smoothed compass
   // heading go into live (beacons + heartbeats, 1 Hz) so every member's radar
-  // can place it. Ints only (D2). Nothing is sent while location is not lent.
+  // can place it. Ints only. Nothing is sent while location is not lent.
   Timer? _radarTimer;
   bool _locOn = false;
   StreamSubscription<Heading>? _hdgSub;
@@ -218,7 +218,7 @@ class AppState extends ChangeNotifier {
   }
 
   // ------------------------------------------------------------- stability
-  // Leader score (D11) prefers a phone lying still: live.still after 60 s
+  // Leader score prefers a phone lying still: live.still after 60 s
   // without movement (low-rate accelerometer), false again when it moves.
   StreamSubscription<String>? _steadySub;
 
@@ -237,7 +237,7 @@ class AppState extends ChangeNotifier {
   }
 
   // ------------------------------------------------------------- attended
-  // Leader score (D16) prefers a phone with a person behind it: live.attended =
+  // Leader score prefers a phone with a person behind it: live.attended =
   // touched in the last [attendedForS] s and the app is on screen.
   static const int attendedForS = 600;
   final Stopwatch _sinceTouch = Stopwatch();
@@ -326,7 +326,7 @@ class AppState extends ChangeNotifier {
     if (d == null || d.profile.platform == 'web') return; // browsers never lead anyway
     final now = _onScreen && _sinceTouch.isRunning && _sinceTouch.elapsed.inSeconds < attendedForS;
     if (d.profile.live['attended'] == now) return;
-    // Reported only (no longer scored: D22 prefers a phone nobody is holding).
+    // Reported only (no longer scored: the leader score prefers a phone nobody is holding).
     d.profile.live['attended'] = now;
   }
 
@@ -495,7 +495,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// config/scoring.yaml (D22), bundled. Built-in defaults equal the file, so a
+  /// config/scoring.yaml, bundled. Built-in defaults equal the file, so a
   /// failure here still scores like every other drone.
   Future<void> _loadScoring() async {
     try {
@@ -621,7 +621,7 @@ class AppState extends ChangeNotifier {
     final profile = DeviceProfile(deviceName);
     await profile.refresh();
     profile.consent.addAll(_storage!.consent); // saved choices; anything unsaved stays OFF
-    if (_storage!.pinLeader) profile.live['pinned'] = true; // filming profile (D20)
+    if (_storage!.pinLeader) profile.live['pinned'] = true; // filming profile
     final transport = createTransport();
     final d = Drone(
       key: key,
@@ -652,7 +652,7 @@ class AppState extends ChangeNotifier {
         unawaited(leave());
       })
       ..missions = await loadMissions()
-      // Remote AI goal understanding (D25): our model reads goals for phones without one.
+      // Remote AI goal understanding: our model reads goals for phones without one.
       ..aiGoal = _aiGoalHere
       ..onNote = ((from, text) {
         note.value = (from, text);
@@ -674,7 +674,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     drone = d;
-    // Goal AI (D25): load the model if this phone has the file, then offer ai.goal.
+    // Goal AI: load the model if this phone has the file, then offer ai.goal.
     unawaited(IntentLlm.instance.start(d.missions).then((_) => _syncAi(d)));
     if (kIsWeb) console = true; // a browser is the Commander's screen: Console first
     _watchSteady(d);
@@ -721,7 +721,7 @@ class AppState extends ChangeNotifier {
   /// Goal AI state on this phone, for the dev hook and the log.
   String get llmStatus => IntentLlm.instance.status;
 
-  /// Offer ai.goal once the model passed its speed check (D25).
+  /// Offer ai.goal once the model passed its speed check.
   void _syncAi(Drone d) {
     final ll = IntentLlm.instance;
     if (ll.goalReady) {
@@ -742,7 +742,7 @@ class AppState extends ChangeNotifier {
     return it == null ? null : {'mission': it.mission ?? 'none', 'outside': it.outsideContact};
   }
 
-  /// Goal bar (D25): this phone's model if it offers ai.goal, else the best AI
+  /// Goal bar: this phone's model if it offers ai.goal, else the best AI
   /// phone in the horde, else the built-in rules. [status] gets "Understanding your
   /// goal on [phone]…" while it waits. Returns the intent and, when the rules had
   /// to plan, the one line that says so.
@@ -882,7 +882,7 @@ Future<MissionLibrary> loadMissions() async {
   return MissionLibrary(out);
 }
 
-/// App on screen or not (attended, D16).
+/// App on screen or not (attended).
 class _Lifecycle with WidgetsBindingObserver {
   _Lifecycle(this.app);
   final AppState app;

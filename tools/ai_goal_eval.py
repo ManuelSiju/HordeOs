@@ -1,4 +1,4 @@
-"""Goal AI check (D25): 16 goals through a phone's demo hook /api/dev/goal.
+"""Goal AI check: 16 goals through a phone's demo hook /api/dev/goal.
 Usage: adb -s <phone> forward tcp:27800 tcp:7700; python3 tools/ai_goal_eval.py 27800
 Prints source (llm/rules), mission vs expected, time; demo build, AI_GOAL=true."""
 import json, urllib.request, urllib.parse, statistics, sys

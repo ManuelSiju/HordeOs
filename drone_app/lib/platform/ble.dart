@@ -1,4 +1,4 @@
-// Bluetooth for the Beacon mission (docs/OWNER_GUIDE.md "Beacon"): the SOS phone's
+// Bluetooth for the Beacon mission: the SOS phone's
 // foreground service (SosService.kt) and the rescuers' scan + contact
 // (BleChannel.kt). Android only; on other platforms every call fails softly.
 
@@ -96,7 +96,7 @@ class Ble {
     }
   }
 
-  /// Horde radar indoors (D23): advertise this member's 4-byte tag (low power).
+  /// Horde radar indoors: advertise this member's 4-byte tag (low power).
   static Future<String> presenceStart(Uint8List tag) async {
     if (!bleAvailable) return 'no Bluetooth';
     try {

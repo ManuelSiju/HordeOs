@@ -356,7 +356,7 @@ void main() {
     });
   });
 
-  group('hot camera (D21)', () {
+  group('hot camera', () {
     test('a hot phone gives its camera task up to a cooler one; a lone hot camera keeps working', () {
       const cam = {'camera.stream'};
       const lend = {'camera': true};

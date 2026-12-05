@@ -1,4 +1,4 @@
-// Finding takeover (docs/OWNER_GUIDE.md "UI and design", full-screen form): a
+// Finding takeover (full-screen form): a
 // high-priority Finding fills the Commander's screen with the big snapshot and
 // the mission's action buttons. Pressing an action sends finding.action to the
 // leader (logged there) and closes the takeover.

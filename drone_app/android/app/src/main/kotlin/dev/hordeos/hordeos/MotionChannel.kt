@@ -35,7 +35,7 @@ class MotionChannel(private val activity: Activity, messenger: BinaryMessenger) 
         main.post { sink?.success(kind) }
     }
 
-    // Stability for the leader score (D11): still = no movement for 60 s. Low rate
+    // Stability for the leader score: still = no movement for 60 s. Low rate
     // (SENSOR_DELAY_NORMAL, ~5 Hz) so it costs little; events "steady:still" / "steady:moving".
     private val steady = Motion(activity.applicationContext, SensorManager.SENSOR_DELAY_NORMAL) { kind ->
         main.post { sink?.success("steady:$kind") }
