@@ -184,11 +184,11 @@ Building from source: `make doctor`, `make models`, `make build`, `make install`
 
 ### Which APK for which phone
 
-| File | For |
-|---|---|
-| `hordeos-1.0.0-demo-arm64-v8a.apk` | almost every Android phone from the last 6 years (64-bit): Galaxy A73, Oppo A11k |
-| `hordeos-1.0.0-demo-armeabi-v7a.apk` | older phones running a 32-bit Android |
-| `hordeos-1.0.0-store.aab` | Google Play upload (store build: no direct SMS, Gateway opens a pre-filled SMS) |
+| File | Size | For |
+|---|---|---|
+| `hordeos-1.0.0-demo-arm64-v8a.apk` | 111.8 MB | almost every Android phone from the last 6 years (64-bit): Galaxy A73, Oppo A11k |
+| `hordeos-1.0.0-demo-armeabi-v7a.apk` | 77.5 MB | older phones running a 32-bit Android |
+| `hordeos-1.0.0-store.aab` | 185.6 MB (all ABIs; Play delivers ~110 MB per phone) | Google Play upload (store build: no direct SMS, Gateway opens a pre-filled SMS) |
 
 Not sure? `adb shell getprop ro.product.cpu.abi` prints the right one. The **demo** build sends SOS by SMS directly and is meant for sideloading. The **store** build is in [store/](store/) with its listing, permissions table and screenshots.
 
