@@ -105,6 +105,9 @@ class HordeRadar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final placed = members.where((m) => m.distanceM != null).toList();
+    // Indoors: on the near / medium / far ring by Bluetooth signal, spread around
+    // (no bearing is known, so the angle means nothing; the dot is hollow).
+    final ringed = members.where((m) => m.distanceM == null && m.band != null).toList();
     final others = members.where((m) => m.distanceM == null).toList();
     final far = placed.fold<double>(0, (a, m) => math.max(a, m.distanceM!));
     final range = radarRangeM(far == 0 ? 10 : far);
@@ -117,7 +120,7 @@ class HordeRadar extends StatelessWidget {
             ? 'Waiting for a GPS fix…'
             : myFix.good
                 ? 'GPS ±${myFix.accM} m · ring = ${formatDistance(range.toDouble())}'
-                : 'GPS ±${myFix.accM} m: too rough, approximate · indoor';
+                : 'GPS ±${myFix.accM} m · indoor';
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
@@ -133,10 +136,16 @@ class HordeRadar extends StatelessWidget {
         ]),
         const SizedBox(height: 6),
         LayoutBuilder(builder: (context, box) {
-          final side = math.min(box.maxWidth, 260.0);
+          final side = math.min(box.maxWidth, 230.0);
           final spots = <(Offset, RadarMember)>[];
           for (final m in placed) {
             final (x, y) = radarXY(m.bearing!, m.distanceM!, range);
+            spots.add((Offset(side / 2 + x * (side / 2 - 18), side / 2 + y * (side / 2 - 18)), m));
+          }
+          for (var i = 0; i < ringed.length; i++) {
+            final m = ringed[i];
+            final f = m.band == 'near' ? 1 / 3 : (m.band == 'medium' ? 2 / 3 : 1.0);
+            final (x, y) = radarXY(45 + i * 137.5, f, 1);
             spots.add((Offset(side / 2 + x * (side / 2 - 18), side / 2 + y * (side / 2 - 18)), m));
           }
           return Center(
@@ -183,8 +192,9 @@ class _RadarPainter extends CustomPainter {
   void _arrow(Canvas c, Offset at, double deg, double len, Color color) {
     final a = deg * math.pi / 180;
     final tip = at + Offset(math.sin(a) * len, -math.cos(a) * len);
-    final left = at + Offset(math.sin(a - 2.5) * len * 0.45, -math.cos(a - 2.5) * len * 0.45);
-    final right = at + Offset(math.sin(a + 2.5) * len * 0.45, -math.cos(a + 2.5) * len * 0.45);
+    // A wide wedge from the dot to the tip: reads as "facing this way".
+    final left = at + Offset(math.sin(a - 1.3) * 7, -math.cos(a - 1.3) * 7);
+    final right = at + Offset(math.sin(a + 1.3) * 7, -math.cos(a + 1.3) * 7);
     c.drawPath(Path()..moveTo(tip.dx, tip.dy)..lineTo(left.dx, left.dy)..lineTo(right.dx, right.dy)..close(),
         Paint()..color = color);
   }
@@ -210,12 +220,20 @@ class _RadarPainter extends CustomPainter {
     }
     _text(c, 'N', o + Offset(0, -r - 16), HordeColors.muted, size: 13, bold: true);
     // Me: centre dot + compass arrow.
+    if (myHeading != null) _arrow(c, o, myHeading!.toDouble(), 30, myColor.withValues(alpha: 0.9));
     c.drawCircle(o, 7, Paint()..color = myColor);
-    if (myHeading != null) _arrow(c, o, myHeading!.toDouble(), 22, myColor);
     for (final (p, m) in spots) {
-      if (m.heading != null) _arrow(c, p, m.heading!.toDouble(), 16, m.role.color.withValues(alpha: 0.8));
-      c.drawCircle(p, 8, Paint()..color = m.role.color);
-      _text(c, '${m.name} · ${formatDistance(m.distanceM!)}', p + const Offset(0, 10), HordeColors.text, size: 13);
+      final indoor = m.distanceM == null;
+      if (m.heading != null) _arrow(c, p, m.heading!.toDouble(), 20, m.role.color.withValues(alpha: 0.8));
+      c.drawCircle(
+          p,
+          8,
+          Paint()
+            ..color = m.role.color
+            ..style = indoor ? PaintingStyle.stroke : PaintingStyle.fill
+            ..strokeWidth = 2.5);
+      _text(c, '${m.name} · ${indoor ? m.band : formatDistance(m.distanceM!)}', p + const Offset(0, 10), HordeColors.text,
+          size: 13);
     }
   }
 

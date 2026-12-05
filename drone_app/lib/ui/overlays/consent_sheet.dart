@@ -19,7 +19,7 @@ const consentRows = [
     'Listens for words like "help"; audio never leaves the phone',
   ),
   ('compute', 'Processing', 'Runs AI work for other phones'),
-  ('location', 'Location', 'Adds your location to findings during a mission'),
+  ('location', 'Location', 'Shows this phone on the horde radar and adds its location to findings'),
   (
     'internet',
     'Internet sharing',

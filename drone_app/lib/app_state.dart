@@ -15,6 +15,7 @@ import 'core/scores.dart';
 import 'ui/local_reference.dart';
 import 'core/missions.dart';
 import 'tools/ble_view.dart';
+import 'tools/presence.dart';
 import 'tools/sms_view.dart';
 import 'tools/tools.dart';
 import 'net/transport.dart';
@@ -130,6 +131,14 @@ class AppState extends ChangeNotifier {
     final d = drone;
     if (kIsWeb) return;
     final lend = d != null && d.profile.consent['location'] == true;
+    // Indoors the radar measures members by Bluetooth signal (needs Bluetooth lent too).
+    final ble = lend && d.profile.consent['bluetooth'] == true;
+    if (ble && !Presence.instance.running) {
+      await Presence.instance.start(d);
+    } else if (!ble && Presence.instance.running) {
+      await Presence.instance.stop();
+    }
+    Presence.instance.prune();
     if (lend && !_locOn) {
       _locOn = await startLocation();
       _hdgSub ??= Compass.headings().listen((h) {

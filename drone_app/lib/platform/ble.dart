@@ -96,6 +96,25 @@ class Ble {
     }
   }
 
+  /// Horde radar indoors (D23): advertise this member's 4-byte tag (low power).
+  static Future<String> presenceStart(Uint8List tag) async {
+    if (!bleAvailable) return 'no Bluetooth';
+    try {
+      return await _ble.invokeMethod<String>('presenceStart', tag) ?? 'unknown';
+    } on PlatformException catch (e) {
+      return e.message ?? 'advert failed';
+    }
+  }
+
+  static Future<void> presenceStop() async {
+    if (!bleAvailable) return;
+    try {
+      await _ble.invokeMethod('presenceStop');
+    } on PlatformException {
+      // nothing to stop
+    }
+  }
+
   /// Contact exchange: read the full SOS record and leave our name. Null on failure.
   static Future<Map<String, Object?>?> readSos(String address, String rescuerName) async {
     try {

@@ -18,6 +18,7 @@ import '../theme.dart';
 import '../overlays/consent_sheet.dart';
 import '../widgets/event_row.dart';
 import '../widgets/horde_radar.dart';
+import '../../tools/presence.dart';
 import '../widgets/lending_pill.dart';
 import '../widgets/live_surface.dart';
 import '../widgets/metric_tile.dart';
@@ -420,7 +421,7 @@ class _HordeSurface extends StatelessWidget {
                   children: [
                     HordeRadar(
                       drone: drone,
-                      members: radarMembers(drone, rows),
+                      members: radarMembers(drone, rows, rssi: Presence.instance.rssi),
                       myRole: HordeRole.of(drone.isLeader && drone.roleOf(drone.id).$1 == 'standby'
                           ? 'leader'
                           : drone.roleOf(drone.id).$1),
