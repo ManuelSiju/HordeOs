@@ -1,11 +1,12 @@
 // Horde radar (D23) on the Drone screen: one disc that is radar and compass.
 //  - Head-up: the top of the disc is where this phone points; N on the rim turns
-//    with the phone. You are the middle.
-//  - A member with a good GPS fix (both <= 30 m, fresh) is a role-coloured dot at
-//    its real direction and distance; rings are labelled in metres.
-//  - Members without a usable direction (indoors) are listed under the disc with
-//    a Bluetooth signal bar (very close / nearby / farther away, never metres).
-// Repaints on compass events and the 1 Hz state update. Tap a member for details.
+//    with the phone. You are the dot in the middle.
+//  - Inner circle = close (GPS <= 30 m, or a strong Bluetooth signal): a dot per
+//    phone. Outer rim = farther away: an arrow pointing that phone's way.
+//  - Direction: GPS when both fixes are good, else the slow-turn Bluetooth
+//    direction, else a rough GPS bearing; a close phone with no direction yet is
+//    still a dot (spread around the circle) so it is never missing.
+// Repaints on compass events and the 1 Hz state update. Tap a dot for details.
 
 import 'dart:math' as math;
 
@@ -32,6 +33,8 @@ class RadarMember {
     this.bearing,
     this.band,
     this.dir,
+    this.roughM,
+    this.roughBearing,
   });
   final String id;
   final String name;
@@ -44,8 +47,14 @@ class RadarMember {
   final double? bearing;
   final String? band; // indoor: near / medium / far by Bluetooth signal
   final DirectionGuess? dir; // indoor: direction from one slow turn (Bluetooth + compass)
-  /// Indoor direction found: drawn on the disc at its signal ring.
-  bool get approx => distanceM == null && band != null && dir?.bearing != null;
+  final double? roughM; // from poor GPS fixes, only when larger than both accuracies
+  final double? roughBearing;
+
+  /// Direction to draw it at (degrees from north), best source first; null = unknown.
+  double? get direction => bearing ?? dir?.bearing?.toDouble() ?? roughBearing;
+
+  /// Inner circle (dot) or outer rim (arrow), and how far from the middle.
+  ({double f, bool far}) get place => radarPlace(gpsM: distanceM, band: band, roughM: roughM);
 }
 
 /// Members as the radar sees them, from the Drone screen's rows (droneViews).
@@ -60,22 +69,32 @@ List<RadarMember> radarMembers(Drone d, List<Map<String, Object?>> rows, {Map<St
     final fix = Fix.fromLive(live['geo']);
     final outdoor = meFix != null && meFix.good && fix != null && fix.good;
     final peer = d.peers[id];
-    final role = HordeRole.display('${r['task_role'] ?? 'standby'}',
-        label: r['role_label'] as String?, hue: r['role_hue'] as String?);
+    final role = HordeRole.display(
+      '${r['task_role'] ?? 'standby'}',
+      label: r['role_label'] as String?,
+      hue: r['role_hue'] as String?,
+    );
     final s = rssi[id];
-    out.add(RadarMember(
-      id: id,
-      name: '${r['name']}',
-      role: r['role'] == 'leader' && role.key == 'standby' ? HordeRole.of('leader') : role,
-      fix: fix,
-      heading: live['hdg'] as int?,
-      battery: live['battery'] as int?,
-      ageS: peer == null ? 0 : (d.now() - peer.heard()).round(),
-      distanceM: outdoor ? distanceM(meFix, fix) : null,
-      bearing: outdoor ? bearingDeg(meFix, fix) : null,
-      band: s == null ? null : rssiBand(s),
-      dir: outdoor ? null : Presence.instance.direction(id),
-    ));
+    // Poor fixes still give a usable bearing once the phones are clearly apart.
+    final rough = !outdoor && meFix != null && fix != null ? distanceM(meFix, fix) : null;
+    final roughOk = rough != null && rough > meFix!.accM + fix!.accM;
+    out.add(
+      RadarMember(
+        id: id,
+        name: '${r['name']}',
+        role: r['role'] == 'leader' && role.key == 'standby' ? HordeRole.of('leader') : role,
+        fix: fix,
+        heading: live['hdg'] as int?,
+        battery: live['battery'] as int?,
+        ageS: peer == null ? 0 : (d.now() - peer.heard()).round(),
+        distanceM: outdoor ? distanceM(meFix, fix) : null,
+        bearing: outdoor ? bearingDeg(meFix, fix) : null,
+        band: s == null ? null : rssiBand(s),
+        dir: outdoor ? null : Presence.instance.direction(id),
+        roughM: roughOk ? rough : null,
+        roughBearing: roughOk ? bearingDeg(meFix, fix) : null,
+      ),
+    );
   }
   return out;
 }
@@ -87,9 +106,18 @@ class HordeRadar extends StatelessWidget {
   final HordeRole myRole;
 
   void _detail(BuildContext context, RadarMember m) {
+    final d = m.direction;
     final where = m.distanceM != null
         ? '${formatDistance(m.distanceM!)} ${compassPoint(m.bearing!)} (GPS ±${m.fix!.accM} m)'
-        : m.band ?? (m.fix == null ? 'location not lent' : 'no direction indoors');
+        : [
+            m.band ??
+                (m.roughM != null
+                    ? 'about ${formatDistance(m.roughM!)}'
+                    : m.place.far
+                    ? 'far'
+                    : 'close'),
+            d == null ? 'direction unknown: turn slowly in a circle' : 'towards ${compassPoint(d)}',
+          ].join(' · ');
     showShadDialog<void>(
       context: context,
       builder: (ctx) => ShadDialog(
@@ -97,13 +125,17 @@ class HordeRadar extends StatelessWidget {
         actions: [ShadButton.outline(child: const Text('Close'), onPressed: () => Navigator.of(ctx).pop())],
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(m.role.name, style: HordeType.body.copyWith(color: m.role.color)),
-            Text('Battery ${m.battery == null ? '—' : '${m.battery} %'}', style: HordeType.body),
-            Text(where, style: HordeType.body),
-            if (m.heading != null) Text('Facing ${compassPoint(m.heading!.toDouble())} ${m.heading}°', style: HordeType.body),
-            Text(m.ageS <= 1 ? 'Updated just now' : 'Updated ${m.ageS} s ago', style: HordeType.meta),
-          ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(m.role.name, style: HordeType.body.copyWith(color: m.role.color)),
+              Text('Battery ${m.battery == null ? '—' : '${m.battery} %'}', style: HordeType.body),
+              Text(where, style: HordeType.body),
+              if (m.heading != null) Text('Facing ${compassPoint(m.heading!.toDouble())} ${m.heading}°', style: HordeType.body),
+              Text(m.ageS <= 1 ? 'Updated just now' : 'Updated ${m.ageS} s ago', style: HordeType.meta),
+            ],
+          ),
         ),
       ),
     );
@@ -111,18 +143,6 @@ class HordeRadar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final placed = members.where((m) => m.distanceM != null).toList();
-    final rest = members.where((m) => m.distanceM == null).toList()
-      ..sort((a, b) => (Presence.instance.rssi[b.id] ?? -200).compareTo(Presence.instance.rssi[a.id] ?? -200)); // closest first
-    final lending = drone.profile.consent['location'] == true;
-    final myFix = Fix.fromLive(drone.profile.live['geo']);
-    final status = !lending
-        ? 'Location off'
-        : myFix == null
-        ? 'No GPS'
-        : myFix.good
-        ? 'GPS ±${myFix.accM} m'
-        : 'Indoors';
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
@@ -130,62 +150,16 @@ class HordeRadar extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: HordeColors.border),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Text('RADAR', style: HordeType.label),
-          const Spacer(),
-          Text(status, style: HordeType.meta.copyWith(color: myFix?.good == true ? HordeColors.ok : HordeColors.muted)),
-        ]),
-        const SizedBox(height: 8),
-        _disc(context, placed, members.where((m) => m.approx).toList()),
-        if (members.any((m) => m.distanceM == null && m.band != null && !m.approx))
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              'Turn slowly in a full circle to place nearby phones',
-              textAlign: TextAlign.center,
-              style: HordeType.meta.copyWith(color: HordeColors.warn),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _disc(context),
+          if (members.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('No other phones yet', style: HordeType.bodyMuted, textAlign: TextAlign.center),
             ),
-          ),
-        for (final m in rest) _row(context, m),
-        if (members.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text('No other phones yet', style: HordeType.bodyMuted, textAlign: TextAlign.center),
-          ),
-      ]),
-    );
-  }
-
-  Widget _row(BuildContext context, RadarMember m) {
-    final s = Presence.instance.rssi[m.id];
-    final note = m.approx
-        ? '${m.band} · ${compassPoint(m.dir!.bearing!.toDouble())}'
-        : m.band ?? (m.fix == null ? 'location off' : 'no signal');
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _detail(context, m),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: Row(children: [
-          Icon(m.role.icon, size: 18, color: m.role.color),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(m.name, style: HordeType.body, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-          const SizedBox(width: 8),
-          if (m.band != null && s != null) ...[
-            SizedBox(
-              width: 64,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(value: rssiBar(s), minHeight: 8, backgroundColor: HordeColors.border, color: m.role.color),
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-          Text(note, style: HordeType.meta),
-        ]),
+        ],
       ),
     );
   }
@@ -200,24 +174,23 @@ class HordeRadar extends StatelessWidget {
       final at = Fix(x['sight_lat_e7'] as int, x['sight_lon_e7'] as int);
       final mine = f.source == drone.id; // my own camera: drawn from the middle, no GPS needed
       if (!mine && (me == null || !me.good)) continue;
-      out.add(_Sight(
-        label: f.label,
-        cross: x['sight_kind'] == 'cross',
-        distanceM: mine && x['sight_kind'] != 'cross' ? 0 : distanceM(me!, at),
-        bearing: mine && x['sight_kind'] != 'cross' ? 0 : bearingDeg(me!, at),
-        radiusM: (x['sight_r_m'] as num?)?.toDouble() ?? 0,
-        brg: (x['sight_brg'] as num?)?.toDouble(),
-        spread: (x['sight_spread'] as num?)?.toDouble() ?? 12,
-      ));
+      out.add(
+        _Sight(
+          label: f.label,
+          cross: x['sight_kind'] == 'cross',
+          distanceM: mine && x['sight_kind'] != 'cross' ? 0 : distanceM(me!, at),
+          bearing: mine && x['sight_kind'] != 'cross' ? 0 : bearingDeg(me!, at),
+          radiusM: (x['sight_r_m'] as num?)?.toDouble() ?? 0,
+          brg: (x['sight_brg'] as num?)?.toDouble(),
+          spread: (x['sight_spread'] as num?)?.toDouble() ?? 12,
+        ),
+      );
     }
     return out;
   }
 
-  Widget _disc(BuildContext context, List<RadarMember> placed, List<RadarMember> approx) {
+  Widget _disc(BuildContext context) {
     final sights = _sights();
-    final far = math.max(placed.fold<double>(0, (a, m) => math.max(a, m.distanceM!)),
-        sights.fold<double>(0, (a, x) => math.max(a, x.distanceM + x.radiusM)));
-    final range = radarRangeM(far == 0 ? 10 : far);
     final last = drone.profile.live['hdg'] as int?;
     return StreamBuilder<Heading>(
       stream: Compass.headings(),
@@ -225,76 +198,70 @@ class HordeRadar extends StatelessWidget {
       builder: (context, snap) {
         final h = snap.data;
         final hdg = (h == null || h.none) ? null : h.deg; // null: no compass -> north-up
-        return LayoutBuilder(builder: (context, box) {
-          final side = math.min(box.maxWidth, placed.isEmpty && approx.isEmpty && sights.isEmpty ? 190.0 : 260.0);
-          final spots = <(Offset, RadarMember)>[];
-          // Indoors: direction from one slow turn, distance only as a signal ring.
-          for (final m in approx) {
-            final ring = switch (m.band) { 'very close' => 1 / 3, 'nearby' => 2 / 3, _ => 0.95 };
-            final a = (m.dir!.bearing! - (hdg ?? 0)) * math.pi / 180;
-            final rr = (side / 2 - 22) * ring;
-            spots.add((Offset(side / 2 + math.sin(a) * rr, side / 2 - math.cos(a) * rr), m));
-          }
-          for (final m in placed) {
-            // Head-up: turn every bearing by our own heading.
-            final (x, y) = radarXY((m.bearing! - (hdg ?? 0)) % 360, m.distanceM!, range);
-            spots.add((Offset(side / 2 + x * (side / 2 - 22), side / 2 + y * (side / 2 - 22)), m));
-          }
-          final scale = (side / 2 - 22) / range;
-          final marks = [
-            for (final x in sights)
-              (() {
-                final (sx, sy) = radarXY((x.bearing - (hdg ?? 0)) % 360, x.distanceM, range);
-                return (Offset(side / 2 + sx * (side / 2 - 22), side / 2 + sy * (side / 2 - 22)), x);
-              })(),
-          ];
-          return Column(children: [
-            GestureDetector(
-              onTapUp: (t) {
-                for (final (p, m) in spots) {
-                  if ((p - t.localPosition).distance < 26) return _detail(context, m);
-                }
-              },
-              child: CustomPaint(
-                size: Size(side, side),
-                painter: _RadarPainter(
-                  spots: spots,
-                  rangeM: placed.isEmpty && sights.isEmpty ? null : range,
-                  bandRings: placed.isEmpty && sights.isEmpty && approx.isNotEmpty,
-                  sights: marks,
-                  scale: scale,
-                  heading: hdg,
-                  myColor: myRole.color,
+        return LayoutBuilder(
+          builder: (context, box) {
+            final side = math.min(box.maxWidth, 280.0);
+            final r = side / 2 - 22;
+            final o = Offset(side / 2, side / 2);
+            Offset at(double bearing, double f) {
+              final a = (bearing - (hdg ?? 0)) * math.pi / 180; // head-up
+              return o + Offset(math.sin(a), -math.cos(a)) * (r * f);
+            }
+
+            final spots = <(Offset, RadarMember)>[];
+            var unknown = 0;
+            for (final m in members) {
+              final p = m.place;
+              final d = m.direction;
+              if (d != null) {
+                spots.add((at(d, p.f), m));
+              } else {
+                // No direction yet: spread fixed around the circle so every phone shows.
+                final a = (unknown++ * 137.5 + 30) * math.pi / 180;
+                spots.add((o + Offset(math.sin(a), -math.cos(a)) * (r * p.f), m));
+              }
+            }
+            final marks = [for (final x in sights) (at(x.bearing, _sightF(x.distanceM)), x)];
+            return Column(
+              children: [
+                GestureDetector(
+                  onTapUp: (t) {
+                    for (final (p, m) in spots) {
+                      if ((p - t.localPosition).distance < 28) return _detail(context, m);
+                    }
+                  },
+                  child: CustomPaint(
+                    size: Size(side, side),
+                    painter: _RadarPainter(
+                      spots: spots,
+                      sights: marks,
+                      scale: r * radarInner / radarCloseM,
+                      heading: hdg,
+                      myColor: myRole.color,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            if (hdg != null)
-              Text(
-                h!.calibrate ? 'Wave phone in a figure 8' : 'Facing ${compassPoint(hdg.toDouble())} $hdg°',
-                style: HordeType.meta.copyWith(color: h.calibrate ? HordeColors.warn : HordeColors.text),
-              ),
-          ]);
-        });
+                if (h != null && h.calibrate)
+                  Text('Wave phone in a figure 8', style: HordeType.meta.copyWith(color: HordeColors.warn)),
+              ],
+            );
+          },
+        );
       },
     );
   }
+
+  /// Sightings: inside the inner circle up to 30 m, beyond that between it and the rim.
+  static double _sightF(double m) => m <= radarCloseM
+      ? radarInner * m / radarCloseM
+      : radarInner + (1 - radarInner) * 0.9 * (math.log(m / radarCloseM) / math.log(1000 / radarCloseM)).clamp(0.0, 1.0);
 }
 
 class _RadarPainter extends CustomPainter {
-  _RadarPainter({
-    required this.spots,
-    required this.rangeM,
-    required this.heading,
-    required this.myColor,
-    this.sights = const [],
-    this.scale = 1,
-    this.bandRings = false,
-  });
-  final bool bandRings; // indoors: rings mean Bluetooth signal, not metres
+  _RadarPainter({required this.spots, required this.heading, required this.myColor, this.sights = const [], this.scale = 1});
   final List<(Offset, RadarMember)> spots;
   final List<(Offset, _Sight)> sights;
-  final double scale; // pixels per metre
-  final int? rangeM; // null: nobody placed, unlabelled rings
+  final double scale; // pixels per metre inside the inner circle
   final int? heading;
   final Color myColor;
 
@@ -303,13 +270,22 @@ class _RadarPainter extends CustomPainter {
     final tip = at + Offset(math.sin(a) * len, -math.cos(a) * len);
     final left = at + Offset(math.sin(a - half) * 7, -math.cos(a - half) * 7);
     final right = at + Offset(math.sin(a + half) * 7, -math.cos(a + half) * 7);
-    c.drawPath(Path()..moveTo(tip.dx, tip.dy)..lineTo(left.dx, left.dy)..lineTo(right.dx, right.dy)..close(),
-        Paint()..color = color);
+    c.drawPath(
+      Path()
+        ..moveTo(tip.dx, tip.dy)
+        ..lineTo(left.dx, left.dy)
+        ..lineTo(right.dx, right.dy)
+        ..close(),
+      Paint()..color = color,
+    );
   }
 
   void _text(Canvas c, String s, Offset at, Color color, {double size = 14, bool bold = false, bool center = true}) {
     final tp = TextPainter(
-      text: TextSpan(text: s, style: TextStyle(color: color, fontSize: size, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
+      text: TextSpan(
+        text: s,
+        style: TextStyle(color: color, fontSize: size, fontWeight: bold ? FontWeight.w700 : FontWeight.w400),
+      ),
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(c, at - Offset(center ? tp.width / 2 : 0, tp.height / 2));
@@ -324,22 +300,21 @@ class _RadarPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..color = HordeColors.border
       ..strokeWidth = 1;
-    for (final f in const [1 / 3, 2 / 3, 1.0]) {
-      c.drawCircle(o, r * f, ring);
-      if (bandRings) {
-        _text(c, f < 0.5 ? 'very close' : f < 0.9 ? 'nearby' : 'farther', o + Offset(r * f * 0.71 + 2, r * f * 0.71 + 2),
-            HordeColors.subtle, size: 12, center: false);
-      } else if (rangeM != null) {
-        _text(c, formatDistance(rangeM! * f), o + Offset(r * f * 0.71 + 2, r * f * 0.71 + 2), HordeColors.subtle,
-            size: 12, center: false);
-      }
-    }
+    c.drawCircle(o, r, ring);
+    c.drawCircle(o, r * radarInner, Paint()..color = HordeColors.background.withValues(alpha: 0.6));
+    c.drawCircle(o, r * radarInner, ring);
     // Compass letters on the rim, turned by our heading (head-up).
     final turn = (heading ?? 0).toDouble();
     for (final (label, at) in const [('N', 0.0), ('E', 90.0), ('S', 180.0), ('W', 270.0)]) {
       final a = (at - turn) * math.pi / 180;
-      _text(c, label, o + Offset(math.sin(a), -math.cos(a)) * (r + 12),
-          label == 'N' ? HordeColors.alert : HordeColors.muted, size: 13, bold: true);
+      _text(
+        c,
+        label,
+        o + Offset(math.sin(a), -math.cos(a)) * (r + 12),
+        label == 'N' ? HordeColors.alert : HordeColors.muted,
+        size: 13,
+        bold: true,
+      );
     }
     // You: the middle; your wedge points up (where the phone points) when a compass exists.
     if (heading != null) _wedge(c, o, 0, r * 0.35, 0.35, myColor.withValues(alpha: 0.35));
@@ -371,18 +346,22 @@ class _RadarPainter extends CustomPainter {
       }
     }
     for (final (p, m) in spots) {
-      if (m.heading != null) _wedge(c, p, m.heading! - turn, 20, 1.3, m.role.color.withValues(alpha: 0.8));
-      if (m.distanceM == null) {
-        // Indoor direction: an open dot (measured by turning, rougher than GPS).
-        c.drawCircle(p, 8, Paint()..color = m.role.color.withValues(alpha: 0.35));
-        c.drawCircle(p, 8, Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = m.role.color);
-        _text(c, m.name, p + const Offset(0, 18), HordeColors.text, size: 13);
+      if (m.place.far) {
+        // Far: an arrow on the rim pointing out towards the phone, name inside.
+        final v = p - o;
+        final deg = math.atan2(v.dx, -v.dy) * 180 / math.pi;
+        _wedge(c, o + v * 0.93, deg, 16, 0.6, m.role.color);
+        final label = m.distanceM != null ? '${m.name} · ${formatDistance(m.distanceM!)}' : m.name;
+        _text(c, label, o + v * 0.78, HordeColors.text, size: 13);
       } else {
-        c.drawCircle(p, 8, Paint()..color = m.role.color);
-        _text(c, '${m.name} · ${formatDistance(m.distanceM!)}', p + const Offset(0, 18), HordeColors.text, size: 13);
+        c.drawCircle(p, 9, Paint()..color = m.role.color);
+        _text(
+          c,
+          m.distanceM != null ? '${m.name} · ${formatDistance(m.distanceM!)}' : m.name,
+          p + const Offset(0, 19),
+          HordeColors.text,
+          size: 13,
+        );
       }
     }
   }
@@ -410,4 +389,3 @@ class _Sight {
   final double? brg; // sector: camera's direction (degrees from north)
   final double spread;
 }
-

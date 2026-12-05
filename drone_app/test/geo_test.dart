@@ -30,15 +30,21 @@ void main() {
     expect(h < 5 || h > 355, isTrue, reason: 'got $h'); // halfway between 350 and 10 is 0
   });
 
-  test('radar placement and range', () {
-    final (x, y) = radarXY(90, 50, 100);
-    expect(x, closeTo(0.5, 1e-9));
-    expect(y, closeTo(0, 1e-9));
-    final (_, yn) = radarXY(0, 200, 100); // beyond the range: on the rim, north = up
-    expect(yn, closeTo(-1, 1e-9));
-    expect(radarRangeM(8), 10);
-    expect(radarRangeM(30), 50);
-    expect(radarRangeM(400), 500);
+  test('radar zones: close phones are always a dot inside, far ones an arrow on the rim', () {
+    expect(radarPlace(gpsM: 12).far, isFalse);
+    expect(radarPlace(gpsM: 12).f, closeTo(radarInner * 12 / 30, 1e-9));
+    expect(radarPlace(gpsM: 1).f, 0.15); // never hidden under the middle dot
+    expect(radarPlace(gpsM: 80).far, isTrue);
+    // Indoors: Bluetooth band decides (the phones on one table must show a dot).
+    expect(radarPlace(band: 'very close').far, isFalse);
+    expect(radarPlace(band: 'very close').f < radarInner, isTrue);
+    expect(radarPlace(band: 'nearby').f < radarInner, isTrue);
+    expect(radarPlace(band: 'farther away').far, isTrue);
+    // Good GPS beats Bluetooth; rough GPS only when nothing else.
+    expect(radarPlace(gpsM: 200, band: 'very close').far, isTrue);
+    expect(radarPlace(roughM: 20).far, isFalse);
+    expect(radarPlace(roughM: 300).far, isTrue);
+    expect(radarPlace().far, isTrue);
   });
 
   test('indoor fallback', () {

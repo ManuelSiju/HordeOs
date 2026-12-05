@@ -73,23 +73,6 @@ class HeadingFilter {
   double? get value => _x == null ? null : (_deg(math.atan2(_y!, _x!)) + 360) % 360;
 }
 
-/// Radar outer ring: the next round range that holds [farthestM] (10 m .. 5 km).
-int radarRangeM(double farthestM) {
-  const steps = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
-  for (final s in steps) {
-    if (farthestM <= s * 0.9) return s;
-  }
-  return steps.last;
-}
-
-/// Screen offset (unit circle, north up) for a peer at [bearing] and [distance]
-/// inside [rangeM]: x to the right (east), y down (south).
-(double, double) radarXY(double bearing, double distance, int rangeM) {
-  final r = math.min(1.0, distance / rangeM);
-  final a = _rad(bearing);
-  return (math.sin(a) * r, -math.cos(a) * r);
-}
-
 /// Indoor fallback: Bluetooth signal strength -> rough band, never metres.
 /// Measured 5 Dec 2026: A73 <-> Oppo A11k about 1 m apart, member adverts at TX
 /// medium: -71 .. -75 dBm. Walls and bodies change this a lot, so only words.
@@ -160,4 +143,25 @@ Cross? crossBearings(Fix a, double ba, Fix b, double bb, {double errDeg = sightE
   final e = math.tan(_rad(errDeg));
   final r = math.sqrt(math.pow(t1 * e, 2) + math.pow(t2 * e, 2)) / math.sin(angle) + math.max(a.accM, b.accM);
   return Cross(fromLocal(a, t1 * dax, t1 * day), r.round(), t1);
+}
+
+/// Radar zones (owner's design, 5 Dec): the inner circle holds close phones
+/// (GPS <= 30 m, or a "very close" / "nearby" Bluetooth signal) as dots; phones
+/// farther away sit on the outer rim as arrows pointing their way.
+const radarCloseM = 30.0;
+const radarInner = 0.55; // inner circle radius as a fraction of the disc radius
+
+/// Where a member goes: `f` = fraction of the disc radius (0 = middle, 1 = rim),
+/// `far` = on the rim as an arrow. `gpsM`: distance from two good GPS fixes;
+/// `band`: Bluetooth band (rssiBand); `roughM`: distance from poor fixes that is
+/// still larger than both accuracies together. First known source wins.
+({double f, bool far}) radarPlace({double? gpsM, String? band, double? roughM}) {
+  if (gpsM != null) {
+    return gpsM <= radarCloseM ? (f: math.max(0.15, radarInner * gpsM / radarCloseM), far: false) : (f: 1.0, far: true);
+  }
+  if (band == 'very close') return (f: radarInner * 0.4, far: false);
+  if (band == 'nearby') return (f: radarInner * 0.8, far: false);
+  if (band != null) return (f: 1.0, far: true);
+  if (roughM != null && roughM <= radarCloseM) return (f: radarInner * 0.8, far: false);
+  return (f: 1.0, far: true);
 }
