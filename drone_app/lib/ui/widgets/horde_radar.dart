@@ -18,6 +18,7 @@ import '../../core/drone.dart';
 import '../../core/geo.dart';
 import '../../tools/presence.dart';
 import '../theme.dart';
+import 'compass_dial.dart';
 
 class RadarMember {
   RadarMember({
@@ -142,6 +143,8 @@ class HordeRadar extends StatelessWidget {
         Text(title, style: HordeType.label),
         const SizedBox(height: 2),
         Text(explain, style: HordeType.bodyMuted.copyWith(fontSize: 15)),
+        // Indoors the list has no directions, but this phone's own compass still works.
+        if (!outdoor) CompassDial(lastDeg: drone.profile.live['hdg'] as int?, color: myRole.color),
         if (outdoor) ...[
           const SizedBox(height: 8),
           _radar(context, placed),
