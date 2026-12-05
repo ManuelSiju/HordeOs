@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding, Wi
 
 import 'core/crypto.dart';
 import 'core/drone.dart';
+import 'core/fall_rule.dart';
 import 'core/geo.dart';
 import 'core/goal_planner.dart';
 import 'core/scores.dart';
@@ -357,22 +358,17 @@ class AppState extends ChangeNotifier {
   void _onMotion(String kind) {
     if (sosOn || okReason.isNotEmpty) return;
     _okStill = kind == 'still';
-    if (kind == 'fall') _askOk('A fall was detected');
-    if (kind == 'still' && !_stillIsNormal()) _askOk('No movement for ${stillAfterS ~/ 60} min');
-  }
-
-  /// Lying still is normal (no "Are you OK?") for a phone on a charger or one doing
-  /// horde work (a camera on a table or tripod, a Brain). Found in the bug bash: both
-  /// demo phones went into auto-SOS on the table and left the horde. Falls still count.
-  bool _stillIsNormal() {
+    if (kind != 'fall' && kind != 'still') return;
     final d = drone;
     final charging = (d?.profile.live['charging'] ?? check?.charging) == true;
     final working = d != null && d.runner.running.isNotEmpty;
-    if (charging || working) {
-      platformLog('info', 'safety', 'No movement for ${stillAfterS ~/ 60} min, but '
-          '${charging ? 'charging' : 'working for the horde'}: not asking');
+    final why = okPromptReason(kind, charging: charging, working: working, stillAfterS: stillAfterS);
+    if (why != null) {
+      _askOk(why);
+    } else {
+      platformLog('info', 'safety', '${kind == 'fall' ? 'Drop-like movement' : 'No movement for ${stillAfterS ~/ 60} min'}, '
+          'but ${charging ? 'charging' : 'working for the horde'}: not asking');
     }
-    return charging || working;
   }
 
   void _askOk(String reason) {

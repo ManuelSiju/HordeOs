@@ -2016,6 +2016,7 @@ class Drone {
         'battery': profile.live['battery'],
         'charging': profile.live['charging'],
         'tte_s': profile.live['tte_s'],
+        'hw': profile.hw, // hardware + sensor list (item 14 check)
         'role': roleOf(id).$1,
         'live': profile.live, // fps, dropped frames, temperature... (make soak)
         'term': term,

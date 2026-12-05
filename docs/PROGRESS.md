@@ -22,7 +22,7 @@ Legend:
 | 11 | Ears | done | EarsChannel.kt DSP (whistle, knock) + offline SpeechRecognizer "help"; Oppo: whistle 96-99 %, knock 85 %, TTS no longer false whistle; "help" needs offline pack (Oppo has none): hw on A73/J7 |
 | 12 | Sighting location | done (math verified; field test hw) | camera azimuth from compass (upright), place label (Consent sheet), cameraBearing + crossBearings (geo_test 9), Finding "Where" text, dashboard circle/wedge |
 | 13 | Barometer floor | done (logic verified; hw: needs 2 barometer phones) | Baro.kt; SOS record `pa` + rescuer `by_pa` read at contact; sos.dart floorText (12 Pa/m, 3 m floor, hidden unless both); Finding 'Floor' row + SMS line; sos_test. None of the demo phones has a barometer (Oppo checked) so it stays hidden in the demo. Also fixed CompassChannel.kt `lastCam!` → `!!` (item 12 broke the Android build) |
-| 14 | Sensors / stability / fall / compass verify | todo | |
+| 14 | Sensors / stability / fall / compass verify | done (Oppo verified; walk tests hw) | Oppo: hw.sensors list in manifest (now also in /api/state), still=true after 60 s, screen_off=true, hdg live; stability = scoring_test + vectors; fall rule moved to core/fall_rule.dart: charging suppresses falls too (drop onto charger looked like a fall), fall_rule_test |
 | 15 | Mission report + Preflight | todo | |
 | 16 | Calibration → thresholds | todo | tools exist (devmesh sweep-calibrate / seek-calibrate); need data: hw |
 | 17 | Devices / ESP32 / Pi | todo | |

@@ -52,3 +52,9 @@ Needs two phones that both have a barometer (`adb shell dumpsys sensorservice | 
 2. Carry A one floor up (stairs). Wait for B to reach it (Finder contact).
 3. Expect on the SOS Finding: **Floor: about 1 floor above B (barometer)**. Same floor → "same floor as B". If either phone lacks a barometer the Floor row is not shown at all.
 
+
+### Fall check and compass Finder (item 14)
+Measured on the Oppo (5 Dec): sensor list in the manifest = accelerometer, gyroscope, compass, light, proximity, steps (no barometer); `still` turns true after 60 s on the table; `screen_off` true after the power key; heading reported. Fall rule unit-tested (never asks on a charger). Your checks:
+1. Fall, off charger: Consent sheet → FOR YOU → Fall check on. Unplug. Drop the phone onto a bed from ~50 cm. Expect "Are you OK?" with a 30 s countdown; press **I'm OK**. Let it run out once: SOS starts by itself (Stop SOS after).
+2. Fall, on charger: plug in, set the phone down hard on the charger. Expect nothing; the event log says "Drop-like movement, but charging: not asking".
+3. Compass Finder: Beacon mission, Oppo as SOS in another room, A73 as rescuer. Open **Guide me**, turn slowly in place a full circle: the arrow should settle toward the strongest-signal direction; walk that way and the meter warms up. Note if the arrow points wrong.
