@@ -693,6 +693,12 @@ def cmd_seek_calibrate(a):
     checked frame for each phase and suggest a threshold. Only numbers leave the
     phones (no images, no face codes). Needs the demo build (localhost test hooks)."""
     import base64
+    if a.from_file:
+        d = json.loads(pathlib.Path(a.from_file).read_text())
+        finish_calibration("seek", d["other_people"], d["same_person"], a.apply)
+        return
+    if not a.photo:
+        raise Fail("PHOTO=face.jpg is needed to record (or FROM=metrics/seek_calibration_....json)")
     photo = pathlib.Path(a.photo).expanduser()
     if not photo.is_file():
         raise Fail(f"No photo at {photo}")
@@ -744,14 +750,31 @@ def cmd_seek_calibrate(a):
     save_calibration("seek", {"unit": "best face similarity % per checked frame", "eyes": eyes,
                               "same_person": same, "other_people": other})
     if same and other:
-        lo_same = same[len(same) // 10]       # 90 % of same-person frames are above this
-        hi_other = other[-1]                  # every other-person frame is below this + 1
-        thr = (lo_same + hi_other + 1) // 2 if lo_same > hi_other else hi_other + 1
-        miss = sum(1 for x in same if x < thr) * 100 // len(same)
-        false = sum(1 for x in other if x >= thr) * 100 // len(other)
-        print(f"Suggested threshold: {thr} %  (same-person frames below it: {miss} %, "
-              f"other-person frames at or above it: {false} %)")
-        print("Set it in missions/seek.yaml: rules -> min_confidence, then rebuild.")
+        finish_calibration("seek", other, same, a.apply)
+
+
+# Which rule each calibration sets, and the lowest threshold it may get (the
+# detector reports nothing under 30 %; face similarity under 40 % is noise).
+CALIBRATION = {
+    "sweep": ("missions/sweep.yaml", "vision.detect", "person", 30, "empty scene", "person in view"),
+    "seek": ("missions/seek.yaml", "face.match", None, 40, "other people", "same person"),
+}
+
+
+def finish_calibration(kind, neg, pos, apply):
+    """Distributions + suggestion (tools/calibrate.py); with --apply, write the
+    threshold into the mission file. Rebuild the app afterwards."""
+    import calibrate
+    path, tool, label, floor, neg_name, pos_name = CALIBRATION[kind]
+    s = calibrate.report(kind, neg_name, neg, pos_name, pos, floor)
+    f = ROOT / path
+    text = f.read_text()
+    if not apply:
+        print(f"Not written. To set it: make {kind}-calibrate FROM=<saved json> APPLY=1  (or edit {path})")
+        return
+    new, old = calibrate.set_min_confidence(text, tool, s["threshold"], label)
+    f.write_text(new)
+    print(f"{path}: {tool} min_confidence {old} -> {s['threshold']}. Rebuild: make apk (and make webapp).")
 
 
 def save_calibration(kind, data):
@@ -768,6 +791,10 @@ def cmd_sweep_calibrate(a):
     person confidence per processed frame with an EMPTY scene, then with a PERSON in
     view of the Eyes phone. 0 = nothing at or above the detector floor (30 %). Only
     numbers leave the phones. Needs the demo build (localhost test hooks)."""
+    if a.from_file:
+        d = json.loads(pathlib.Path(a.from_file).read_text())
+        finish_calibration("sweep", d["empty_scene"], d["person"], a.apply)
+        return
     devs = devices(None)
     base = {d.tag: f"http://127.0.0.1:{forward(d)}" for d in devs}
     sts = {t: http_json(u + "/api/state", 1.0) for t, u in base.items()}
@@ -819,14 +846,7 @@ def cmd_sweep_calibrate(a):
     save_calibration("sweep", {"unit": "best person confidence % per Brain frame (0 = below 30)",
                                "eyes": eyes, "brains": brains, "empty_scene": empty, "person": person})
     if empty and person:
-        hi_empty = empty[-1]                  # worst false alarm in the empty scene
-        lo_person = person[len(person) // 10] # 90 % of person frames are above this
-        thr = max(30, (lo_person + hi_empty + 1) // 2 if lo_person > hi_empty else hi_empty + 1)
-        hit = sum(1 for x in person if x >= thr) * 100 // len(person)
-        false = sum(1 for x in empty if x >= thr) * 100 // len(empty)
-        print(f"Suggested threshold: {thr} %  (person frames at or above it: {hit} %, "
-              f"empty-scene frames at or above it: {false} %)")
-        print("Set it in missions/sweep.yaml: rules -> vision.detect min_confidence, then rebuild.")
+        finish_calibration("sweep", empty, person, a.apply)
 
 
 # ----------------------------------------------------------------------------- demo reset
@@ -1215,10 +1235,14 @@ def main():
     t.add_argument("--allow-repeat-findings", action="store_true",
                    help="only warn on a repeated camera+label Finding (people walking in and out)")
     c = sub.add_parser("seek-calibrate")
-    c.add_argument("--photo", required=True, help="photo of the person to enrol (JPEG)")
+    c.add_argument("--photo", help="photo of the person to enrol (JPEG)")
     c.add_argument("--seconds", type=float, default=20)
+    c.add_argument("--from", dest="from_file", help="recompute from a saved metrics/seek_calibration_*.json")
+    c.add_argument("--apply", action="store_true", help="write the threshold into missions/seek.yaml")
     w = sub.add_parser("sweep-calibrate")
     w.add_argument("--seconds", type=float, default=30)
+    w.add_argument("--from", dest="from_file", help="recompute from a saved metrics/sweep_calibration_*.json")
+    w.add_argument("--apply", action="store_true", help="write the threshold into missions/sweep.yaml")
     k = sub.add_parser("soak")
     k.add_argument("--minutes", type=float, default=30)
     k.add_argument("--every", type=float, default=30, help="seconds between samples")

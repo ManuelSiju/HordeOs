@@ -58,3 +58,10 @@ Measured on the Oppo (5 Dec): sensor list in the manifest = accelerometer, gyros
 1. Fall, off charger: Consent sheet → FOR YOU → Fall check on. Unplug. Drop the phone onto a bed from ~50 cm. Expect "Are you OK?" with a 30 s countdown; press **I'm OK**. Let it run out once: SOS starts by itself (Stop SOS after).
 2. Fall, on charger: plug in, set the phone down hard on the charger. Expect nothing; the event log says "Drop-like movement, but charging: not asking".
 3. Compass Finder: Beacon mission, Oppo as SOS in another room, A73 as rescuer. Open **Guide me**, turn slowly in place a full circle: the arrow should settle toward the strongest-signal direction; walk that way and the meter warms up. Note if the arrow points wrong.
+
+### Calibration: Sweep and Seek thresholds (item 16)
+Thresholds are 60 % now (not calibrated on your data). Each run prints both score histograms and a suggested threshold, and saves the raw numbers (no images, no face codes) to `metrics/<kind>_calibration_<time>.json`.
+1. **Sweep** (A73 Brain + J7 Max Eyes, demo-reset first): `make sweep-calibrate APPLY=1`. Phase 1: nobody in view of the J7 Max camera, filming light. Phase 2: you in view: stand, walk across, sit, near and far, half hidden. Press Enter at each prompt.
+2. **Seek** (needs a consenting person's photo; use your own): `make seek-calibrate PHOTO=~/me.jpg APPLY=1`. Phase 1: that same person in front of the Eyes camera. Phase 2: other people (or printed photos of other people).
+3. `APPLY=1` writes the threshold into missions/sweep.yaml or missions/seek.yaml (only that rule's number changes). Without it nothing is written; you can apply later with `make sweep-calibrate FROM=metrics/sweep_calibration_….json APPLY=1`.
+4. Rebuild and redeploy: `make apk`, `make webapp`, install. Commit the yaml change and the metrics json (numbers only), and quote the numbers in the README "Measured results".

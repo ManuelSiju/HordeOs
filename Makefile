@@ -115,11 +115,11 @@ failover-test: _pkg ## Kill the leader phone, time new leader, log metrics/failo
 torture: _pkg ## Phones: 20 leader kills + 10 leaves + 10 handoffs with Sweep running; asserts one leader, no flip-back, failover < 3.5 s, tasks moved, no duplicate Findings (demo build)
 	@$(DEVMESH) torture $(if $(KILLS),--kills $(KILLS)) $(if $(LEAVES),--leaves $(LEAVES)) $(if $(HANDOFFS),--handoffs $(HANDOFFS))
 
-seek-calibrate: _pkg ## Seek threshold from data: PHOTO=face.jpg; same person, then other people in front of the Eyes phone
-	@$(DEVMESH) seek-calibrate --photo "$(PHOTO)"
+seek-calibrate: _pkg ## Seek threshold from data: PHOTO=face.jpg (record) or FROM=metrics/seek_calibration_*.json; APPLY=1 writes missions/seek.yaml
+	@$(DEVMESH) seek-calibrate $(if $(PHOTO),--photo "$(PHOTO)") $(if $(FROM),--from "$(FROM)") $(if $(APPLY),--apply)
 
-sweep-calibrate: _pkg ## Sweep person threshold from data: empty scene, then a person in view of the Eyes phone (SECONDS=30)
-	@$(DEVMESH) sweep-calibrate $(if $(SECONDS),--seconds $(SECONDS))
+sweep-calibrate: _pkg ## Sweep person threshold: record empty scene + person (SECONDS=30) or FROM=metrics/sweep_calibration_*.json; APPLY=1 writes missions/sweep.yaml
+	@$(DEVMESH) sweep-calibrate $(if $(SECONDS),--seconds $(SECONDS)) $(if $(FROM),--from "$(FROM)") $(if $(APPLY),--apply)
 
 web-check: ## Web Console (iPhone build) in headless Chrome: join by invite link, press a Finding action, leader must record it (MISSION=sweep)
 	@drone_py/.venv/bin/python tools/web_check.py $(if $(MISSION),--mission $(MISSION))
